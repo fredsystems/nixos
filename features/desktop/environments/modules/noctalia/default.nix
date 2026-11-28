@@ -284,7 +284,16 @@ let
       sunrise = "07:30";
       sunset = "18:00";
     };
-    weather.enabled = true;
+    # `unit = "imperial"` keeps wind speed in mph and elevation in ft;
+    # `temperature_unit` is a local overlay addition (not upstream) that
+    # overrides ONLY the temperature display to Celsius. See
+    # FIXME(noctalia-4722-temperature-unit) in overlays/default.nix and
+    # https://github.com/noctalia-dev/noctalia/issues/4722.
+    weather = {
+      enabled = true;
+      unit = "imperial";
+      temperature_unit = "celsius";
+    };
 
     plugins = {
       auto_update = "none";

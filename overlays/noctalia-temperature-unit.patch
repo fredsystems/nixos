@@ -1,0 +1,130 @@
+--- a/assets/translations/en.json
++++ b/assets/translations/en.json
+@@ -1808,6 +1808,11 @@
+         }
+       },
+       "weather": {
++        "temperature-unit": {
++          "auto": "Follow unit above",
++          "celsius": "Celsius",
++          "fahrenheit": "Fahrenheit"
++        },
+         "unit": {
+           "imperial": "Imperial",
+           "metric": "Metric"
+@@ -3378,6 +3383,10 @@
+           "description": "How often to refresh weather data (minutes)",
+           "label": "Refresh Interval"
+         },
++        "weather-temperature-unit": {
++          "description": "Temperature unit, independent of the wind speed/elevation unit above",
++          "label": "Temperature Unit"
++        },
+         "weather-unit": {
+           "description": "Unit system for weather display",
+           "label": "Units"
+--- a/example.toml
++++ b/example.toml
+@@ -318,6 +318,10 @@
+ refresh_minutes = 30
+ unit            = "celsius"         # celsius | fahrenheit
+ effects         = true              # visual weather effects
++# temperature_unit overrides the temperature display independently of `unit`,
++# which still governs wind speed and elevation. "auto" (the default) follows
++# `unit`.
++temperature_unit = "auto"           # auto | celsius | fahrenheit
+ # Weather uses the coordinates resolved by [location] (see below).
+
+ # ── Audio ─────────────────────────────────────────────────────────────────────
+--- a/src/config/config_types.h
++++ b/src/config/config_types.h
+@@ -1411,6 +1411,10 @@
+   bool effects = true;
+   std::int32_t refreshMinutes = 30;
+   std::string unit = "metric";
++  // "auto" (default) follows `unit`; "celsius" / "fahrenheit" pin the
++  // temperature display independently of `unit`, which still governs wind
++  // speed and elevation. See WeatherService::useFahrenheit().
++  std::string temperatureUnit = "auto";
+
+   bool operator==(const WeatherConfig&) const = default;
+ };
+--- a/src/config/schema/config_schema_system.cpp
++++ b/src/config/schema/config_schema_system.cpp
+@@ -39,6 +39,7 @@
+         field(&WeatherConfig::effects, "effects"),
+         field(&WeatherConfig::refreshMinutes, "refresh_minutes", kRefreshMinutesRange),
+         field(&WeatherConfig::unit, "unit"),
++        field(&WeatherConfig::temperatureUnit, "temperature_unit"),
+     };
+     return s;
+   }
+--- a/src/system/weather_service.cpp
++++ b/src/system/weather_service.cpp
+@@ -358,14 +358,30 @@
+
+ bool WeatherService::useImperial() const noexcept { return m_activeConfig.unit == "imperial"; }
+
++// `temperature_unit` lets the temperature display diverge from `unit`, which
++// otherwise also governs wind speed (mph/km/h) and elevation (ft/m) via
++// useImperial(). "auto" (the default) preserves the pre-existing behaviour of
++// following `unit` for temperature too.
++bool WeatherService::useFahrenheit() const noexcept {
++  if (m_activeConfig.temperatureUnit == "celsius") {
++    return false;
++  }
++  if (m_activeConfig.temperatureUnit == "fahrenheit") {
++    return true;
++  }
++  return useImperial();
++}
++
+ double WeatherService::displayTemperature(double celsius) const noexcept {
+-  if (!useImperial()) {
++  if (!useFahrenheit()) {
+     return celsius;
+   }
+   return 32.0 + (celsius * 1.8);
+ }
+
+-const char* WeatherService::displayTemperatureUnit() const noexcept { return useImperial() ? "\u00b0F" : "\u00b0C"; }
++const char* WeatherService::displayTemperatureUnit() const noexcept {
++  return useFahrenheit() ? "\u00b0F" : "\u00b0C";
++}
+
+ std::string_view WeatherService::glyphForCode(std::int32_t code, bool isDay) {
+   if (code == 0) {
+--- a/src/system/weather_service.h
++++ b/src/system/weather_service.h
+@@ -149,6 +149,7 @@
+   void loadCache();
+   void saveCache() const;
+   bool coordinatesValid() const noexcept;
++  bool useFahrenheit() const noexcept;
+
+   static std::filesystem::path transportCacheDir();
+   static std::filesystem::path stateCacheFilePath();
+--- a/src/shell/settings/settings_registry_location.cpp
++++ b/src/shell/settings/settings_registry_location.cpp
+@@ -126,6 +126,21 @@
+     }
+     {
+       auto e = makeEntry(
++          SettingsSection::Location, "weather", tr("settings.schema.services.weather-temperature-unit.label"),
++          tr("settings.schema.services.weather-temperature-unit.description"), {"weather", "temperature_unit"},
++          asSegmented(plainSelect(
++              {{"auto", "settings.options.weather.temperature-unit.auto"},
++               {"celsius", "settings.options.weather.temperature-unit.celsius"},
++               {"fahrenheit", "settings.options.weather.temperature-unit.fahrenheit"}},
++              cfg.weather.temperatureUnit
++          )),
++          "temperature celsius fahrenheit"
++      );
++      e.visibleWhen = weatherOn;
++      entries.push_back(std::move(e));
++    }
++    {
++      auto e = makeEntry(
+           SettingsSection::Location, "weather", tr("settings.schema.services.weather-effects.label"),
+           tr("settings.schema.services.weather-effects.description"), {"weather", "effects"},
+           ToggleSetting{cfg.weather.effects}, "forecast visuals"
