@@ -199,23 +199,43 @@ let
     type: entity: attrs:
     { inherit type entity; } // attrs;
 
-  # Every camera, full width under the rooms: three to a row, or two on a
-  # narrow screen. A section's own layout cannot change its column count
-  # with the width, so it holds both grids and shows the one that fits.
-  wide = "(min-width: 768px)";
-  cameraGrid = columns: query: {
-    type = "grid";
-    inherit columns;
-    square = false;
-    cards = lib.concatMap cameras rooms;
-    grid_options.columns = "full";
-    visibility = [
-      {
-        condition = "screen";
-        media_query = query;
-      }
-    ];
-  };
+  # Every camera, full width under the rooms, as many to a row as the width
+  # suits: two on a phone, three in a window up to 1920px, four on a wider
+  # screen (at full width on a 4K desktop three made each so large the last
+  # row was off screen). A section cannot change its column count with the
+  # width, so it holds a grid per range and shows the one that fits.
+  cameraGrids =
+    map
+      (
+        { columns, query }:
+        {
+          type = "grid";
+          inherit columns;
+          square = false;
+          cards = lib.concatMap cameras rooms;
+          grid_options.columns = "full";
+          visibility = [
+            {
+              condition = "screen";
+              media_query = query;
+            }
+          ];
+        }
+      )
+      [
+        {
+          columns = 2;
+          query = "(max-width: 767px)";
+        }
+        {
+          columns = 3;
+          query = "(min-width: 768px) and (max-width: 1919px)";
+        }
+        {
+          columns = 4;
+          query = "(min-width: 1920px)";
+        }
+      ];
 
   # Downstairs first, then upstairs.
   floors = lib.sort (a: b: a.value.level < b.value.level) (lib.attrsToList reconciler.floors);
@@ -276,9 +296,8 @@ let
                 heading = "Cameras";
                 icon = "mdi:cctv";
               }
-              (cameraGrid 3 wide)
-              (cameraGrid 2 "not all and ${wide}")
-            ];
+            ]
+            ++ cameraGrids;
           }
           # The pop-ups, hidden until a room tile opens one.
           {
