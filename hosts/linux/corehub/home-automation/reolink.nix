@@ -104,6 +104,7 @@ in
         uid = "9527000MMWSP14XX_chime1066993834";
         name = "Doorbell Chime";
         id = "doorbell_chime";
+        area = "Kitchen";
         keep = [
           (e "number" "volume" "volume")
           (e "select" "visitor_tone" "ringtone")
