@@ -297,6 +297,7 @@ let
   views = [
     homeView
     security.view
+    (import ./climate.nix { inherit lib temperatures; }).view
     (import ./energy.nix).view
   ];
 
