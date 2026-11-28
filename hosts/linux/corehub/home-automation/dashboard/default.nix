@@ -190,16 +190,17 @@ let
     };
 
   # A room's tile: its icon, lit when anything in it is on, its temperature
-  # and how many lights and fans are on. Opens its pop-up.
+  # and how many lights and fans are on. Opens its pop-up. The area by its
+  # name, which area_entities takes too: the registry's ID need not be the
+  # slug of the name (only the pop-up's #hash is ours to choose).
   roomTile =
     area:
     let
       temperature = temperatures.${area} or null;
-      on = "area_entities(area) | select('match', '(light|fan)\\.') | select('is_state', 'on') | list | count";
+      on = "area_entities('${area}') | select('match', '(light|fan)\\.') | select('is_state', 'on') | list | count";
     in
     {
       type = "custom:mushroom-template-card";
-      area = areaId area;
       primary = area;
       icon = reconciler.areaIcons.${area} or "mdi:floor-plan";
       color = "{{ 'amber' if (${on}) > 0 else 'disabled' }}";
@@ -272,15 +273,15 @@ let
       [
         {
           columns = 2;
-          query = "(max-width: 767px)";
+          query = "(width < 768px)";
         }
         {
           columns = 3;
-          query = "(min-width: 768px) and (max-width: 1919px)";
+          query = "(768px <= width < 1920px)";
         }
         {
           columns = 4;
-          query = "(min-width: 1920px)";
+          query = "(width >= 1920px)";
         }
       ];
 

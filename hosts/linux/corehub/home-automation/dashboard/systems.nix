@@ -46,7 +46,9 @@ let
   # sensor.firing_alerts (../fleet-alerts.nix), newest first.
   fleetAlerts = ''
     {%- set alerts = state_attr('sensor.firing_alerts', 'alerts') or [] -%}
-    {%- if alerts | length == 0 -%}
+    {%- if not has_value('sensor.firing_alerts') -%}
+    **Alert feed unavailable:** Alertmanager could not be read.
+    {%- elif alerts | length == 0 -%}
     **Nothing firing.**
     {%- else -%}
     | Alert | Severity | Where | Since |

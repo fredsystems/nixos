@@ -104,12 +104,13 @@
             heading = "Daily use";
             icon = "mdi:chart-bar";
           }
-          # Sense's daily figure counts up through the day and resets at
-          # midnight, so a day's maximum is that day's use.
+          # Sense's daily figure is a total (state_class total, reset each
+          # midnight), whose statistics are a running sum: a day's change
+          # is that day's use. It has no max statistic.
           {
             type = "statistics-graph";
             entities = [ "sensor.sense_6241_daily_energy" ];
-            stat_types = [ "max" ];
+            stat_types = [ "change" ];
             period = "day";
             days_to_show = 30;
             chart_type = "bar";
