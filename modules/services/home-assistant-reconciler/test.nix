@@ -829,7 +829,11 @@ in
 
     with subtest("a discovery of an ignoreDiscoveries domain is ignored by the light pass"):
         # Published only now, after the full runs, so the timer's pass is
-        # what must handle it.
+        # what must handle it. The timer is armed, then stopped for the
+        # subtest: a tick of its own between the publish and the wait below
+        # would ignore the flow before the wait saw it.
+        machine.succeed("systemctl is-active home-assistant-reconciler-discoveries.timer")
+        machine.succeed("systemctl stop home-assistant-reconciler-discoveries.timer")
         machine.succeed(
             "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
             "-t dsmr/reading/electricity_currently_delivered -m 0.5"
@@ -847,7 +851,7 @@ in
             "/var/lib/hass/.storage/core.config_entries",
             timeout=60,
         )
-        machine.succeed("systemctl list-timers | grep -q home-assistant-reconciler-discoveries")
+        machine.succeed("systemctl start home-assistant-reconciler-discoveries.timer")
 
     with subtest("a declared entity name is set"):
         machine.wait_until_succeeds(
