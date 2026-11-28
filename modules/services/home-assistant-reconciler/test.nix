@@ -94,6 +94,42 @@ let
         asyncio.run(main(sys.argv[1]))
       '';
 
+  # Lists the config flows Home Assistant has in progress without a user
+  # having started them (discoveries), one "<handler> <source>" per line.
+  discoveredFlows =
+    pkgs: ownerUsername:
+    pkgs.writers.writePython3Bin "ha-discovered-flows"
+      {
+        libraries = [ pkgs.python3Packages.aiohttp ];
+        flakeIgnore = [ "E501" ];
+      }
+      ''
+        import asyncio
+
+        import aiohttp
+
+        URL = "http://127.0.0.1:8123"
+
+
+        async def main():
+            async with aiohttp.ClientSession() as s:
+                flow = await (await s.post(URL + "/auth/login_flow", json={"client_id": URL + "/", "handler": ["homeassistant", None], "redirect_uri": URL + "/"})).json()
+                result = await (await s.post(URL + "/auth/login_flow/" + flow["flow_id"], json={"client_id": URL + "/", "username": "${ownerUsername}", "password": "${ownerPassword}"})).json()
+                tokens = await (await s.post(URL + "/auth/token", data={"grant_type": "authorization_code", "code": result["result"], "client_id": URL + "/"})).json()
+                async with s.ws_connect(URL + "/api/websocket") as ws:
+                    await ws.receive_json()
+                    await ws.send_json({"type": "auth", "access_token": tokens["access_token"]})
+                    await ws.receive_json()
+                    await ws.send_json({"id": 1, "type": "config_entries/flow/progress"})
+                    reply = await ws.receive_json()
+                for f in reply["result"]:
+                    print(f["handler"], f["context"]["source"])
+                await s.post(URL + "/auth/revoke", data={"token": tokens["refresh_token"]})
+
+
+        asyncio.run(main())
+      '';
+
   # Registers a phone the way the companion app does, as the owner, so the
   # test can check that its mobile_app entry survives pruning.
   registerPhone =
@@ -161,6 +197,25 @@ in
 
   nodes.machine =
     { lib, pkgs, ... }:
+    let
+      # A rotated MQTT password changes the mqtt entry's declared steps.
+      rotated = {
+        services.mosquitto.listeners = lib.mkForce [
+          {
+            address = "127.0.0.1";
+            port = 1883;
+            settings.allow_anonymous = false;
+            users.homeassistant = {
+              password = rotatedPassword;
+              acl = [ "readwrite #" ];
+            };
+          }
+        ];
+        services.home-assistant-reconciler.secrets.mqtt-password = lib.mkForce (
+          pkgs.writeText "mqtt-password" rotatedPassword
+        );
+      };
+    in
     {
       imports = [ ./default.nix ];
 
@@ -179,6 +234,7 @@ in
           pkgs.jq
           (registerPhone pkgs "owner")
           (friendlyName pkgs "owner")
+          (discoveredFlows pkgs "owner")
         ];
       };
 
@@ -207,6 +263,9 @@ in
             "radio_browser"
             "shopping_list"
             "mqtt"
+            # Discovered over MQTT (the retained message the test script
+            # publishes), then declared by the `discovered` specialisation.
+            "tasmota"
           ];
           config = {
             default_config = { };
@@ -409,37 +468,31 @@ in
         };
 
       };
-      # A rotated MQTT password changes the mqtt entry's declared steps.
-      # The disableEntities rule gone: what it disabled comes back.
-      specialisation.unruled.configuration = {
-        services.home-assistant-reconciler.disableEntities = lib.mkForce [ ];
-        services.home-assistant-reconciler.entities = lib.mkForce [
-          {
-            entityId = "light.lamp_light";
-            area = "Office";
-          }
-          {
-            entityId = "sensor.meter_pressure";
-            nameFromDevice = true;
-          }
-        ];
-      };
+      specialisation = {
+        # The disableEntities rule gone: what it disabled comes back.
+        unruled.configuration = {
+          services.home-assistant-reconciler.disableEntities = lib.mkForce [ ];
+          services.home-assistant-reconciler.entities = lib.mkForce [
+            {
+              entityId = "light.lamp_light";
+              area = "Office";
+            }
+            {
+              entityId = "sensor.meter_pressure";
+              nameFromDevice = true;
+            }
+          ];
+        };
 
-      specialisation.rotated.configuration = {
-        services.mosquitto.listeners = lib.mkForce [
-          {
-            address = "127.0.0.1";
-            port = 1883;
-            settings.allow_anonymous = false;
-            users.homeassistant = {
-              password = rotatedPassword;
-              acl = [ "readwrite #" ];
-            };
-          }
-        ];
-        services.home-assistant-reconciler.secrets.mqtt-password = lib.mkForce (
-          pkgs.writeText "mqtt-password" rotatedPassword
-        );
+        rotated.configuration = rotated;
+
+        # rotated, and Tasmota declared while Home Assistant has a discovered
+        # flow for it pending.
+        discovered.configuration = {
+          imports = [ rotated ];
+          services.home-assistant-reconciler.integrations.tasmota.steps.config.discovery_prefix =
+            "tasmota/discovery";
+        };
       };
     };
 
@@ -484,6 +537,15 @@ in
             "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
             f"-t discovered/sensor/meter_{kind}/config -f /etc/test/meter-{kind}.json"
         )
+
+    # Tasmota's discovery topic: Home Assistant starts a tasmota flow on it
+    # and leaves it pending, as it does a discovered printer. Any payload
+    # starts the flow; once the entry exists, Tasmota logs that this one is
+    # not a real device's.
+    machine.succeed(
+        "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
+        "-t tasmota/discovery/AABBCCDDEEFF/config -m '{}'"
+    )
 
     machine.wait_for_unit("home-assistant.service")
     wait_reconciled()
@@ -724,5 +786,16 @@ in
             "/var/lib/hass/.storage/core.entity_registry",
             timeout=60,
         )
+
+    with subtest("a declared integration cancels its pending discovery first"):
+        machine.wait_until_succeeds("ha-discovered-flows | grep -qx 'tasmota mqtt'", timeout=120)
+        machine.succeed(
+            "/run/booted-system/specialisation/discovered/bin/switch-to-configuration test"
+        )
+        wait_reconciled()
+        out = machine.succeed("journalctl -u home-assistant-reconciler.service -o cat")
+        assert "cancelled the discovered tasmota flow (mqtt)" in out, out
+        assert "created tasmota entry 'Tasmota'" in out, out
+        machine.fail("ha-discovered-flows | grep -q tasmota")
   '';
 }

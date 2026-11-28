@@ -405,6 +405,7 @@ class Reconciler:
                         )
 
             if entry is None:
+                await self.cancel_discoveries(domain)
                 result = await self.run_flow(
                     "/api/config/config_entries/flow",
                     {"handler": domain, "show_advanced_options": True},
@@ -449,6 +450,27 @@ class Reconciler:
                 await self.remove_entry(entry, "not declared in Nix")
 
         await self.wait_for_entries_loaded({r["entry_id"] for r in managed.values()})
+
+    async def cancel_discoveries(self, domain):
+        """Cancel the flows Home Assistant started on discovering a device of
+        a domain about to be declared. The declaration supersedes them, and
+        a pending one can abort the declared flow: many integrations refuse
+        a second flow for the same unique ID ("already_in_progress"), as
+        brother does when its zeroconf discovery got there first."""
+        for flow in await self.ws.call("config_entries/flow/progress"):
+            if flow.get("handler") != domain:
+                continue
+            source = flow.get("context", {}).get("source")
+            if source == "reauth":
+                continue
+            try:
+                await self.api.request(
+                    "DELETE", f"/api/config/config_entries/flow/{flow['flow_id']}"
+                )
+            except ReconcileError:
+                # Finished or aborted on its own meanwhile.
+                continue
+            self.changed(f"cancelled the discovered {domain} flow ({source})")
 
     async def settle_onboarding_flows(self):
         """Let the entries that finishing onboarding starts get created.
