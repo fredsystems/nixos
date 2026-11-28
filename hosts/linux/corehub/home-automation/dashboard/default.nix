@@ -162,6 +162,14 @@ let
       })
     ];
     "Office" = [ (button "state" "sensor.printer_toner" // { name = "Printer toner"; }) ];
+    "Entrance Hallway" = map (e: button "state" e) [
+      "sensor.litter_box_status"
+      "binary_sensor.litter_box_full"
+      "binary_sensor.litter_box_drawer_out"
+      "sensor.litter_box_visits_today"
+      "sensor.litter_box_time_today"
+      "sensor.litter_box_cat_weight"
+    ];
   };
 
   popUp =
@@ -335,6 +343,18 @@ let
                 show_temperature = true;
               })
               (chip "entity" "sensor.sense_6241_energy" { icon = "mdi:flash"; })
+              # The litter box (../tuya.nix): today's visits, red when full,
+              # blue while cleaning; opens the Entrance Hallway pop-up.
+              {
+                type = "template";
+                icon = "mdi:cat";
+                content = "{{ states('sensor.litter_box_visits_today') }} today";
+                icon_color = "{{ 'red' if is_state('binary_sensor.litter_box_full', 'on') else ('blue' if is_state('sensor.litter_box_status', 'cleaning') else 'grey') }}";
+                tap_action = {
+                  action = "navigate";
+                  navigation_path = "#entrance_hallway";
+                };
+              }
               # Only while a fleet alert fires (../fleet-alerts.nix).
               {
                 type = "conditional";
