@@ -835,9 +835,12 @@ in
         machine.succeed("systemctl is-active home-assistant-reconciler-discoveries.timer")
         machine.succeed("systemctl stop home-assistant-reconciler-discoveries.timer")
         # Stopping the timer prevents new passes only; let one it already
-        # started finish.
-        machine.wait_until_fails(
-            "systemctl is-active --quiet home-assistant-reconciler-discoveries.service",
+        # started finish. By its state, not is-active: a oneshot is
+        # "activating" while it runs, which is-active also reports as not
+        # active.
+        machine.wait_until_succeeds(
+            "systemctl show -p ActiveState --value home-assistant-reconciler-discoveries.service "
+            "| grep -qxE 'inactive|failed'",
             timeout=120,
         )
         machine.succeed(
