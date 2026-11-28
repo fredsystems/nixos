@@ -140,8 +140,10 @@ let
     # the Office Fan control that left the network.
     (node 105 "fan" "Office" "Office Fan")
     # GE 800 series on/off switch, included with S2 Authenticated on
-    # 2026-11-27, replacing the Upstairs Hallway Light switch that left the
-    # network.
+    # 2026-11-27, replacing the Upstairs Hallway Light switch, node 37 (in
+    # the stair light's box, included just before it; silent since minutes
+    # before the replacements went in). Node 37 was removed as failed on
+    # 2026-11-28.
     (node 106 "lightSwitch" "Upstairs Hallway" "Upstairs Hallway Light")
     # Jasco 14314 fan speed control, included on 2026-11-27 (no S2), replacing
     # the Master Bedroom Fan control that left the network.
