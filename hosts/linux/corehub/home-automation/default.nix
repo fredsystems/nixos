@@ -15,6 +15,8 @@
     ./energy.nix
     ./climate.nix
     ./media.nix
+    ./reolink.nix
+    ./printer.nix
     ./alarmdotcom
     ./myq
   ];
