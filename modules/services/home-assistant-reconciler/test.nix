@@ -834,6 +834,12 @@ in
         # would ignore the flow before the wait saw it.
         machine.succeed("systemctl is-active home-assistant-reconciler-discoveries.timer")
         machine.succeed("systemctl stop home-assistant-reconciler-discoveries.timer")
+        # Stopping the timer prevents new passes only; let one it already
+        # started finish.
+        machine.wait_until_fails(
+            "systemctl is-active --quiet home-assistant-reconciler-discoveries.service",
+            timeout=120,
+        )
         machine.succeed(
             "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
             "-t dsmr/reading/electricity_currently_delivered -m 0.5"
