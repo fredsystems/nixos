@@ -29,7 +29,7 @@ let
     inside_garage = "Garage";
     kitchen = "Kitchen";
     living_room = "Living Room";
-    office = "Office";
+    server_room = "Server Room";
     upstairs_hall = "Upstairs Hallway";
   };
 

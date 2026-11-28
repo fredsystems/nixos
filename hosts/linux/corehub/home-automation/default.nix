@@ -13,6 +13,11 @@
     ./cameras.nix
     ./monitoring.nix
     ./energy.nix
+    ./climate.nix
+    ./media.nix
+    ./reolink.nix
+    ./printer.nix
+    ./discovery.nix
     ./alarmdotcom
     ./myq
   ];

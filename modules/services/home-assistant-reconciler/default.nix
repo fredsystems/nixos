@@ -43,6 +43,27 @@
 let
   cfg = config.services.home-assistant-reconciler;
   hass = config.services.home-assistant;
+  declaredDomains = lib.mapAttrsToList (_: i: i.domain) cfg.integrations;
+
+  # The full run's and the discoveries pass's, which log in the same way.
+  sandbox = {
+    User = "hass";
+    Group = "hass";
+    LoadCredential = [
+      "owner-password:${cfg.owner.passwordFile}"
+    ]
+    ++ lib.mapAttrsToList (name: path: "${name}:${path}") cfg.secrets;
+
+    NoNewPrivileges = true;
+    PrivateTmp = true;
+    ProtectSystem = "strict";
+    ProtectHome = true;
+    ReadWritePaths = [ hass.configDir ];
+    RestrictAddressFamilies = [
+      "AF_INET"
+      "AF_INET6"
+    ];
+  };
 
   json = pkgs.formats.json { };
 
@@ -263,6 +284,7 @@ let
       pruneFloors
       pruneIntegrations
       keepDomains
+      ignoreDiscoveries
       backup
       http
       ;
@@ -381,6 +403,27 @@ in
         of this option's default because setting the option replaces its
         default, which once dropped `mobile_app` and pruned both phones.
       '';
+    };
+
+    ignoreDiscoveries = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "ipp" ];
+      description = ''
+        Domains whose discovered devices are marked ignored, as the
+        frontend's Ignore button does, so they are neither set up nor
+        offered again. Done on every run, and every `discoveryInterval` by
+        a light pass that does only this, since a device is discovered
+        whenever it shows up on the network. The domain's integration must
+        be installed (`extraComponents`) for Home Assistant to discover it
+        at all; without it, each discovery logs an error instead.
+      '';
+    };
+
+    discoveryInterval = lib.mkOption {
+      type = lib.types.str;
+      default = "15min";
+      description = "How often the light pass of `ignoreDiscoveries` runs (systemd time span).";
     };
 
     areas = lib.mkOption {
@@ -550,46 +593,60 @@ in
         assertion = hass.enable;
         message = "services.home-assistant-reconciler needs services.home-assistant.enable.";
       }
+      {
+        assertion = lib.all (d: !(lib.elem d declaredDomains)) cfg.ignoreDiscoveries;
+        message = "services.home-assistant-reconciler: ignoreDiscoveries lists a domain that is declared in integrations.";
+      }
     ];
 
-    systemd.services.home-assistant-reconciler = {
-      description = "Apply declared Home Assistant configuration";
-      after = [ "home-assistant.service" ];
-      requires = [ "home-assistant.service" ];
-      partOf = [ "home-assistant.service" ];
-      # multi-user.target too: a switch then starts it again after a failed
-      # run (it stays active after a good one), not only when Home Assistant
-      # itself changes.
-      wantedBy = [
-        "home-assistant.service"
-        "multi-user.target"
-      ];
-
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        # Applying the HTTP settings makes Home Assistant restart itself,
-        # which (PartOf) stops this run mid-way; the run started with the
-        # new Home Assistant confirms them. That stop is expected, so it
-        # counts as a clean exit rather than leaving the unit failed.
-        SuccessExitStatus = "SIGTERM";
-        ExecStart = "${lib.getExe reconcile} ${declaration}";
-        User = "hass";
-        Group = "hass";
-        LoadCredential = [
-          "owner-password:${cfg.owner.passwordFile}"
-        ]
-        ++ lib.mapAttrsToList (name: path: "${name}:${path}") cfg.secrets;
-
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        ReadWritePaths = [ hass.configDir ];
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
+    systemd = {
+      services.home-assistant-reconciler = {
+        description = "Apply declared Home Assistant configuration";
+        after = [ "home-assistant.service" ];
+        requires = [ "home-assistant.service" ];
+        partOf = [ "home-assistant.service" ];
+        # multi-user.target too: a switch then starts it again after a failed
+        # run (it stays active after a good one), not only when Home Assistant
+        # itself changes.
+        wantedBy = [
+          "home-assistant.service"
+          "multi-user.target"
         ];
+
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          # Applying the HTTP settings makes Home Assistant restart itself,
+          # which (PartOf) stops this run mid-way; the run started with the
+          # new Home Assistant confirms them. That stop is expected, so it
+          # counts as a clean exit rather than leaving the unit failed.
+          SuccessExitStatus = "SIGTERM";
+          ExecStart = "${lib.getExe reconcile} ${declaration}";
+        }
+        // sandbox;
+      };
+
+      services.home-assistant-reconciler-discoveries = lib.mkIf (cfg.ignoreDiscoveries != [ ]) {
+        description = "Ignore discovered Home Assistant devices of ignoreDiscoveries domains";
+        # A tick during a Home Assistant restart waits for its API, as the
+        # full run does, rather than failing.
+        after = [
+          "home-assistant.service"
+          "home-assistant-reconciler.service"
+        ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${lib.getExe reconcile} --discoveries ${declaration}";
+        }
+        // sandbox;
+      };
+
+      timers.home-assistant-reconciler-discoveries = lib.mkIf (cfg.ignoreDiscoveries != [ ]) {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnActiveSec = cfg.discoveryInterval;
+          OnUnitActiveSec = cfg.discoveryInterval;
+        };
       };
     };
   };
