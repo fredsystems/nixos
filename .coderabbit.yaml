@@ -286,8 +286,12 @@ reviews:
         rule, or that widens a secret's recipient list without an apparent
         reason. Never flag the ciphertext content itself (it is opaque
         AES-GCM; nothing in the diff is reviewable beyond "it changed"), but
-        do flag any value in `secrets.yaml` that is not an `ENC[...]` blob:
-        that is a plaintext secret committed by mistake.
+        do flag any scalar leaf in `secrets.yaml` outside the top-level
+        `sops:` mapping that is not an `ENC[...]` blob: that is a plaintext
+        secret committed by mistake. The `sops:` mapping itself (age
+        recipients and their armored keys, `lastmodified`, `mac`, `version`)
+        is sops metadata, never `ENC[...]`, and is covered by the recipient
+        rules above.
         `scripts/check-sops-recipients.sh` enforces recipient/host parity.
 
   tools:
