@@ -212,6 +212,10 @@ in
   # .github/workflows/track-upstream-fixes.yaml.
   systemd.services.go2rtc.serviceConfig = {
     RuntimeDirectory = "go2rtc";
+    # The streams it writes there carry camera credentials: readable by
+    # go2rtc only (the directory defaults to 0755 and go2rtc writes 0644).
+    RuntimeDirectoryMode = "0700";
+    UMask = "0077";
     ExecStart =
       let
         settings = (pkgs.formats.yaml { }).generate "go2rtc.yaml" config.services.go2rtc.settings;
