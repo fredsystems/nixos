@@ -1,15 +1,188 @@
-# The House dashboard (owner, 2026-11-27; Plan 06, 6.13): the house mode,
-# whether Fred is home, and buttons for Good Night and Good Morning. A YAML
-# dashboard from the store, so it is declared here and read-only in the UI.
+# The Home dashboard (owner, 2026-11-28; it replaced the House dashboard of
+# Plan 06, 6.13). A YAML dashboard from the store, so it is declared here and
+# read-only in the UI; try layouts in a dashboard made in the UI, then bring
+# them here.
+#
+# A sections view, so one layout serves a phone (one column) up to a desktop
+# or a wall tablet (four). Mushroom for the status chips and room tiles,
+# Bubble Card for the room pop-ups: a tile opens its room's pop-up at
+# #<area id>.
+#
+# Rooms, and what each room's pop-up holds, come from the reconciler's
+# declarations (./devices.nix, ./cameras.nix), so a new Z-Wave load or camera
+# shows up in its room without an edit here. `extras` adds the rest by hand.
 # The default Overview dashboard is left as Home Assistant makes it.
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  hass = config.services.home-assistant;
+  reconciler = config.services.home-assistant-reconciler;
+
+  areaId = name: lib.toLower (lib.replaceStrings [ " " ] [ "_" ] name);
+
+  # Each room's temperature, where it has a sensor (./climate.nix).
+  temperatures = {
+    "Living Room" = "sensor.main_floor_temperature";
+    "Master Bedroom" = "sensor.master_bedroom_temperature";
+    "Office" = "sensor.office_temperature";
+    "Server Room" = "sensor.server_room_temperature";
+  };
+
+  bubble = attrs: { type = "custom:bubble-card"; } // attrs;
+
+  button =
+    buttonType: entity:
+    bubble {
+      card_type = "button";
+      button_type = buttonType;
+      inherit entity;
+    };
+
+  # Never a toggle here: a stray tap must not start the disposal or unlock
+  # the door.
+  stateOnly = [
+    "switch.garbage_disposal"
+    "lock.front_door"
+  ];
+
+  # A Z-Wave load's card: dimmers and fans as sliders, the rest as switches.
+  # A switch wrapped as a light is hidden; its light is in reconciler.entities.
+  zwaveControls =
+    area:
+    lib.concatMap (
+      d:
+      lib.optionals (lib.head d.identifier == "zwave_js" && d.area == area) (
+        map (
+          e:
+          if lib.elem e.entityId stateOnly then
+            button "state" e.entityId
+          else if e.domain == "light" || e.domain == "fan" then
+            button "slider" e.entityId
+          else
+            button "switch" e.entityId
+        ) (lib.filter (e: e.hidden != true) d.entities)
+      )
+    ) reconciler.devices;
+
+  wrappedLights =
+    area:
+    map (e: button "switch" e.entityId) (
+      lib.filter (e: e.area == area && lib.hasPrefix "light." e.entityId) reconciler.entities
+    );
+
+  # Frigate's cameras in the room, as camera.<Frigate name>.
+  cameras =
+    area:
+    map (
+      d:
+      let
+        name = lib.last (lib.splitString ":" (lib.last d.identifier));
+      in
+      {
+        type = "picture-entity";
+        entity = "camera.${name}";
+        camera_view = "auto";
+        show_state = false;
+      }
+    ) (lib.filter (d: lib.head d.identifier == "frigate" && d.area == area) reconciler.devices);
+
+  extras = {
+    "Living Room" = [
+      (bubble {
+        card_type = "climate";
+        entity = "climate.main_floor";
+      })
+      (bubble {
+        card_type = "media-player";
+        entity = "media_player.apple_tv";
+      })
+      (bubble {
+        card_type = "media-player";
+        entity = "media_player.living_room_homepod";
+      })
+    ];
+    "Front Porch" = [
+      (button "switch" "light.front_door_floodlight")
+      (
+        button "state" "binary_sensor.doorbell_visitor"
+        // {
+          name = "Doorbell";
+          state_content = [ "last-changed" ];
+        }
+      )
+    ];
+    "Garage" = [
+      (bubble {
+        card_type = "cover";
+        entity = "cover.garage_door";
+      })
+    ];
+    "Office" = [ (button "state" "sensor.printer_toner" // { name = "Printer toner"; }) ];
+  };
+
+  popUp =
+    area:
+    bubble {
+      card_type = "pop-up";
+      hash = "#${areaId area}";
+      name = area;
+      icon = reconciler.areaIcons.${area} or "mdi:floor-plan";
+      cards =
+        lib.optional (temperatures ? ${area}) (
+          button "state" temperatures.${area} // { name = "Temperature"; }
+        )
+        ++ zwaveControls area
+        ++ wrappedLights area
+        ++ extras.${area} or [ ]
+        ++ cameras area;
+    };
+
+  # A room's tile: its icon, lit when anything in it is on, its temperature
+  # and how many lights and fans are on. Opens its pop-up.
+  roomTile =
+    area:
+    let
+      temperature = temperatures.${area} or null;
+      on = "area_entities(area) | select('match', '(light|fan)\\.') | select('is_state', 'on') | list | count";
+    in
+    {
+      type = "custom:mushroom-template-card";
+      area = areaId area;
+      primary = area;
+      icon = reconciler.areaIcons.${area} or "mdi:floor-plan";
+      color = "{{ 'amber' if (${on}) > 0 else 'disabled' }}";
+      secondary =
+        lib.optionalString (temperature != null)
+          "{{ (states('${temperature}') | float(0) | round(0) | int ~ '° · ') if has_value('${temperature}') else '' }}"
+        + "{% set n = ${on} %}{{ (n ~ ' on') if n > 0 else 'All off' }}";
+      tap_action = {
+        action = "navigate";
+        navigation_path = "#${areaId area}";
+      };
+    };
+
+  floorSection = name: floor: {
+    type = "grid";
+    cards = [
+      {
+        type = "heading";
+        heading = name;
+        inherit (floor) icon;
+      }
+    ]
+    ++ map roomTile floor.areas;
+  };
+
   script = name: label: icon: {
-    type = "button";
+    type = "custom:mushroom-template-card";
     entity = "script.${name}";
-    name = label;
+    primary = label;
     inherit icon;
-    show_state = false;
+    color = "indigo";
     # Asks first: a stray tap on Good Morning disarms the house.
     tap_action = {
       action = "perform-action";
@@ -18,39 +191,75 @@ let
     };
   };
 
-  dashboard = (pkgs.formats.yaml { }).generate "house-dashboard.yaml" {
-    title = "House";
+  chip =
+    type: entity: attrs:
+    { inherit type entity; } // attrs;
+
+  # Downstairs first, then upstairs.
+  floors = lib.sort (a: b: a.value.level < b.value.level) (lib.attrsToList reconciler.floors);
+  rooms = lib.concatMap (f: f.value.areas) floors;
+
+  dashboard = (pkgs.formats.yaml { }).generate "home-dashboard.yaml" {
+    title = "Home";
     views = [
       {
-        title = "House";
-        path = "house";
-        cards = [
-          {
-            type = "entities";
-            title = "House mode";
-            entities = [
-              {
-                entity = "input_select.house_mode";
-                name = "Mode";
-              }
-              {
-                entity = "person.fred";
-                name = "Fred";
-              }
-              {
-                entity = "timer.house_awake_expiry";
-                name = "Re-arms by itself in";
-              }
-            ];
-          }
+        title = "Home";
+        path = "home";
+        type = "sections";
+        max_columns = 4;
+        sections = [
           {
             type = "grid";
-            columns = 2;
-            square = false;
+            column_span = 4;
             cards = [
+              {
+                type = "custom:mushroom-chips-card";
+                chips = [
+                  (chip "entity" "input_select.house_mode" { icon = "mdi:home-account"; })
+                  (chip "entity" "person.fred" { use_entity_picture = true; })
+                  (chip "alarm-control-panel" "alarm_control_panel.alarm_panel" { })
+                  (chip "entity" "lock.front_door" { })
+                  (chip "entity" "cover.garage_door" { })
+                  (chip "weather" "weather.main_floor" {
+                    show_conditions = true;
+                    show_temperature = true;
+                  })
+                  (chip "entity" "sensor.sense_6241_energy" { icon = "mdi:flash"; })
+                  {
+                    type = "conditional";
+                    conditions = [
+                      {
+                        condition = "state";
+                        entity = "timer.house_awake_expiry";
+                        state = "active";
+                      }
+                    ];
+                    chip = chip "entity" "timer.house_awake_expiry" { icon = "mdi:timer-sand"; };
+                  }
+                ];
+              }
               (script "good_night" "Good Night" "mdi:weather-night")
               (script "good_morning" "Good Morning" "mdi:weather-sunny")
             ];
+          }
+        ]
+        ++ map (f: floorSection f.name f.value) floors
+        ++ [
+          {
+            type = "grid";
+            cards = [
+              {
+                type = "heading";
+                heading = "Cameras";
+                icon = "mdi:cctv";
+              }
+            ]
+            ++ lib.concatMap cameras rooms;
+          }
+          # The pop-ups, hidden until a room tile opens one.
+          {
+            type = "grid";
+            cards = map popUp rooms;
           }
         ];
       }
@@ -58,11 +267,18 @@ let
   };
 in
 {
-  services.home-assistant.config.lovelace.dashboards.house-mode = {
-    mode = "yaml";
-    title = "House";
-    icon = "mdi:home-account";
-    show_in_sidebar = true;
-    filename = toString dashboard;
+  services.home-assistant = {
+    customLovelaceModules = with hass.unstablePkgs.home-assistant-custom-lovelace-modules; [
+      mushroom
+      bubble-card
+    ];
+
+    config.lovelace.dashboards.house-mode = {
+      mode = "yaml";
+      title = "Home";
+      icon = "mdi:home";
+      show_in_sidebar = true;
+      filename = toString dashboard;
+    };
   };
 }
