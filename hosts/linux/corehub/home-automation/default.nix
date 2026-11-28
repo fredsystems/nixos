@@ -9,7 +9,7 @@
     ./homekit.nix
     ./automations.nix
     ./house-mode.nix
-    ./dashboard.nix
+    ./dashboard
     ./cameras.nix
     ./monitoring.nix
     ./energy.nix
