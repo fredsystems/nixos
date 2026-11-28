@@ -539,6 +539,22 @@ in
           ];
 
           # The shape corehub uses, so a schema change in it fails here.
+          # The shape corehub uses: a grid source with a power sensor, and a
+          # device. Home Assistant stores the sources with defaults filled
+          # in (stat_cost = null, ...), which the zero-change run below
+          # must not take for a difference.
+          energy = {
+            energy_sources = [
+              {
+                type = "grid";
+                stat_energy_from = "sensor.test_daily_energy";
+                stat_rate = "sensor.test_power";
+                cost_adjustment_day = 0;
+              }
+            ];
+            device_consumption = [ { stat_consumption = "sensor.test_device_energy"; } ];
+          };
+
           backup = {
             automatic_backups_configured = true;
             create_backup = {
@@ -797,6 +813,15 @@ in
     with subtest("backup settings are applied"):
         machine.wait_until_succeeds(
             "jq -e '.data.config.retention.copies == 3' /var/lib/hass/.storage/backup",
+            timeout=60,
+        )
+
+    with subtest("energy preferences are applied"):
+        machine.wait_until_succeeds(
+            "jq -e '.data.energy_sources[0].stat_energy_from == \"sensor.test_daily_energy\" "
+            "and .data.energy_sources[0].stat_rate == \"sensor.test_power\" "
+            "and .data.device_consumption == [{\"stat_consumption\": \"sensor.test_device_energy\"}]' "
+            "/var/lib/hass/.storage/energy",
             timeout=60,
         )
 

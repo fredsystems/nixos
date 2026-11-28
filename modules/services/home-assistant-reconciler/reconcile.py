@@ -1045,6 +1045,24 @@ class Reconciler:
             await self.ws.call("backup/config/update", **wanted)
             self.changed("backup settings")
 
+    async def reconcile_energy(self):
+        """The Energy dashboard's preferences: its sources and the devices
+        it breaks out. Each declared list replaces Home Assistant's."""
+        wanted = self.decl["energy"]
+        if wanted is None:
+            return
+        wanted = resolve(wanted)
+        try:
+            current = await self.ws.call("energy/get_prefs")
+        except ReconcileError as err:
+            # Never set up: Home Assistant has no preferences to return.
+            if "not_found" not in str(err):
+                raise
+            current = {}
+        if not contains(current, wanted):
+            await self.ws.call("energy/save_prefs", **wanted)
+            self.changed("energy preferences")
+
     # -- main ------------------------------------------------------------
 
     async def run(self):
@@ -1079,6 +1097,7 @@ class Reconciler:
             await self.reconcile_entities(area_ids)
             await self.reconcile_persons()
             await self.reconcile_backup()
+            await self.reconcile_energy()
             await self.after_rename()
         finally:
             try:
@@ -1122,10 +1141,18 @@ def device_label(device):
 
 
 def contains(current, wanted):
-    """True when every key in `wanted` has the same value in `current`."""
+    """True when every key in `wanted` has the same value in `current`.
+    Lists match item by item, so an item may also carry keys Home Assistant
+    filled in with defaults (the energy preferences' sources do)."""
     if isinstance(wanted, dict):
         return isinstance(current, dict) and all(
             k in current and contains(current[k], v) for k, v in wanted.items()
+        )
+    if isinstance(wanted, list):
+        return (
+            isinstance(current, list)
+            and len(current) == len(wanted)
+            and all(contains(c, w) for c, w in zip(current, wanted))
         )
     return current == wanted
 

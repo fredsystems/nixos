@@ -308,6 +308,7 @@ let
       keepDomains
       ignoreDiscoveries
       backup
+      energy
       http
       ;
     persons = lib.mapAttrs (_: p: { inherit (p) deviceTrackers; }) cfg.persons;
@@ -568,6 +569,27 @@ in
       description = ''
         Arguments to the `backup/config/update` websocket command, applied
         when the current backup settings differ. Null leaves them alone.
+      '';
+    };
+
+    energy = lib.mkOption {
+      type = lib.types.nullOr json.type;
+      default = null;
+      example = {
+        energy_sources = [
+          {
+            type = "grid";
+            stat_energy_from = "sensor.daily_from_grid";
+            cost_adjustment_day = 0;
+          }
+        ];
+        device_consumption = [ ];
+      };
+      description = ''
+        The Energy dashboard's preferences, as the `energy/save_prefs`
+        websocket command takes them: `energy_sources`, `device_consumption`.
+        Saved when the current ones differ; a declared list replaces Home
+        Assistant's. Null leaves them alone.
       '';
     };
 
