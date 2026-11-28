@@ -44,8 +44,13 @@ in
           {
             type = "iframe";
             url = "https://tar1090.int.fredsystems.org/";
-            aspect_ratio = "50%";
-            grid_options.columns = "full";
+            # A sections view sizes cards by grid rows (56 px each, 8 px
+            # apart) and ignores aspect_ratio, so an embed left to the
+            # default was a strip (owner). About 900 px.
+            grid_options = {
+              columns = "full";
+              rows = 14;
+            };
           }
         ];
       }
@@ -61,8 +66,11 @@ in
           {
             type = "iframe";
             url = "https://sdrhub.int.fredsystems.org/acarshub/";
-            aspect_ratio = "60%";
-            grid_options.columns = "full";
+            # About 760 px.
+            grid_options = {
+              columns = "full";
+              rows = 12;
+            };
           }
         ];
       }
