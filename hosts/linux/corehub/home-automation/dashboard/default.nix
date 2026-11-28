@@ -299,6 +299,7 @@ let
     security.view
     (import ./climate.nix { inherit lib temperatures; }).view
     (import ./energy.nix).view
+    (import ./systems.nix).view
   ];
 
   dashboard = (pkgs.formats.yaml { }).generate "home-dashboard.yaml" {
