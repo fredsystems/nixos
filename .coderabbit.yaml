@@ -1,0 +1,413 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit configuration for FredSystems/nixos: the most thorough,
+# effective review we can get out of CodeRabbit for an 11-host NixOS flake.
+#
+# This repo's guidelines file is the lowercase `agents.md`. CodeRabbit only
+# auto-discovers `**/AGENTS.md` (case-sensitive), and it only auto-discovers
+# skills under `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.gemini/` and
+# `.github/` -- not `.opencode/skills/`. So `agents.md` and every skill under
+# `.opencode/skills/` (shared/, languages/, projects/) are fed in explicitly
+# via `knowledge_base.code_guidelines.filePatterns`, each scoped with
+# `applyTo` to the files it governs. This repo is itself the canonical home
+# of the cross-repo shared skills (see agents.md's directory layout note), so
+# every `files:` entry below is a plain repo-relative path -- no `nixos:`
+# cross-repo prefix is needed here.
+
+language: en-US
+early_access: false
+tone_instructions: >-
+  Direct, technical, specific. Cite file:line, state the violated rule and the
+  fix. No praise, no filler, no restating the diff. Prefer correctness and
+  fleet-safety findings (closure drift, secrets, CI coverage gaps) over style
+  nitpicks.
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  high_level_summary: true
+  review_status: true
+  review_details: true
+  collapse_walkthrough: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  poem: false
+  in_progress_fortune: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    # This repo's workflow lands many small, automerged dependency PRs
+    # (Renovate, update-flakes.yaml); pausing after N commits defeats review
+    # on the rare PR that accumulates fixup commits.
+    auto_pause_after_reviewed_commits: 0
+    # Review stacked / integration-branch PRs too, not just those targeting
+    # main (plan-sequencing-discipline and parallel-work-isolation both
+    # produce multi-branch stacks).
+    base_branches:
+      - ".*"
+
+  # Exclude only generated / binary / encrypted noise. Source, flake.lock
+  # (reviewable for which inputs moved), overlay hash-pin JSON, and the
+  # scripts/tests fixture flake.nix/flake.lock pairs all stay in review.
+  path_filters:
+    # Images, icons and web fonts: binary, not reviewable.
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.jpeg"
+    - "!**/*.ico"
+    - "!**/*.icns"
+    - "!**/*.woff"
+    - "!**/*.woff2"
+    - "!**/*.ttf"
+    - "!**/*.otf"
+    # sops-encrypted binary blobs. secrets.yaml stays in review on purpose:
+    # its values are opaque, but its sops metadata (recipients) is not, and
+    # excluding it would hide an accidentally committed plaintext secret.
+    - "!modules/secrets/zwave/*.bin"
+    # Machine-generated Nix build output, never committed but excluded
+    # defensively in case a result symlink is ever accidentally staged.
+    - "!result"
+    - "!result-*"
+    # opencode's node_modules fixed-output hash pins: written only by
+    # `scripts/opencode-node-modules-hash.sh relock` / `renovate-relock.yaml`,
+    # never hand-edited. Correctness is enforced by the relock process
+    # itself, not by reading the diff.
+    - "!flake/lib/opencode-node-modules-hashes.json"
+    # Verbatim community/exported Grafana dashboard JSON (e.g.
+    # node-exporter-full.json is grafana.com dashboard #1860 imported
+    # unmodified). Assembled through the Grafana UI and exported, not
+    # hand-authored; a JSON diff of a UI export is noise.
+    - "!modules/monitoring/master/dashboards/*.json"
+
+  path_instructions:
+    - path: "**/*.nix"
+      instructions: |
+        Must pass `nixfmt`, `statix check`, and `deadnix --fail` (no unused
+        bindings or empty `{ ... }:` patterns, no `with` abuse) -- see the
+        nix-best-practices skill.
+        - `inputs` is the only extra module argument beyond the standard ones
+          (`config`, `lib`, `pkgs`, ...). Only host-specific code may take it
+          as a module argument; nothing an export in `flake/exports.nix`
+          reaches may require it. Fleet data is a `shared.*` option
+          (`modules/base/fleet-identity*.nix`), not an extra argument.
+        - Never put the flake's git revision into a host's closure: no
+          `self.rev` in `system.activationScripts`, no `environment.etc`
+          entry holding it, no `system.configurationRevision`. Anything
+          reachable from `system.build.toplevel` that embeds the commit SHA
+          defeats the fleet's derivation-diff-based "does this host need a
+          deploy?" signal (`scripts/impacted-hosts.sh`,
+          `scripts/gen-fleet-manifest.sh`).
+        - Config that differs between the stable and unstable channel (an
+          option only one declares) must go through the registry in
+          `modules/lib/channel-gates.nix` (`channelGates.available "<id>"
+          options`), never an inline `options ? ...` presence test or a
+          release-string comparison. Flag either pattern appearing outside
+          that file.
+        - A temporary workaround for an unfixed upstream bug (`overrideAttrs`,
+          `doCheck = false`, `postPatch`, a `permittedInsecurePackages`
+          entry, a disabled feature) must carry a `FIXME(<id>):` comment and
+          a matching entry in `.github/tracked-upstream-fixes.json`
+          (`check-upstream-fixes.sh` / `track-upstream-fixes.yaml` use the id
+          to flag it for removal once the fix lands). Flag a workaround
+          comment with no matching manifest entry, or vice versa.
+        - Any system tool a build, test or script needs belongs in the
+          `flake/dev/shell.nix` dev shell, never installed out-of-band or
+          worked around in application logic.
+    - path: "hosts/linux/**"
+      instructions: |
+        Per-host NixOS configuration. Respect the host classification in
+        agents.md: desktops (`daytona`, `maranello`) track
+        nixos-unstable + unstable home-manager and are declared directly in
+        `flake/hosts/nixos.nix`; every server comes from the node table in
+        `flake/hosts/servers.nix` and defaults to the stable channel
+        (`nixpkgs-stable`, `home-manager-stable`, `catppuccin-stable`,
+        `sops-nix-stable`) unless the node table overrides it. `fredhub` is
+        the one stable-channel server that deliberately imports a package
+        from unstable `nixpkgs`. A node table entry needs an explicit
+        `stateVersion`; `flake/hosts/nixos.nix` has no fallback and fails to
+        evaluate without one. Flag channel-specific options used without a
+        `modules/lib/channel-gates.nix` gate.
+    - path: "features/desktop/**"
+      instructions: |
+        Desktop-only features, isolated from servers. Must not be imported
+        by, or leak options/assertions that affect, any server host. New
+        desktop features belong under this tree and are wired through
+        `features/desktop/default.nix`'s `desktop.enable*` options, never
+        imported unconditionally from a shared/server-reachable module.
+    - path: "flake.nix"
+      instructions: |
+        - A new or changed input needs an entry in
+          `.github/flake-input-policy.json` (`policy`: auto / manual /
+          renovate, plus `max_age_days`), read by `update-flakes.yaml` and
+          the flake-input-watch alerts; validated by
+          `scripts/check-flake-input-policy.sh`.
+        - An input pinned to a dated channel ref (`nixos-YY.MM`,
+          `release-YY.MM`, etc.) needs a `# renovate: datasource=git-refs
+          depName=... packageName=... versioning=...` annotation on the line
+          immediately above the `url = "..."`, matched by the custom regex
+          manager in `.github/renovate.json5`; `nix flake update` cannot
+          change a channel name on its own, so without the annotation a
+          channel going EOL is silent.
+        - `colmena`, `catppuccin` and `niri` deliberately do NOT follow this
+          flake's `nixpkgs`, so their prebuilt outputs stay substitutable
+          from their own Cachix caches (`nixConfig` above); `opencode`
+          deliberately does not follow it either, because its `nixpkgs`
+          supplies the Bun that produces `node_modules`'s fixed-output hash
+          and is compiled into the binary -- it is pinned to a release tag
+          that only Renovate's `policy: renovate` / `renovate-relock.yaml`
+          may move. Flag a `follows` added to any of these four without
+          justification, and flag a bare `nix flake update` / `nix flake
+          update opencode` that resets `opencode/nixpkgs` to upstream's lock
+          (needs `scripts/opencode-node-modules-hash.sh relock` afterwards).
+    - path: "flake.lock"
+      instructions: |
+        Reviewable for which inputs actually moved and by how much (channel
+        bump vs. patch bump). Lock revisions move only through
+        `update-flakes.yaml` (one PR per input, per
+        `.github/flake-input-policy.json`; `nixpkgs-kernel` is `manual`
+        because a server kernel bump needs a planned reboot) or through
+        `renovate-relock.yaml` after a Renovate channel-rename PR. Renovate
+        itself never rewrites `flake.lock` (`lockFileMaintenance` is
+        deliberately omitted in `.github/renovate.json5`). Flag a lockfile diff that moves more
+        inputs than the PR's stated intent, or that moves `opencode`'s input
+        without an accompanying `renovate-relock.yaml` commit.
+    - path: "modules/data/docker-image-pins.nix"
+      instructions: |
+        Single source of truth for every container image the fleet runs,
+        keyed by logical name (`config.shared.dockerImages.<name>`), not the
+        literal attribute name. Every pin must be `repo:tag@sha256:digest`
+        (digest-pinned) so the Renovate custom-regex manager in
+        `.github/renovate.json5` (which matches on the quoted value, not the
+        attribute name) can update it. Exactly one blank line (or comment)
+        must separate adjacent pins -- enforced by
+        `scripts/check-docker-pin-spacing.sh` -- because Renovate opens one
+        PR per image and a three-way merge treats edits on adjacent lines as
+        conflicting. Flag a new pin added without blank-line separation from
+        its neighbour, or a tag without a digest.
+    - path: "overlays/**"
+      instructions: |
+        Nixpkgs overlays. A temporary workaround for an unfixed upstream bug
+        (`overrideAttrs`, `doCheck = false`, a patch, a version pin held
+        back) must carry a `FIXME(<id>):` comment and a matching entry in
+        `.github/tracked-upstream-fixes.json`, with the right check type
+        (`issue-closed`, `release-contains-commit`, `release-min-version`,
+        `pkgs-min-version`, `nixpkgs-pin-contains-commit`) for how the fix
+        will actually be detected. Flag a workaround with no manifest entry.
+        A `*.json` pin file here (`tmog.json`, `multiviewer-for-f1.json`) is
+        a small, hand-reviewable `{version, url, hash}` record consumed by
+        its matching `*.nix` file and its own `update-*.yaml` workflow --
+        verify the three fields stay consistent with each other.
+    - path: ".github/workflows/**"
+      instructions: |
+        - Third-party actions must be pinned by full commit SHA with a
+          version comment (`uses: owner/action@<sha> # vX`), never a tag or
+          branch.
+        - Use least-privilege `permissions:` at workflow and job level
+          (this repo sets `contents: read` by default and adds only what a
+          job needs, e.g. `pull-requests: read` for the merge-queue skipper).
+        - No script injection: never interpolate untrusted
+          `${{ github.event.* }}` values (PR title/body/branch, comments)
+          directly into a `run:` step; pass them through `env:` instead.
+        - Flag `pull_request_target` combined with checkout of PR code, and
+          any secret (notably `ATTIC_TOKEN`) exposed to a job that can run
+          fork-supplied code.
+        - `ci-linux.yaml`'s `find-systems` and `ci-darwin.yaml`'s
+          `find-darwin` must keep calling `scripts/impacted-hosts.sh` as the
+          single source of truth for which hosts rebuild; any
+          `evaluation warning:` in that script's stderr must keep failing
+          the build.
+        - A new script or local composite action that either CI workflow
+          shells out to directly must be registered in
+          `scripts/impacted-hosts.sh`'s `FORCE_ALL_FILES` array (checked by
+          `scripts/check-ci-pipeline-files-sync.sh`), or a change to it can
+          silently go unbuilt.
+    - path: "scripts/impacted-hosts.sh"
+      instructions: |
+        The single source of truth for "which hosts does this change
+        impact", called directly by `ci-linux.yaml` and `ci-darwin.yaml`
+        (no separate copy). It answers from a real per-host
+        `system.build.toplevel.outPath` diff (evaluated, never built, ~1
+        minute total) with two allowlist fast-paths
+        (`FORCE_ALL_FILES`, and the owned-nixpkgs check) ahead of the real
+        diff. Flag any change that reintroduces a hand-maintained
+        path-prefix classifier, widens the fast-paths in a way that could
+        under-build, or omits a newly pipeline-relevant file from
+        `FORCE_ALL_FILES`. A change here is performance-sensitive (it runs
+        on every PR): avoid adding a step that forces a build instead of an
+        eval, or that re-evaluates a host more than once per base/HEAD pair.
+    - path: "scripts/**"
+      instructions: |
+        - Shell scripts: shebang must be `#!/usr/bin/env bash` (or the
+          correct interpreter), never a hardcoded `#!/bin/bash` / `#!/bin/sh`
+          path, and should pass `shellcheck`.
+        - Python scripts: shebang must be `#!/usr/bin/env python3`, never a
+          hardcoded interpreter path.
+        - A script this repo's CI workflows shell out to directly, if
+          renamed, removed, or newly added, needs the corresponding
+          `scripts/impacted-hosts.sh` `FORCE_ALL_FILES` update (see that
+          file's own instructions and the nixos-ci-pipeline-file-sync
+          skill).
+    - path: "**/*.md"
+      instructions: |
+        Must pass markdownlint (fenced code blocks need a language tag,
+        blank lines around fences, no duplicate headings, table columns
+        aligned, no emoji in tables). No new summary/progress documents
+        (no `PHASE_X_SUMMARY.md`, `IMPLEMENTATION_PROGRESS.md`, "what I did"
+        notes) -- documentation must be durable reference material.
+        `agent-docs/plans/*.md` status fields move only forward and a plan
+        merged via PR must have its status and the plan index agree.
+    - path: ".opencode/skills/**"
+      instructions: |
+        This repo is the canonical home of both the nixos-specific skills
+        (`.opencode/skills/projects/`) and the cross-repo shared /
+        language skills (`.opencode/skills/shared/`,
+        `.opencode/skills/languages/`) that freminal, docker-acarshub and
+        others consume read-only. A skill's `description` frontmatter is
+        its only trigger -- opencode loads it by description match, not by
+        name -- so a weak or vague description silently stops the skill
+        from firing. Flag a new or edited `SKILL.md` whose description
+        lacks a concrete trigger (file types, actions, keywords) or whose
+        body duplicates something `agents.md` should instead just
+        reference. `agents.md` must not have operational procedures
+        re-inlined into it; that is exactly what moving them to skills was
+        meant to avoid.
+    - path: "modules/secrets/**"
+      instructions: |
+        sops-nix secrets. `modules/secrets/secrets.yaml` is the single
+        sops-encrypted file gating every other secret in the fleet; its
+        `creation_rules` in `modules/secrets/.sops.yaml` define which age
+        recipients (hosts/workstations) can decrypt which path. Flag a PR
+        that adds a secret consumer without an existing or added recipient
+        rule, or that widens a secret's recipient list without an apparent
+        reason. Never flag the ciphertext content itself (it is opaque
+        AES-GCM; nothing in the diff is reviewable beyond "it changed"), but
+        do flag any value in `secrets.yaml` that is not an `ENC[...]` blob:
+        that is a plaintext secret committed by mistake.
+        `scripts/check-sops-recipients.sh` enforces recipient/host parity.
+
+  tools:
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    gitleaks:
+      enabled: true
+    markdownlint:
+      enabled: true
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: true
+    ruff:
+      enabled: true
+    osvScanner:
+      enabled: true
+    github-checks:
+      enabled: true
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Conventional Commits format (feat:, fix:, refactor:, docs:, test:,
+        chore:, style:, perf:, ci:), concise, imperative.
+    description:
+      mode: warning
+    issue_assessment:
+      mode: warning
+    docstrings:
+      mode: warning
+
+knowledge_base:
+  learnings:
+    scope: local
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      # --- Always-on project guidelines -------------------------------------
+      - files: "agents.md"
+        applyTo: "**"
+
+      # --- Reference docs -----------------------------------------------
+      - files: "MODULES.md"
+        applyTo: "flake/exports.nix,flake/lib/**"
+      - files: "agent-docs/MONITORING.md"
+        applyTo: "modules/monitoring/**"
+      - files: "agent-docs/ATTIC_OPERATIONS.md"
+        applyTo: "overlays/attic-server.nix,scripts/attic-push.sh,modules/services/attic/**"
+      - files: "agent-docs/SOPS_AGE_KEY_ROTATION.md"
+        applyTo: "modules/secrets/**,scripts/check-sops-recipients.sh"
+      - files: "agent-docs/GRAFANA_SECRET_KEY_ROTATION.md"
+        applyTo: "modules/monitoring/master/grafana.nix"
+
+      # --- Language skills -------------------------------------------------
+      - files: ".opencode/skills/languages/nix-best-practices/SKILL.md"
+        applyTo: "**/*.nix"
+      - files: ".opencode/skills/languages/rust-best-practices/SKILL.md"
+        applyTo: "**/*.rs,Cargo.toml"
+      - files: ".opencode/skills/languages/typescript-best-practices/SKILL.md"
+        applyTo: "**/*.ts,**/*.tsx"
+
+      # --- NixOS project-specific skills ------------------------------------
+      - files: ".opencode/skills/projects/nixos-eval-impacted-hosts/SKILL.md"
+        applyTo: "**/*.nix,scripts/impacted-hosts.sh,.github/workflows/ci-linux.yaml,.github/workflows/ci-darwin.yaml"
+      - files: ".opencode/skills/projects/nixos-ci-pipeline-file-sync/SKILL.md"
+        applyTo: ".github/workflows/**,scripts/impacted-hosts.sh,scripts/check-ci-pipeline-files-sync.sh"
+      - files: ".opencode/skills/projects/nixos-add-host/SKILL.md"
+        applyTo: "hosts/linux/**,flake/hosts/servers.nix,flake/hosts/nixos.nix,flake/deployment/colmena.nix"
+      - files: ".opencode/skills/projects/nixos-add-flake-input/SKILL.md"
+        applyTo: "flake.nix,flake.lock,.github/flake-input-policy.json"
+      - files: ".opencode/skills/projects/nixos-track-upstream-fix/SKILL.md"
+        applyTo: "overlays/**,.github/tracked-upstream-fixes.json,**/*.nix"
+      - files: ".opencode/skills/projects/nixos-stable-channel-bump/SKILL.md"
+        applyTo: "flake.nix,flake.lock,modules/lib/channel-gates.nix,.github/renovate.json5"
+
+      # --- Shared skills: generic policy, all file types --------------------
+      - files: ".opencode/skills/shared/commit-discipline/SKILL.md"
+        applyTo: "**"
+      - files: ".opencode/skills/shared/precommit-fix-loop/SKILL.md"
+        applyTo: "**"
+
+      # --- Shared skills: testing, flakiness, performance --------------------
+      - files: ".opencode/skills/shared/testing-mandate/SKILL.md"
+        applyTo: "**/*.nix,scripts/**,**/*.py"
+      - files: ".opencode/skills/shared/flaky-tests-are-bugs/SKILL.md"
+        applyTo: "scripts/tests/**"
+      - files: ".opencode/skills/shared/performance-benchmarks/SKILL.md"
+        applyTo: "scripts/impacted-hosts.sh,scripts/flake-input-impact.sh,scripts/gen-fleet-manifest.sh"
+
+      # --- Shared skills: docs and code organisation -------------------------
+      - files: ".opencode/skills/shared/markdown-lint-discipline/SKILL.md"
+        applyTo: "**/*.md"
+      - files: ".opencode/skills/shared/no-summary-documents/SKILL.md"
+        applyTo: "**/*.md"
+      - files: ".opencode/skills/shared/module-cohesion/SKILL.md"
+        applyTo: "**/*.nix"
+      - files: ".opencode/skills/shared/state-representation/SKILL.md"
+        applyTo: "**/*.nix"
+      - files: ".opencode/skills/shared/shebang-env-discipline/SKILL.md"
+        applyTo: "**/*.sh,**/*.py,scripts/**"
+      - files: ".opencode/skills/shared/flake-dev-shell-discipline/SKILL.md"
+        applyTo: "**/*.nix,flake/dev/shell.nix"
+
+      # --- Shared skills: the orchestration model (opt-in, see agents.md) ---
+      - files: ".opencode/skills/shared/autonomy-boundaries/SKILL.md"
+        applyTo: "agent-docs/plans/**,agents.md"
+      - files: ".opencode/skills/shared/agent-orchestration-protocol/SKILL.md"
+        applyTo: "agent-docs/plans/**,.opencode/skills/**"
+      - files: ".opencode/skills/shared/plan-decomposition/SKILL.md"
+        applyTo: "agent-docs/plans/**"
+      - files: ".opencode/skills/shared/plan-sequencing-discipline/SKILL.md"
+        applyTo: "agent-docs/plans/**"
+      - files: ".opencode/skills/shared/parallel-work-isolation/SKILL.md"
+        applyTo: "agent-docs/plans/**,.opencode/skills/**"
+      - files: ".opencode/skills/shared/adopt-orchestration-model/SKILL.md"
+        applyTo: ".opencode/skills/**,agents.md"
+
+chat:
+  auto_reply: true
