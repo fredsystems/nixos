@@ -18,6 +18,7 @@
     ./reolink.nix
     ./printer.nix
     ./discovery.nix
+    ./aviation.nix
     ./alarmdotcom
     ./myq
   ];

@@ -299,6 +299,7 @@ let
     security.view
     (import ./climate.nix { inherit lib temperatures; }).view
     (import ./energy.nix).view
+    (import ./aviation.nix).view
     (import ./systems.nix).view
   ];
 
