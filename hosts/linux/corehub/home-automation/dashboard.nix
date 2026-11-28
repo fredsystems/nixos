@@ -40,24 +40,42 @@ let
   # nvrhub's Frigate (NixOS) keeps its media in /var/lib/frigate, so nothing
   # is stripped and every thumbnail 404s through the Frigate integration's
   # proxy. Strip that prefix too. --replace-fail, so a change upstream
-  # fails the build rather than silently dropping the patch. The patched
-  # chunk keeps its upstream file name, which browsers cache for 31 days
-  # (Home Assistant's /local max-age), so a change to this patch reaches a
-  # browser only after a hard refresh or the app's "Reset frontend cache".
-  # Delete this,
+  # fails the build rather than silently dropping the patch.
+  #
+  # The patched chunk keeps its upstream file name, and Home Assistant serves
+  # /local with a 31-day max-age, so browsers kept the unpatched one; Firefox
+  # even through a hard refresh, the chunk being a dynamic import. So the
+  # card is served from a directory named for the patch, and every file of
+  # it gets a URL no browser has cached. Delete this,
   # and use the package as is, once the card handles any media directory;
   # tracked in .github/tracked-upstream-fixes.json and
   # .github/workflows/track-upstream-fixes.yaml.
   advancedCameraCard =
+    let
+      patch = ''
+        for f in $out/engine-frigate-*.js; do
+          substituteInPlace "$f" --replace-fail \
+            'replace(/^\/media\/frigate\//,``)' \
+            'replace(/^\/(media\/frigate|var\/lib\/frigate)\//,``)'
+        done
+      '';
+    in
     hass.unstablePkgs.home-assistant-custom-lovelace-modules.advanced-camera-card.overrideAttrs
-      (old: {
-        postInstall = (old.postInstall or "") + ''
-          for f in $out/engine-frigate-*.js; do
-            substituteInPlace "$f" --replace-fail \
-              'replace(/^\/media\/frigate\//,``)' \
-              'replace(/^\/(media\/frigate|var\/lib\/frigate)\//,``)'
-          done
-        '';
+      (old: rec {
+        dir = "advanced-camera-card-${old.version}-patched-${
+          builtins.substring 0 8 (builtins.hashString "sha256" patch)
+        }";
+        postInstall =
+          (old.postInstall or "")
+          + patch
+          + ''
+            mkdir "$TMPDIR/card"
+            mv "$out"/* "$TMPDIR/card/"
+            mv "$TMPDIR/card" "$out/${dir}"
+          '';
+        passthru = (old.passthru or { }) // {
+          entrypoint = "${dir}/advanced-camera-card.js";
+        };
       });
 
   button =
