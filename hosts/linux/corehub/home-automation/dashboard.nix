@@ -241,70 +241,254 @@ let
   floors = lib.sort (a: b: a.value.level < b.value.level) (lib.attrsToList reconciler.floors);
   rooms = lib.concatMap (f: f.value.areas) floors;
 
-  dashboard = (pkgs.formats.yaml { }).generate "home-dashboard.yaml" {
-    title = "Home";
-    views = [
+  toSecurity = {
+    action = "navigate";
+    navigation_path = "/house-mode/security";
+  };
+
+  noAction = {
+    action = "none";
+  };
+
+  # The alarm, the lock, the garage, the doorbell and the cameras.
+  securityView = {
+    title = "Security";
+    path = "security";
+    icon = "mdi:shield-home";
+    type = "sections";
+    max_columns = 4;
+    sections = [
       {
-        title = "Home";
-        path = "home";
-        type = "sections";
-        max_columns = 4;
-        sections = [
+        type = "grid";
+        cards = [
           {
-            type = "grid";
-            column_span = 4;
-            cards = [
-              {
-                type = "custom:mushroom-chips-card";
-                chips = [
-                  (chip "entity" "input_select.house_mode" { icon = "mdi:home-account"; })
-                  (chip "entity" "person.fred" { use_entity_picture = true; })
-                  (chip "alarm-control-panel" "alarm_control_panel.alarm_panel" { })
-                  (chip "entity" "lock.front_door" { })
-                  (chip "entity" "cover.garage_door" { })
-                  (chip "weather" "weather.main_floor" {
-                    show_conditions = true;
-                    show_temperature = true;
-                  })
-                  (chip "entity" "sensor.sense_6241_energy" { icon = "mdi:flash"; })
-                  {
-                    type = "conditional";
-                    conditions = [
-                      {
-                        condition = "state";
-                        entity = "timer.house_awake_expiry";
-                        state = "active";
-                      }
-                    ];
-                    chip = chip "entity" "timer.house_awake_expiry" { icon = "mdi:timer-sand"; };
-                  }
-                ];
-              }
-              (script "good_night" "Good Night" "mdi:weather-night")
-              (script "good_morning" "Good Morning" "mdi:weather-sunny")
-            ];
+            type = "heading";
+            heading = "Status";
+            icon = "mdi:shield-home";
           }
-        ]
-        ++ map (f: floorSection f.name f.value) floors
-        ++ [
+          # Arm Home (STAY) and Disarm only, never Away: the pets trip the
+          # indoor motion sensors (./house-mode.nix). Mushroom offers Away
+          # unless `states` says otherwise, and Home Assistant's own alarm
+          # dialog always does, so the card never opens it.
           {
-            type = "grid";
-            column_span = 4;
-            cards = [
-              {
-                type = "heading";
-                heading = "Cameras";
-                icon = "mdi:cctv";
-              }
-            ]
-            ++ cameraGrids;
+            type = "custom:mushroom-alarm-control-panel-card";
+            entity = "alarm_control_panel.alarm_panel";
+            name = "Alarm";
+            states = [ "armed_home" ];
+            tap_action = noAction;
+            hold_action = noAction;
+            double_tap_action = noAction;
           }
-          # The pop-ups, hidden until a room tile opens one.
           {
-            type = "grid";
-            cards = map popUp rooms;
+            type = "custom:mushroom-lock-card";
+            entity = "lock.front_door";
+            secondary_info = "last-changed";
+          }
+          {
+            type = "custom:mushroom-cover-card";
+            entity = "cover.garage_door";
+            show_buttons_control = true;
+            secondary_info = "last-changed";
+          }
+          {
+            type = "custom:mushroom-select-card";
+            entity = "input_select.house_mode";
+            icon = "mdi:home-account";
           }
         ];
+      }
+      {
+        type = "grid";
+        column_span = 3;
+        cards = [
+          {
+            type = "heading";
+            heading = "Cameras";
+            icon = "mdi:cctv";
+          }
+          # One camera at a time, with Frigate's alerts as thumbnails and a
+          # timeline under it; swipe or pick another.
+          {
+            type = "custom:advanced-camera-card";
+            # The doorbell first, then the rest of the way in.
+            cameras = map (c: { camera_entity = c.entity; }) (
+              lib.concatMap cameras (
+                [
+                  "Front Porch"
+                  "Garage"
+                ]
+                ++ lib.subtractLists [ "Front Porch" "Garage" ] rooms
+              )
+            );
+            dimensions.aspect_ratio = "16:9";
+            live.controls = {
+              thumbnails.mode = "below";
+              timeline.mode = "below";
+            };
+            grid_options.columns = "full";
+          }
+        ];
+      }
+      {
+        type = "grid";
+        column_span = 2;
+        cards = [
+          {
+            type = "heading";
+            heading = "Front porch";
+            icon = reconciler.areaIcons."Front Porch";
+          }
+          {
+            type = "custom:mushroom-template-card";
+            entity = "binary_sensor.doorbell_visitor";
+            primary = "Doorbell";
+            icon = "mdi:doorbell-video";
+            color = "{{ 'amber' if is_state(entity, 'on') else 'disabled' }}";
+            secondary = "Last rang {{ relative_time(states[entity].last_changed) }} ago";
+            tap_action.action = "more-info";
+          }
+          {
+            type = "custom:mushroom-light-card";
+            entity = "light.front_door_floodlight";
+            use_light_color = true;
+          }
+          {
+            type = "picture-entity";
+            entity = "image.doorbell_person";
+            name = "Last person at the door";
+            show_state = false;
+          }
+        ];
+      }
+      {
+        type = "grid";
+        column_span = 2;
+        cards = [
+          {
+            type = "heading";
+            heading = "Activity";
+            icon = "mdi:history";
+          }
+          {
+            type = "logbook";
+            hours_to_show = 24;
+            target.entity_id = [
+              "alarm_control_panel.alarm_panel"
+              "lock.front_door"
+              "cover.garage_door"
+              "binary_sensor.doorbell_visitor"
+              "input_select.house_mode"
+            ];
+            grid_options.columns = "full";
+          }
+        ];
+      }
+    ];
+  };
+
+  # Every alarm card or chip in the dashboard, anywhere it is nested.
+  alarmCards =
+    let
+      walk =
+        v:
+        if lib.isAttrs v then
+          lib.optional (lib.hasPrefix "alarm_control_panel." (v.entity or "")) v
+          ++ lib.concatMap walk (lib.attrValues v)
+        else if lib.isList v then
+          lib.concatMap walk v
+        else
+          [ ];
+    in
+    walk views;
+
+  # What an alarm card may not do: offer Away (Mushroom's card offers it
+  # unless `states` leaves it out), or open Home Assistant's alarm dialog,
+  # which always does (more-info, the default for every action left unset).
+  offersAway =
+    card:
+    (
+      card.type == "custom:mushroom-alarm-control-panel-card"
+      && lib.elem "armed_away" (card.states or [ "armed_away" ])
+    )
+    || lib.any (a: ((card.${a} or { }).action or "more-info") == "more-info") [
+      "tap_action"
+      "hold_action"
+      "double_tap_action"
+    ];
+
+  views = [
+    homeView
+    securityView
+  ];
+
+  dashboard = (pkgs.formats.yaml { }).generate "home-dashboard.yaml" {
+    title = "Home";
+    inherit views;
+  };
+
+  homeView = {
+    title = "Home";
+    path = "home";
+    type = "sections";
+    max_columns = 4;
+    sections = [
+      {
+        type = "grid";
+        column_span = 4;
+        cards = [
+          {
+            type = "custom:mushroom-chips-card";
+            chips = [
+              (chip "entity" "input_select.house_mode" { icon = "mdi:home-account"; })
+              (chip "entity" "person.fred" { use_entity_picture = true; })
+              (chip "alarm-control-panel" "alarm_control_panel.alarm_panel" {
+                tap_action = toSecurity;
+                hold_action = toSecurity;
+                double_tap_action = toSecurity;
+              })
+              (chip "entity" "lock.front_door" { })
+              (chip "entity" "cover.garage_door" { })
+              (chip "weather" "weather.main_floor" {
+                show_conditions = true;
+                show_temperature = true;
+              })
+              (chip "entity" "sensor.sense_6241_energy" { icon = "mdi:flash"; })
+              {
+                type = "conditional";
+                conditions = [
+                  {
+                    condition = "state";
+                    entity = "timer.house_awake_expiry";
+                    state = "active";
+                  }
+                ];
+                chip = chip "entity" "timer.house_awake_expiry" { icon = "mdi:timer-sand"; };
+              }
+            ];
+          }
+          (script "good_night" "Good Night" "mdi:weather-night")
+          (script "good_morning" "Good Morning" "mdi:weather-sunny")
+        ];
+      }
+    ]
+    ++ map (f: floorSection f.name f.value) floors
+    ++ [
+      {
+        type = "grid";
+        column_span = 4;
+        cards = [
+          {
+            type = "heading";
+            heading = "Cameras";
+            icon = "mdi:cctv";
+          }
+        ]
+        ++ cameraGrids;
+      }
+      # The pop-ups, hidden until a room tile opens one.
+      {
+        type = "grid";
+        cards = map popUp rooms;
       }
     ];
   };
@@ -314,6 +498,7 @@ in
     customLovelaceModules = with hass.unstablePkgs.home-assistant-custom-lovelace-modules; [
       mushroom
       bubble-card
+      advanced-camera-card
     ];
 
     config.lovelace.dashboards.house-mode = {
@@ -324,4 +509,16 @@ in
       filename = toString dashboard;
     };
   };
+
+  assertions = [
+    {
+      assertion = !(lib.any offersAway alarmCards);
+      message = ''
+        corehub: a dashboard alarm card or chip can arm AWAY, by listing it in
+        `states` (or leaving `states` unset) or by opening Home Assistant's
+        alarm dialog (an action left as more-info). The house is armed STAY
+        only; see ./house-mode.nix.
+      '';
+    }
+  ];
 }
