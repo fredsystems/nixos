@@ -65,69 +65,99 @@ let
   ];
 in
 {
-  services.home-assistant.extraComponents = [ "reolink" ];
+  services = {
+    home-assistant = {
+      extraComponents = [ "reolink" ];
 
-  services.home-assistant-reconciler = {
-    secrets = {
-      camera-username = config.sops.secrets."cameras/username".path;
-      camera-password = config.sops.secrets."cameras/password".path;
+      # When the doorbell last rang: the press sensor's last_changed is not it,
+      # as a Home Assistant restart resets that too (a deploy showed "rang 2
+      # minutes ago"). A trigger-based template sensor keeps its value across
+      # restarts.
+      config.template = [
+        {
+          triggers = [
+            {
+              trigger = "state";
+              entity_id = "binary_sensor.doorbell_visitor";
+              from = "off";
+              to = "on";
+            }
+          ];
+          sensor = [
+            {
+              name = "Doorbell last rang";
+              unique_id = "doorbell_last_rang";
+              device_class = "timestamp";
+              icon = "mdi:doorbell";
+              state = "{{ now().isoformat() }}";
+            }
+          ];
+        }
+      ];
     };
 
-    integrations = lib.mapAttrs' (
-      name: host:
-      lib.nameValuePair "reolink-${name}" {
-        domain = "reolink";
-        steps.user = {
-          inherit host;
-          username._secret = "camera-username";
-          password._secret = "camera-password";
-        };
-      }
-    ) cameras;
+    home-assistant-reconciler = {
+      secrets = {
+        camera-username = config.sops.secrets."cameras/username".path;
+        camera-password = config.sops.secrets."cameras/password".path;
+      };
 
-    devices = [
-      (device {
-        uid = "9527000MMWSP14XX";
-        name = "Doorbell";
-        id = "doorbell";
-        area = "Front Porch";
-        keep = detection ++ [
-          # The press. ./homekit.nix links it to the Doorbell accessory.
-          (e "binary_sensor" "0_visitor" "visitor")
-          (e "select" "0_status_led" "led")
-          (e "number" "0_volume_doorbell" "ring_volume")
-          (e "switch" "0_doorbell_button_sound" "button_sound")
-        ];
-      })
-      # The chime paired to the doorbell, a device of its own.
-      (device {
-        uid = "9527000MMWSP14XX_chime1066993834";
-        name = "Doorbell Chime";
-        id = "doorbell_chime";
-        area = "Kitchen";
-        keep = [
-          (e "number" "volume" "volume")
-          (e "select" "visitor_tone" "ringtone")
-          (e "switch" "chime_led" "led")
-        ];
-      })
-      # "Camera" in its IDs: front_door is the lock, and Alarm.com's sensor.
-      (device {
-        uid = "9527000LVMQN159R";
-        name = "Front Door Camera";
-        id = "front_door_camera";
-        area = "Front Porch";
-        keep = detection ++ [
-          (e "select" "0_floodlight_mode" "floodlight_mode")
-          # Its own accessory in Apple Home (./homekit.nix).
-          {
-            domain = "light";
-            key = "0_floodlight";
-            entityId = "light.front_door_floodlight";
-          }
-        ];
-      })
-    ];
+      integrations = lib.mapAttrs' (
+        name: host:
+        lib.nameValuePair "reolink-${name}" {
+          domain = "reolink";
+          steps.user = {
+            inherit host;
+            username._secret = "camera-username";
+            password._secret = "camera-password";
+          };
+        }
+      ) cameras;
+
+      devices = [
+        (device {
+          uid = "9527000MMWSP14XX";
+          name = "Doorbell";
+          id = "doorbell";
+          area = "Front Porch";
+          keep = detection ++ [
+            # The press. ./homekit.nix links it to the Doorbell accessory.
+            (e "binary_sensor" "0_visitor" "visitor")
+            (e "select" "0_status_led" "led")
+            (e "number" "0_volume_doorbell" "ring_volume")
+            (e "switch" "0_doorbell_button_sound" "button_sound")
+          ];
+        })
+        # The chime paired to the doorbell, a device of its own.
+        (device {
+          uid = "9527000MMWSP14XX_chime1066993834";
+          name = "Doorbell Chime";
+          id = "doorbell_chime";
+          area = "Kitchen";
+          keep = [
+            (e "number" "volume" "volume")
+            (e "select" "visitor_tone" "ringtone")
+            (e "switch" "chime_led" "led")
+          ];
+        })
+        # "Camera" in its IDs: front_door is the lock, and Alarm.com's sensor.
+        (device {
+          uid = "9527000LVMQN159R";
+          name = "Front Door Camera";
+          id = "front_door_camera";
+          area = "Front Porch";
+          keep = detection ++ [
+            (e "select" "0_floodlight_mode" "floodlight_mode")
+            # Its own accessory in Apple Home (./homekit.nix).
+            {
+              domain = "light";
+              key = "0_floodlight";
+              entityId = "light.front_door_floodlight";
+            }
+          ];
+        })
+      ];
+    };
   };
 
   sops.secrets = {

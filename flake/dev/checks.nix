@@ -1544,11 +1544,15 @@
             ps.jinja2
             ps.pyyaml
           ]);
+          hass = self.nixosConfigurations.corehub.config.services.home-assistant;
           configuration =
             self.nixosConfigurations.corehub.config.environment.etc."home-assistant/configuration.yaml".source;
+          dashboards = lib.mapAttrsToList (_: d: d.filename) (
+            lib.filterAttrs (_: d: (d.mode or null) == "yaml" && d ? filename) hass.config.lovelace.dashboards
+          );
         in
         pkgs.runCommand "home-assistant-templates" { } ''
-          ${python}/bin/python3 ${./ha-templates-check.py} ${configuration}
+          ${python}/bin/python3 ${./ha-templates-check.py} ${configuration} ${lib.escapeShellArgs dashboards}
           touch $out
         '';
       # The planning and validation of modules/services/zwave-js-associations,

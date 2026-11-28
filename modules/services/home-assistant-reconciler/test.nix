@@ -274,6 +274,12 @@ in
       ...
     }:
     let
+      # discovered, and the slow integration declared.
+      slow = {
+        imports = [ discovered ];
+        services.home-assistant-reconciler.integrations.slow_discovery.steps.user = { };
+      };
+
       discovered = {
         imports = [ rotated ];
         services.home-assistant-reconciler.integrations.tasmota.steps.config.discovery_prefix =
@@ -450,11 +456,14 @@ in
             "Office"
             "Kitchen"
           ];
+          # Kitchen only: Office keeps whatever icon it has.
+          areaIcons.Kitchen = "mdi:silverware-fork-knife";
           pruneAreas = true;
 
           floors = {
             Upstairs = {
               level = 1;
+              icon = "mdi:home-floor-1";
               areas = [ "Office" ];
             };
             Downstairs = {
@@ -475,6 +484,7 @@ in
                   domain = "sensor";
                   uniqueId = "gadget_level";
                   entityId = "sensor.meter_pressure";
+                  icon = "mdi:gauge";
                 }
               ];
               keepEntities = [ "sensor.meter_pressure" ];
@@ -535,6 +545,22 @@ in
           ];
 
           # The shape corehub uses, so a schema change in it fails here.
+          # The shape corehub uses: a grid source with a power sensor, and a
+          # device. Home Assistant stores the sources with defaults filled
+          # in (stat_cost = null, ...), which the zero-change run below
+          # must not take for a difference.
+          energy = {
+            energy_sources = [
+              {
+                type = "grid";
+                stat_energy_from = "sensor.test_daily_energy";
+                stat_rate = "sensor.test_power";
+                cost_adjustment_day = 0;
+              }
+            ];
+            device_consumption = [ { stat_consumption = "sensor.test_device_energy"; } ];
+          };
+
           backup = {
             automatic_backups_configured = true;
             create_backup = {
@@ -577,10 +603,22 @@ in
         # flow for it pending.
         discovered.configuration = discovered;
 
-        # discovered, and the slow integration declared.
-        slow.configuration = {
-          imports = [ discovered ];
-          services.home-assistant-reconciler.integrations.slow_discovery.steps.user = { };
+        slow.configuration = slow;
+
+        # slow, and the grid source's stat_rate taken out of the energy
+        # declaration: it must go from Home Assistant's preferences too.
+        unrated.configuration = {
+          imports = [ slow ];
+          services.home-assistant-reconciler.energy = lib.mkForce {
+            energy_sources = [
+              {
+                type = "grid";
+                stat_energy_from = "sensor.test_daily_energy";
+                cost_adjustment_day = 0;
+              }
+            ];
+            device_consumption = [ { stat_consumption = "sensor.test_device_energy"; } ];
+          };
         };
       };
     };
@@ -698,6 +736,25 @@ in
             timeout=60,
         )
 
+    with subtest("declared icons are set on areas, floors and entities, and only those"):
+        machine.wait_until_succeeds(
+            "jq -e '[.data.areas[] | {name, icon}] | sort_by(.name) == "
+            "[{\"name\": \"Kitchen\", \"icon\": \"mdi:silverware-fork-knife\"}, {\"name\": \"Office\", \"icon\": null}]' "
+            "/var/lib/hass/.storage/core.area_registry",
+            timeout=60,
+        )
+        machine.wait_until_succeeds(
+            "jq -e '[.data.floors[] | {name, icon}] | sort_by(.name) == "
+            "[{\"name\": \"Downstairs\", \"icon\": null}, {\"name\": \"Upstairs\", \"icon\": \"mdi:home-floor-1\"}]' "
+            "/var/lib/hass/.storage/core.floor_registry",
+            timeout=60,
+        )
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"gadget_level\" and .icon == \"mdi:gauge\")' "
+            "/var/lib/hass/.storage/core.entity_registry",
+            timeout=60,
+        )
+
     with subtest("the discovered device and entity are renamed"):
         machine.wait_until_succeeds(
             "jq -e '.data.entities[] | select(.entity_id == \"switch.lamp\" and .name == \"Lamp\")' "
@@ -774,6 +831,15 @@ in
     with subtest("backup settings are applied"):
         machine.wait_until_succeeds(
             "jq -e '.data.config.retention.copies == 3' /var/lib/hass/.storage/backup",
+            timeout=60,
+        )
+
+    with subtest("energy preferences are applied"):
+        machine.wait_until_succeeds(
+            "jq -e '.data.energy_sources[0].stat_energy_from == \"sensor.test_daily_energy\" "
+            "and .data.energy_sources[0].stat_rate == \"sensor.test_power\" "
+            "and .data.device_consumption == [{\"stat_consumption\": \"sensor.test_device_energy\"}]' "
+            "/var/lib/hass/.storage/energy",
             timeout=60,
         )
 
@@ -944,5 +1010,19 @@ in
         assert "cancelled the discovered slow_discovery flow (mqtt)" in out, out
         assert "created slow_discovery entry 'Slow'" in out, out
         machine.fail("ha-discovered-flows | grep -q slow_discovery")
+
+    with subtest("a field taken out of the energy declaration goes from Home Assistant"):
+        machine.succeed(
+            "/run/booted-system/specialisation/unrated/bin/switch-to-configuration test"
+        )
+        wait_reconciled()
+        machine.wait_until_succeeds(
+            "jq -e '.data.energy_sources[0] | has(\"stat_rate\") | not' /var/lib/hass/.storage/energy",
+            timeout=60,
+        )
+        machine.succeed(
+            "jq -e '.data.energy_sources[0].stat_energy_from == \"sensor.test_daily_energy\"' "
+            "/var/lib/hass/.storage/energy"
+        )
   '';
 }

@@ -567,6 +567,13 @@ class Reconciler:
                     "config/area_registry/create", name=name
                 )
                 self.changed(f"created area {name!r}")
+        for name, icon in sorted(self.decl["areaIcons"].items()):
+            area = by_name[name]
+            if area.get("icon") != icon:
+                by_name[name] = await self.ws.call(
+                    "config/area_registry/update", area_id=area["area_id"], icon=icon
+                )
+                self.changed(f"area {name!r}: icon {icon}")
         if self.decl["pruneAreas"]:
             for area in areas:
                 if area["name"] not in declared:
@@ -593,6 +600,14 @@ class Reconciler:
                     level=spec["level"],
                 )
                 self.changed(f"floor {name!r}: level {spec['level']}")
+            icon = spec.get("icon")
+            if icon is not None and floors[name].get("icon") != icon:
+                floors[name] = await self.ws.call(
+                    "config/floor_registry/update",
+                    floor_id=floors[name]["floor_id"],
+                    icon=icon,
+                )
+                self.changed(f"floor {name!r}: icon {icon}")
 
         wanted = {}
         for name, spec in declared.items():
@@ -887,6 +902,8 @@ class Reconciler:
                 )
             if entity.get("area_id") != area_id:
                 update["area_id"] = area_id
+        if spec.get("icon") is not None and entity.get("icon") != spec["icon"]:
+            update["icon"] = spec["icon"]
         if spec.get("hidden") is not None:
             hidden_by = "user" if spec["hidden"] else None
             # Only "user" is ours to change; integrations hide entities too.
@@ -1028,6 +1045,24 @@ class Reconciler:
             await self.ws.call("backup/config/update", **wanted)
             self.changed("backup settings")
 
+    async def reconcile_energy(self):
+        """The Energy dashboard's preferences: its sources and the devices
+        it breaks out. Each declared list replaces Home Assistant's."""
+        wanted = self.decl["energy"]
+        if wanted is None:
+            return
+        wanted = resolve(wanted)
+        try:
+            current = await self.ws.call("energy/get_prefs")
+        except ReconcileError as err:
+            # Never set up: Home Assistant has no preferences to return.
+            if "not_found" not in str(err):
+                raise
+            current = {}
+        if not energy_matches(current, wanted):
+            await self.ws.call("energy/save_prefs", **wanted)
+            self.changed("energy preferences")
+
     # -- main ------------------------------------------------------------
 
     async def run(self):
@@ -1062,6 +1097,7 @@ class Reconciler:
             await self.reconcile_entities(area_ids)
             await self.reconcile_persons()
             await self.reconcile_backup()
+            await self.reconcile_energy()
             await self.after_rename()
         finally:
             try:
@@ -1104,11 +1140,40 @@ def device_label(device):
     return repr(device.get("name_by_user") or device.get("name") or device["id"])
 
 
+def without_nulls(value):
+    """`value` without the keys whose value is None, at any depth."""
+    if isinstance(value, dict):
+        return {k: without_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [without_nulls(v) for v in value]
+    return value
+
+
+def energy_matches(current, wanted):
+    """True when each declared key of the energy preferences equals Home
+    Assistant's exactly, but for the null defaults Home Assistant fills in
+    (an energy source gains stat_cost, number_energy_price, ... = None).
+    Exactly, not `contains`: a field taken out of the declaration, such as a
+    grid source's stat_rate, must be taken out of Home Assistant too."""
+    return all(
+        without_nulls(current.get(key)) == without_nulls(value)
+        for key, value in wanted.items()
+    )
+
+
 def contains(current, wanted):
-    """True when every key in `wanted` has the same value in `current`."""
+    """True when every key in `wanted` has the same value in `current`.
+    Lists match item by item, so an item may also carry keys Home Assistant
+    filled in with defaults (the energy preferences' sources do)."""
     if isinstance(wanted, dict):
         return isinstance(current, dict) and all(
             k in current and contains(current[k], v) for k, v in wanted.items()
+        )
+    if isinstance(wanted, list):
+        return (
+            isinstance(current, list)
+            and len(current) == len(wanted)
+            and all(contains(c, w) for c, w in zip(current, wanted))
         )
     return current == wanted
 

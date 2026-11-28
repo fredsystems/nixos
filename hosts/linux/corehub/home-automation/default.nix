@@ -9,15 +9,18 @@
     ./homekit.nix
     ./automations.nix
     ./house-mode.nix
-    ./dashboard.nix
+    ./dashboard
     ./cameras.nix
     ./monitoring.nix
     ./energy.nix
     ./climate.nix
     ./media.nix
+    ./tuya.nix
     ./reolink.nix
     ./printer.nix
     ./discovery.nix
+    ./aviation.nix
+    ./fleet-alerts.nix
     ./alarmdotcom
     ./myq
   ];

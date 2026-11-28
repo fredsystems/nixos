@@ -1,4 +1,6 @@
-"""Parse every Jinja template in a Home Assistant configuration.yaml.
+"""Parse every Jinja template in a Home Assistant configuration.yaml, and in
+the YAML dashboards given after it (their cards' templates, Mushroom's for
+one, are rendered by Home Assistant too).
 
 Home Assistant's check_config does not fully parse templates in scripts and
 automations, so a syntax error (a template nested in another's braces) only
@@ -35,11 +37,12 @@ def walk(value, path, errors, env):
 
 
 def main():
-    with open(sys.argv[1]) as f:
-        config = yaml.load(f, Loader=Loader)
     env = jinja2.Environment(extensions=["jinja2.ext.loopcontrols", "jinja2.ext.do"])
     errors = []
-    walk(config, "", errors, env)
+    for name in sys.argv[1:]:
+        with open(name) as f:
+            config = yaml.load(f, Loader=Loader)
+        walk(config, name, errors, env)
     for error in errors:
         print(error)
     print(f"{len(errors)} template errors")

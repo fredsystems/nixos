@@ -465,6 +465,15 @@ Decide at activation:
       table in `devices.nix`, and its dead node removed with "remove
       failed node", along with its place in any association group.
 
+      Node 37 was the old Upstairs Hallway Light switch, replaced by node
+      106 (2026-11-27): it shares the stair light's (38) box and was
+      included just before it, and it last spoke at 12:59 that day,
+      between the first replacement (103, 12:52) and the other four
+      (14:31-14:38). Removed as failed on 2026-11-28 with the owner's
+      approval, after a fresh NVM and cache backup
+      (`/var/lib/zwave-js-backups/*-20261128-123935`); 38 nodes, none
+      dead.
+
 - [ ] **6.21 Switch associations.** Added 2026-11-27, numbered after
       the existing subtasks. Some wall switches command other devices
       directly through a Z-Wave association group, which is what the
