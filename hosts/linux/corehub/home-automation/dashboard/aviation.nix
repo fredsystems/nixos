@@ -1,7 +1,10 @@
 # The Aviation tab of the Home dashboard (./default.nix): the house's own
-# receivers, not a flight-tracking service. adsbhub's tar1090 map, embedded
-# through corehub's nginx (https, so the https dashboard may frame it), and
-# the nearest aircraft from sensor.aircraft_overhead (../aviation.nix).
+# receivers, not a flight-tracking service. adsbhub's tar1090 map and ACARS
+# Hub, both embedded through corehub's nginx (https, so the https dashboard
+# may frame them), and the nearest aircraft from sensor.aircraft_overhead
+# (../aviation.nix). ACARS Hub has no API for its messages (the UI gets them
+# over socket.io), so it is embedded whole rather than read into an entity
+# (owner, 2026-11-28).
 let
   sensor = "sensor.aircraft_overhead";
 
@@ -42,6 +45,23 @@ in
             type = "iframe";
             url = "https://tar1090.int.fredsystems.org/";
             aspect_ratio = "50%";
+            grid_options.columns = "full";
+          }
+        ];
+      }
+      {
+        type = "grid";
+        column_span = 4;
+        cards = [
+          {
+            type = "heading";
+            heading = "ACARS";
+            icon = "mdi:message-text";
+          }
+          {
+            type = "iframe";
+            url = "https://sdrhub.int.fredsystems.org/acarshub/";
+            aspect_ratio = "60%";
             grid_options.columns = "full";
           }
         ];
