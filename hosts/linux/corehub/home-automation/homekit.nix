@@ -41,9 +41,13 @@ let
   # HomeKit name and port. "... Camera" so the front door's does not share a
   # name with the lock.
   cameraAccessories = {
+    # A doorbell in the Home app, not only a camera: the Reolink doorbell's
+    # press (./reolink.nix) rings it, with a snapshot, on the phones and
+    # HomePods. Apple Home's only doorbell notification (owner, 2026-11-28).
     doorbell = {
       name = "Doorbell";
       port = 21065;
+      linkedDoorbellSensor = "binary_sensor.doorbell_visitor";
     };
     front_door = {
       name = "Front Door Camera";
@@ -87,6 +91,12 @@ let
     "cover.garage_door" = {
       name = "Garage Door";
       port = 21072;
+    };
+    # The front door camera's floodlight (./reolink.nix), at the owner's
+    # choice (2026-11-28).
+    "light.front_door_floodlight" = {
+      name = "Front Door Floodlight";
+      port = 21073;
     };
   }
   // lib.mapAttrs' (cam: a: lib.nameValuePair "camera.${cam}" a) cameraAccessories;
@@ -139,6 +149,9 @@ in
         inherit (a) name port;
         mode = "accessory";
         filter.include_entities = [ entity ];
+      }
+      // lib.optionalAttrs (a ? linkedDoorbellSensor) {
+        entity_config.${entity}.linked_doorbell_sensor = a.linkedDoorbellSensor;
       }
     ) accessories;
   };
