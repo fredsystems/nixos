@@ -108,13 +108,7 @@ let
     ];
     "Front Porch" = [
       (button "switch" "light.front_door_floodlight")
-      (
-        button "state" "binary_sensor.doorbell_visitor"
-        // {
-          name = "Doorbell";
-          state_content = [ "last-changed" ];
-        }
-      )
+      (button "state" "sensor.doorbell_last_rang" // { name = "Doorbell last rang"; })
     ];
     "Garage" = [
       (bubble {
@@ -344,7 +338,9 @@ let
             primary = "Doorbell";
             icon = "mdi:doorbell-video";
             color = "{{ 'amber' if is_state(entity, 'on') else 'disabled' }}";
-            secondary = "Last rang {{ relative_time(states[entity].last_changed) }} ago";
+            # Not the press sensor's last_changed, which a restart resets
+            # (./reolink.nix).
+            secondary = "{{ ('Last rang ' ~ relative_time(as_datetime(states('sensor.doorbell_last_rang'))) ~ ' ago') if has_value('sensor.doorbell_last_rang') else 'No ring recorded yet' }}";
             tap_action.action = "more-info";
           }
           {
