@@ -61,8 +61,9 @@ let
       name = "Living Room Camera";
       port = 21069;
     };
-    office = {
-      name = "Office Camera";
+    # Port kept from when it was the "office" camera, so the pairing follows.
+    server_room = {
+      name = "Server Room Camera";
       port = 21070;
     };
     upstairs_hall = {

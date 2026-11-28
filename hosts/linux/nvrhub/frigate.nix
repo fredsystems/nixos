@@ -331,7 +331,9 @@ let
         fps = 5;
       };
     };
-    office = {
+    # In the server room; named "office" until 2026-11-28, so its older
+    # recordings are filed under that name.
+    server_room = {
       brand = "hikvision";
       indoor = true;
       host = "192.168.31.15";
