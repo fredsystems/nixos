@@ -52,6 +52,24 @@ in
       sense-password = config.sops.secrets."home-assistant/sense/password".path;
     };
 
+    # Home Assistant's own Energy dashboard: the house's use from Sense's
+    # daily total (a total that resets each day, which the dashboard
+    # accepts), and its live power. Not daily_from_grid: with no solar,
+    # Sense leaves that at 0. No devices yet: Sense's per-device energy
+    # sensors are disabled below, and its device names are being cleaned up
+    # first (owner, 2026-11-28).
+    energy = {
+      energy_sources = [
+        {
+          type = "grid";
+          stat_energy_from = "sensor.sense_${monitor}_daily_energy";
+          stat_rate = "sensor.sense_${monitor}_energy";
+          cost_adjustment_day = 0;
+        }
+      ];
+      device_consumption = [ ];
+    };
+
     integrations.sense.steps.user = {
       email._secret = "sense-email";
       password._secret = "sense-password";
