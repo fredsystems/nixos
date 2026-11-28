@@ -94,6 +94,77 @@ let
         asyncio.run(main(sys.argv[1]))
       '';
 
+  # A test-only integration with brother's race: its user step takes a while
+  # (brother reads the printer over SNMP) before it claims its unique ID, so
+  # a discovery that finishes meanwhile makes it abort as already_in_progress.
+  # The step touches a file as it starts, for the test to discover the device
+  # inside that window. Discovered over MQTT.
+  slowDiscovery =
+    hass:
+    let
+      manifestJson = hass.unstablePkgs.writeText "manifest.json" (
+        builtins.toJSON {
+          domain = "slow_discovery";
+          name = "Slow discovery";
+          version = "1.0.0";
+          config_flow = true;
+          dependencies = [ "mqtt" ];
+          mqtt = [ "slow/discovery/#" ];
+          iot_class = "local_push";
+          codeowners = [ ];
+          documentation = "https://example.invalid";
+          requirements = [ ];
+        }
+      );
+      initPy = hass.unstablePkgs.writeText "__init__.py" ''
+        async def async_setup_entry(hass, entry):
+            return True
+
+
+        async def async_unload_entry(hass, entry):
+            return True
+      '';
+      configFlowPy = hass.unstablePkgs.writeText "config_flow.py" ''
+        import asyncio
+        from pathlib import Path
+
+        from homeassistant.config_entries import ConfigFlow
+
+
+        class SlowFlow(ConfigFlow, domain="slow_discovery"):
+            VERSION = 1
+
+            async def async_step_user(self, user_input=None):
+                if user_input is None:
+                    return self.async_show_form(step_id="user")
+                Path(self.hass.config.path("slow-user-step")).touch()
+                await asyncio.sleep(20)
+                await self.async_set_unique_id("slow")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title="Slow", data={})
+
+            async def async_step_mqtt(self, discovery_info):
+                await self.async_set_unique_id("slow")
+                self._abort_if_unique_id_configured()
+                return self.async_show_form(step_id="confirm")
+
+            async def async_step_confirm(self, user_input=None):
+                return self.async_create_entry(title="Slow", data={})
+      '';
+    in
+    hass.unstablePkgs.buildHomeAssistantComponent {
+      owner = "test";
+      domain = "slow_discovery";
+      version = "1.0.0";
+      # Copied, not linked: the manifest check looks for regular files.
+      src = hass.unstablePkgs.runCommand "slow_discovery" { } ''
+        mkdir $out
+        cp ${manifestJson} $out/manifest.json
+        cp ${initPy} $out/__init__.py
+        cp ${configFlowPy} $out/config_flow.py
+      '';
+    };
+
   # Lists the config flows Home Assistant has in progress without a user
   # having started them (discoveries), one "<handler> <source>" per line.
   discoveredFlows =
@@ -196,8 +267,19 @@ in
   name = "home-assistant-reconciler";
 
   nodes.machine =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
+      discovered = {
+        imports = [ rotated ];
+        services.home-assistant-reconciler.integrations.tasmota.steps.config.discovery_prefix =
+          "tasmota/discovery";
+      };
+
       # A rotated MQTT password changes the mqtt entry's declared steps.
       rotated = {
         services.mosquitto.listeners = lib.mkForce [
@@ -269,6 +351,7 @@ in
             # Discovered over MQTT too, and in ignoreDiscoveries.
             "dsmr_reader"
           ];
+          customComponents = [ (slowDiscovery config.services.home-assistant) ];
           config = {
             default_config = { };
             homeassistant = {
@@ -492,10 +575,12 @@ in
 
         # rotated, and Tasmota declared while Home Assistant has a discovered
         # flow for it pending.
-        discovered.configuration = {
-          imports = [ rotated ];
-          services.home-assistant-reconciler.integrations.tasmota.steps.config.discovery_prefix =
-            "tasmota/discovery";
+        discovered.configuration = discovered;
+
+        # discovered, and the slow integration declared.
+        slow.configuration = {
+          imports = [ discovered ];
+          services.home-assistant-reconciler.integrations.slow_discovery.steps.user = { };
         };
       };
     };
@@ -823,5 +908,28 @@ in
         assert "cancelled the discovered tasmota flow (mqtt)" in out, out
         assert "created tasmota entry 'Tasmota'" in out, out
         machine.fail("ha-discovered-flows | grep -q tasmota")
+
+    with subtest("a discovery during the declared flow is cancelled, and the flow tried again"):
+        # The switch waits for the reconciler's run, so it goes in the
+        # background while the device is discovered mid-flow.
+        machine.succeed(
+            "(/run/booted-system/specialisation/slow/bin/switch-to-configuration test "
+            ">/tmp/switch.log 2>&1; echo $? >/tmp/switch.rc) >/dev/null 2>&1 &"
+        )
+        machine.wait_for_file("/var/lib/hass/slow-user-step", timeout=300)
+        machine.succeed(
+            "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${rotatedPassword} "
+            "-t slow/discovery/device -m found"
+        )
+        machine.wait_for_file("/tmp/switch.rc", timeout=300)
+        # The deploy's view: the first attempt's abort must not fail it.
+        rc = machine.succeed("cat /tmp/switch.rc").strip()
+        assert rc == "0", machine.succeed("cat /tmp/switch.log")
+        wait_reconciled()
+        out = machine.succeed("journalctl -u home-assistant-reconciler.service -o cat")
+        assert "integration 'slow_discovery': a discovery got there first; again" in out, out
+        assert "cancelled the discovered slow_discovery flow (mqtt)" in out, out
+        assert "created slow_discovery entry 'Slow'" in out, out
+        machine.fail("ha-discovered-flows | grep -q slow_discovery")
   '';
 }

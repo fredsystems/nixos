@@ -39,6 +39,12 @@ class ReconcileError(Exception):
     pass
 
 
+class FlowAborted(ReconcileError):
+    def __init__(self, what, reason):
+        super().__init__(f"{what}: aborted: {reason}")
+        self.reason = reason
+
+
 def read_secret(name):
     directory = os.environ.get("CREDENTIALS_DIRECTORY")
     if not directory:
@@ -317,7 +323,7 @@ class Reconciler:
             if kind == "create_entry":
                 return result
             if kind == "abort":
-                raise ReconcileError(f"{what}: aborted: {result.get('reason')}")
+                raise FlowAborted(what, result.get("reason"))
             flow_id = result["flow_id"]
             if attempt == 25:
                 # Still running: cancel it, or the next run starts a second.
@@ -409,13 +415,7 @@ class Reconciler:
                         )
 
             if entry is None:
-                await self.cancel_discoveries(domain)
-                result = await self.run_flow(
-                    "/api/config/config_entries/flow",
-                    {"handler": domain, "show_advanced_options": True},
-                    steps,
-                    f"integration {name!r}",
-                )
+                result = await self.create_entry(name, domain, steps)
                 # The created entry, as Home Assistant reports it, rather
                 # than a registry diff another flow could add to.
                 entry = result.get("result")
@@ -454,6 +454,30 @@ class Reconciler:
                 await self.remove_entry(entry, "not declared in Nix")
 
         await self.wait_for_entries_loaded({r["entry_id"] for r in managed.values()})
+
+    async def create_entry(self, name, domain, steps):
+        """Run the declared flow, first cancelling the domain's discoveries.
+
+        A discovery can still start while the flow runs: brother's user step
+        reads the printer over SNMP before it claims the printer's unique ID,
+        and a zeroconf discovery that finishes meanwhile makes it abort as
+        already_in_progress. Then the discovery is visible, so cancel it and
+        try again."""
+        deadline = time.monotonic() + 120
+        while True:
+            await self.cancel_discoveries(domain)
+            try:
+                return await self.run_flow(
+                    "/api/config/config_entries/flow",
+                    {"handler": domain, "show_advanced_options": True},
+                    steps,
+                    f"integration {name!r}",
+                )
+            except FlowAborted as err:
+                if err.reason != "already_in_progress" or time.monotonic() > deadline:
+                    raise
+            log.info("integration %r: a discovery got there first; again", name)
+            await asyncio.sleep(3)
 
     async def cancel_discoveries(self, domain):
         """Cancel the flows Home Assistant started on discovering a device of
