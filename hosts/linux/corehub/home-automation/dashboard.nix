@@ -86,6 +86,7 @@ let
         type = "picture-entity";
         entity = "camera.${name}";
         camera_view = "auto";
+        aspect_ratio = "16:9";
         show_state = false;
       }
     ) (lib.filter (d: lib.head d.identifier == "frigate" && d.area == area) reconciler.devices);
@@ -165,8 +166,11 @@ let
       };
     };
 
+  # Half the width each, so the two floors sit side by side; a phone stacks
+  # them.
   floorSection = name: floor: {
     type = "grid";
+    column_span = 2;
     cards = [
       {
         type = "heading";
@@ -194,6 +198,24 @@ let
   chip =
     type: entity: attrs:
     { inherit type entity; } // attrs;
+
+  # Every camera, full width under the rooms: three to a row, or two on a
+  # narrow screen. A section's own layout cannot change its column count
+  # with the width, so it holds both grids and shows the one that fits.
+  wide = "(min-width: 768px)";
+  cameraGrid = columns: query: {
+    type = "grid";
+    inherit columns;
+    square = false;
+    cards = lib.concatMap cameras rooms;
+    grid_options.columns = "full";
+    visibility = [
+      {
+        condition = "screen";
+        media_query = query;
+      }
+    ];
+  };
 
   # Downstairs first, then upstairs.
   floors = lib.sort (a: b: a.value.level < b.value.level) (lib.attrsToList reconciler.floors);
@@ -247,14 +269,16 @@ let
         ++ [
           {
             type = "grid";
+            column_span = 4;
             cards = [
               {
                 type = "heading";
                 heading = "Cameras";
                 icon = "mdi:cctv";
               }
-            ]
-            ++ lib.concatMap cameras rooms;
+              (cameraGrid 3 wide)
+              (cameraGrid 2 "not all and ${wide}")
+            ];
           }
           # The pop-ups, hidden until a room tile opens one.
           {
