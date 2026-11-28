@@ -274,6 +274,12 @@ in
       ...
     }:
     let
+      # discovered, and the slow integration declared.
+      slow = {
+        imports = [ discovered ];
+        services.home-assistant-reconciler.integrations.slow_discovery.steps.user = { };
+      };
+
       discovered = {
         imports = [ rotated ];
         services.home-assistant-reconciler.integrations.tasmota.steps.config.discovery_prefix =
@@ -597,10 +603,22 @@ in
         # flow for it pending.
         discovered.configuration = discovered;
 
-        # discovered, and the slow integration declared.
-        slow.configuration = {
-          imports = [ discovered ];
-          services.home-assistant-reconciler.integrations.slow_discovery.steps.user = { };
+        slow.configuration = slow;
+
+        # slow, and the grid source's stat_rate taken out of the energy
+        # declaration: it must go from Home Assistant's preferences too.
+        unrated.configuration = {
+          imports = [ slow ];
+          services.home-assistant-reconciler.energy = lib.mkForce {
+            energy_sources = [
+              {
+                type = "grid";
+                stat_energy_from = "sensor.test_daily_energy";
+                cost_adjustment_day = 0;
+              }
+            ];
+            device_consumption = [ { stat_consumption = "sensor.test_device_energy"; } ];
+          };
         };
       };
     };
@@ -992,5 +1010,19 @@ in
         assert "cancelled the discovered slow_discovery flow (mqtt)" in out, out
         assert "created slow_discovery entry 'Slow'" in out, out
         machine.fail("ha-discovered-flows | grep -q slow_discovery")
+
+    with subtest("a field taken out of the energy declaration goes from Home Assistant"):
+        machine.succeed(
+            "/run/booted-system/specialisation/unrated/bin/switch-to-configuration test"
+        )
+        wait_reconciled()
+        machine.wait_until_succeeds(
+            "jq -e '.data.energy_sources[0] | has(\"stat_rate\") | not' /var/lib/hass/.storage/energy",
+            timeout=60,
+        )
+        machine.succeed(
+            "jq -e '.data.energy_sources[0].stat_energy_from == \"sensor.test_daily_energy\"' "
+            "/var/lib/hass/.storage/energy"
+        )
   '';
 }

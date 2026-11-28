@@ -1059,7 +1059,7 @@ class Reconciler:
             if "not_found" not in str(err):
                 raise
             current = {}
-        if not contains(current, wanted):
+        if not energy_matches(current, wanted):
             await self.ws.call("energy/save_prefs", **wanted)
             self.changed("energy preferences")
 
@@ -1138,6 +1138,27 @@ def entity_key(entity):
 
 def device_label(device):
     return repr(device.get("name_by_user") or device.get("name") or device["id"])
+
+
+def without_nulls(value):
+    """`value` without the keys whose value is None, at any depth."""
+    if isinstance(value, dict):
+        return {k: without_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [without_nulls(v) for v in value]
+    return value
+
+
+def energy_matches(current, wanted):
+    """True when each declared key of the energy preferences equals Home
+    Assistant's exactly, but for the null defaults Home Assistant fills in
+    (an energy source gains stat_cost, number_energy_price, ... = None).
+    Exactly, not `contains`: a field taken out of the declaration, such as a
+    grid source's stat_rate, must be taken out of Home Assistant too."""
+    return all(
+        without_nulls(current.get(key)) == without_nulls(value)
+        for key, value in wanted.items()
+    )
 
 
 def contains(current, wanted):
