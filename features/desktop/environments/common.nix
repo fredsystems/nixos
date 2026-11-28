@@ -222,9 +222,8 @@ in
 
     # ── Nautilus file manager ──────────────────────────────────────────────────
     # freminal is not in the extension's built-in terminal list, so use its
-    # "custom" mode. Freminal starts its shell in $HOME rather than in the
-    # directory it was launched from, so the local command changes directory
-    # itself (%s is the folder, shell-quoted by the extension).
+    # "custom" mode (%s is the folder or remote command, shell-quoted by the
+    # extension).
     programs = {
       nautilus-open-any-terminal = {
         enable = true;
@@ -233,7 +232,7 @@ in
       dconf.profiles.user.databases = [
         {
           settings."com/github/stunkymonkey/nautilus-open-any-terminal" = {
-            custom-local-command = ''freminal -e sh -c 'cd "$1" && exec "''${SHELL:-sh}"' sh %s'';
+            custom-local-command = "freminal --working-directory %s";
             custom-remote-command = "freminal -e %s";
           };
           lockAll = true;
