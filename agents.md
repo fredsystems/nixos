@@ -244,9 +244,12 @@ relock` is run.
 
 - **`update-flakes.yaml`** runs weekly, opens one PR per input via
   `fredsystems/flake-update-action` with automerge.
-- **Renovate Bot** runs weekly; lock file maintenance opens a single PR
-  with all `flake.lock` changes; also manages Docker image tags and
-  GitHub Actions pins; everything automerges via `platformAutomerge`.
+- **Renovate Bot** has no schedule: it opens a PR as soon as it sees an
+  update, since CI only rebuilds hosts whose closure changed. It manages
+  Docker image pins, GitHub Actions pins, and annotated flake-input
+  channel refs (never `flake.lock`; lock file maintenance is off).
+  Everything automerges via `platformAutomerge` except major opencode
+  releases and the stable-channel group.
 
 ---
 

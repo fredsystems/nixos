@@ -27,8 +27,13 @@
   // keeps succeeding with an empty diff and no PR.  Any input pinned to
   // a dated channel ref needs an annotation here, even if its lockfile
   // cadence is manual.
+  //
+  // No schedule: Renovate opens a PR as soon as it sees an update. CI
+  // rebuilds only the hosts whose closure actually changed
+  // (scripts/impacted-hosts.sh diffs real derivations), so a bump that
+  // moves nothing builds nothing, and batching to a weekly window buys
+  // nothing.
   timezone: "Etc/UTC",
-  schedule: ["* 12 * * 0"],
   enabledManagers: ["custom.regex", "github-actions"],
   prConcurrentLimit: 0,
   prHourlyLimit: 0,
@@ -107,16 +112,6 @@
       automerge: true,
     },
     {
-      // Container bumps bypass the weekly schedule above and open a PR as
-      // soon as Renovate sees the new tag. Matched by datasource, not
-      // category: the pins are extracted by custom.regex, which carries no
-      // "docker" category, so matchCategories never applied to them.
-      matchDatasources: ["docker"],
-      enabled: true,
-      automerge: true,
-      schedule: ["at any time"],
-    },
-    {
       // Owned by update-syncclipboard.yaml, which bumps this image and the
       // client AppImage in overlays/syncclipboard.nix together. Both ship from
       // one upstream tag, and Renovate cannot see the overlay, so letting it
@@ -186,14 +181,6 @@
       matchDatasources: ["docker"],
       matchPackageNames: ["amir20/dozzle"],
       automerge: true,
-    },
-    {
-      // opencode releases often and the pin is the only thing that moves it,
-      // so bypass the weekly schedule above and open the PR as soon as
-      // Renovate sees the new tag.
-      matchManagers: ["custom.regex"],
-      matchDepNames: ["opencode"],
-      schedule: ["at any time"],
     },
     {
       // opencode is pinned to a release tag in flake.nix. Minor and patch
