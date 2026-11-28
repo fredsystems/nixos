@@ -13,6 +13,8 @@
     ./cameras.nix
     ./monitoring.nix
     ./energy.nix
+    ./climate.nix
+    ./media.nix
     ./alarmdotcom
     ./myq
   ];
