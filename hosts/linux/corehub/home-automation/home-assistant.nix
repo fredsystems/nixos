@@ -28,11 +28,6 @@ in
         "met"
         "mqtt"
         "zwave_js"
-        # Not to pair anything: Home Assistant's own HomeKit accessories
-        # advertise on the LAN, and without this every advertisement logs an
-        # error (about 20 an hour). With it, they are recognised as already
-        # paired and dropped quietly.
-        "homekit_controller"
       ];
 
       # From the same nixpkgs as Home Assistant itself (./unstable.nix).

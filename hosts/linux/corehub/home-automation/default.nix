@@ -17,6 +17,7 @@
     ./media.nix
     ./reolink.nix
     ./printer.nix
+    ./discovery.nix
     ./alarmdotcom
     ./myq
   ];
