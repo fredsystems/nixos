@@ -557,6 +557,20 @@
       ],
       "workaround": "hosts/linux/corehub/home-automation/dashboard.nix -- advancedCameraCard, an overrideAttrs postInstall that widens the thumb_path prefix regex in engine-frigate-*.js (FIXME(advanced-camera-card-frigate-media-dir)). eval_host is an unstable host because corehub takes Home Assistant and its cards from unstable.",
       "revert_action": "Not yet reported upstream (#2856 fixed only the double slash for a path with no /media/frigate/ prefix). Once an issue is filed and a release handles any media directory, set upstream_pr/min_version. Then use the package as is in dashboard.nix, deploy corehub, and confirm the Security tab's review thumbnails load (no 'No Frigate client found' warnings from custom_components.frigate.views)."
+    },
+    {
+      "id": "nixos-go2rtc-api-streams-readonly-config",
+      "done": false,
+      "summary": "The NixOS go2rtc module starts go2rtc with only a read-only -config in the Nix store (holding `streams: {}`). go2rtc saves API stream changes into its first -config file, so every stream Home Assistant adds fails with 400 (yaml patch error, then a read-only write), live view falls back from WebRTC, and Home Assistant logs each failed request with the camera's RTSP URL and password.",
+      "repo": "NixOS/nixpkgs",
+      "check": "nixpkgs-pin-contains-commit",
+      "fix_commit": null,
+      "pin_node": "nixpkgs-stable",
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/video/go2rtc/default.nix"
+      ],
+      "workaround": "hosts/linux/corehub/home-automation/home-assistant.nix -- systemd.services.go2rtc.serviceConfig: ExecStart with a writable /run/go2rtc/streams.yaml as the first -config (FIXME(nixos-go2rtc-api-streams-readonly-config)). fix_commit is null until the module is fixed upstream, so the check never resolves before then.",
+      "revert_action": "Not yet reported upstream. Once the module gives go2rtc a writable config (or the first -config is writable) in the stable channel, set fix_commit. Then delete the ExecStart/RuntimeDirectory override, deploy corehub, open a camera's live view in a browser, and confirm no 'Go2RtcClientError' / 400 from 127.0.0.1:1984/api/streams in the home-assistant journal."
     }
   ]
 }

@@ -10,7 +10,12 @@
 #
 # Bound to loopback and reached only through the `ha` vhost in
 # ../configuration.nix, like Grafana.
-{ config, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   hass = config.services.home-assistant;
   url = "https://ha.int.fredsystems.org";
@@ -189,6 +194,29 @@ in
       rtsp.listen = "127.0.0.1:8554";
       webrtc.listen = ":8555/tcp";
     };
+  };
+
+  # FIXME(nixos-go2rtc-api-streams-readonly-config): WORKAROUND, not a fix.
+  # Home Assistant adds each camera's stream through go2rtc's API, and go2rtc
+  # saves an API change into the first -config file it was given. The NixOS
+  # module gives it only the one in the Nix store, read-only, and holding
+  # `streams: {}`, which go2rtc's YAML patcher cannot insert into either, so
+  # every add failed with 400 ("yaml: line 7: did not find expected key"),
+  # live view fell back from WebRTC, and Home Assistant logged each failed
+  # request with the camera's RTSP URL, password included. A writable file
+  # goes first to take those changes; the declared settings still come from
+  # the store. Under /run, as the streams carry camera credentials: gone at
+  # reboot, and Home Assistant adds them again. Delete this once the module
+  # gives go2rtc a writable config of its own; tracked in
+  # .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  systemd.services.go2rtc.serviceConfig = {
+    RuntimeDirectory = "go2rtc";
+    ExecStart =
+      let
+        settings = (pkgs.formats.yaml { }).generate "go2rtc.yaml" config.services.go2rtc.settings;
+      in
+      lib.mkForce "${lib.getExe' config.services.go2rtc.package "go2rtc"} -config /run/go2rtc/streams.yaml -config ${settings}";
   };
 
   networking.firewall.allowedTCPPorts = [ 8555 ];
