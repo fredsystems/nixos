@@ -34,6 +34,28 @@ let
 
   bubble = attrs: { type = "custom:bubble-card"; } // attrs;
 
+  # FIXME(advanced-camera-card-frigate-media-dir): WORKAROUND, not a fix.
+  # The card builds a review thumbnail's URL from Frigate's thumb_path by
+  # stripping a leading /media/frigate/, Frigate's default media directory.
+  # nvrhub's Frigate (NixOS) keeps its media in /var/lib/frigate, so nothing
+  # is stripped and every thumbnail 404s through the Frigate integration's
+  # proxy. Strip that prefix too. --replace-fail, so a change upstream
+  # fails the build rather than silently dropping the patch. Delete this,
+  # and use the package as is, once the card handles any media directory;
+  # tracked in .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  advancedCameraCard =
+    hass.unstablePkgs.home-assistant-custom-lovelace-modules.advanced-camera-card.overrideAttrs
+      (old: {
+        postInstall = (old.postInstall or "") + ''
+          for f in $out/engine-frigate-*.js; do
+            substituteInPlace "$f" --replace-fail \
+              'replace(/^\/media\/frigate\//,``)' \
+              'replace(/^\/(media\/frigate|var\/lib\/frigate)\//,``)'
+          done
+        '';
+      });
+
   button =
     buttonType: entity:
     bubble {
@@ -319,6 +341,20 @@ let
               thumbnails.mode = "below";
               timeline.mode = "below";
             };
+            # A menu bar above the video, always shown, rather than one that
+            # opens on a tap: playing an alert's clip leaves the live view,
+            # and the way back (Live, or the card's own icon) was hidden.
+            menu = {
+              style = "outside";
+              buttons = lib.genAttrs [ "live" "clips" "cameras" "fullscreen" ] (_: {
+                enabled = true;
+              });
+            };
+            # And back to live by itself two minutes after the last touch.
+            view = {
+              interaction_seconds = 120;
+              default_reset.after_interaction = true;
+            };
             grid_options.columns = "full";
           }
         ];
@@ -494,7 +530,7 @@ in
     customLovelaceModules = with hass.unstablePkgs.home-assistant-custom-lovelace-modules; [
       mushroom
       bubble-card
-      advanced-camera-card
+      advancedCameraCard
     ];
 
     config.lovelace.dashboards.house-mode = {

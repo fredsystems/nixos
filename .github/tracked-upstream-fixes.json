@@ -541,6 +541,22 @@
       ],
       "workaround": "hosts/linux/corehub/home-automation/zwave-js.nix -- zwaveJsServer, unstable's zwave-js-server at 3.12.0 (FIXME(nixpkgs-zwave-js-server-3.12))",
       "revert_action": "Replace zwaveJsServer with unstablePkgs.zwave-js-server in zwave-js.nix, deploy corehub, and confirm the Z-Wave JS config entry is loaded (not setup_retry)."
+    },
+    {
+      "id": "advanced-camera-card-frigate-media-dir",
+      "done": false,
+      "summary": "advanced-camera-card builds a Frigate review thumbnail URL by stripping only a leading /media/frigate/ from thumb_path; nvrhub's NixOS Frigate keeps its media in /var/lib/frigate, so every thumbnail URL is wrong and 404s through the Frigate integration's proxy. The packaged card is patched to strip /var/lib/frigate/ too.",
+      "repo": "dermotduffy/advanced-camera-card",
+      "check": "pkgs-min-version",
+      "package": "home-assistant-custom-lovelace-modules.advanced-camera-card",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/dermotduffy/advanced-camera-card/pull/2856"
+      ],
+      "workaround": "hosts/linux/corehub/home-automation/dashboard.nix -- advancedCameraCard, an overrideAttrs postInstall that widens the thumb_path prefix regex in engine-frigate-*.js (FIXME(advanced-camera-card-frigate-media-dir)). eval_host is an unstable host because corehub takes Home Assistant and its cards from unstable.",
+      "revert_action": "Not yet reported upstream (#2856 fixed only the double slash for a path with no /media/frigate/ prefix). Once an issue is filed and a release handles any media directory, set upstream_pr/min_version. Then use the package as is in dashboard.nix, deploy corehub, and confirm the Security tab's review thumbnails load (no 'No Frigate client found' warnings from custom_components.frigate.views)."
     }
   ]
 }
