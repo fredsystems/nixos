@@ -297,6 +297,7 @@ let
   views = [
     homeView
     security.view
+    (import ./energy.nix).view
   ];
 
   dashboard = (pkgs.formats.yaml { }).generate "home-dashboard.yaml" {
@@ -377,6 +378,8 @@ in
       mushroom
       bubble-card
       advancedCameraCard
+      auto-entities
+      mini-graph-card
     ];
 
     config.lovelace.dashboards.house-mode = {
