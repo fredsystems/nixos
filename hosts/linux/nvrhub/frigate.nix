@@ -331,8 +331,15 @@ let
         fps = 5;
       };
     };
-    # In the server room; named "office" until 2026-11-28, so its older
-    # recordings are filed under that name.
+    # In the server room; named "office" until 2026-11-28. Renaming a
+    # camera is not free: Frigate treats the old name as a deleted camera
+    # and expires its recordings at max(continuous, motion) days, ignoring
+    # alert retention, so this rename lost the office alert clips older
+    # than 10 days. What was left was relabelled server_room in
+    # frigate.db (recordings, reviewsegment, event, timeline, previews)
+    # with Frigate stopped, backup at
+    # /var/lib/frigate/frigate.db.pre-office-relabel-20261128. Relabel
+    # first next time.
     server_room = {
       brand = "hikvision";
       indoor = true;
