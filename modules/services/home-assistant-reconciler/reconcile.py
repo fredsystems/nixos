@@ -6,7 +6,11 @@ reach. This applies a JSON declaration of them through the same REST and
 websocket APIs the frontend uses, and is safe to run any number of times:
 a second run with the same declaration changes nothing.
 
-Usage: reconcile <declaration.json>
+Usage: reconcile [--discoveries] <declaration.json>
+
+--discoveries only ignores the discovered flows of `ignoreDiscoveries`
+domains: a light pass for a timer, since devices are discovered whenever
+they appear on the network, not only when the full run happens.
 
 Secrets are referenced in the declaration as {"_secret": "<name>"} and read
 from $CREDENTIALS_DIRECTORY/<name> (systemd LoadCredential=).
@@ -471,6 +475,32 @@ class Reconciler:
                 # Finished or aborted on its own meanwhile.
                 continue
             self.changed(f"cancelled the discovered {domain} flow ({source})")
+
+    async def ignore_discoveries(self):
+        """Mark the discovered flows of `ignoreDiscoveries` domains ignored,
+        as the frontend's Ignore button does: Home Assistant keeps an ignore
+        entry under the flow's unique ID and drops later discoveries of the
+        same device quietly. Pruning skips ignore entries."""
+        wanted = set(self.decl["ignoreDiscoveries"])
+        if not wanted:
+            return
+        for flow in await self.ws.call("config_entries/flow/progress"):
+            domain = flow.get("handler")
+            context = flow.get("context", {})
+            if domain not in wanted or context.get("source") == "reauth":
+                continue
+            if "unique_id" not in context:
+                self.warn(f"cannot ignore the discovered {domain} flow: it has no unique ID")
+                continue
+            name = (context.get("title_placeholders") or {}).get("name") or domain
+            try:
+                await self.ws.call(
+                    "config_entries/ignore_flow", flow_id=flow["flow_id"], title=name
+                )
+            except ReconcileError as err:
+                self.warn(f"could not ignore the discovered {domain} flow: {err}")
+                continue
+            self.changed(f"ignored the discovered {domain} flow {name!r}")
 
     async def settle_onboarding_flows(self):
         """Let the entries that finishing onboarding starts get created.
@@ -1000,6 +1030,7 @@ class Reconciler:
                 await self.wait_until_running()
             await self.confirm_http()
             await self.reconcile_integrations()
+            await self.ignore_discoveries()
             area_ids = await self.reconcile_areas()
             await self.reconcile_floors(area_ids)
             await self.reconcile_devices(area_ids)
@@ -1015,6 +1046,27 @@ class Reconciler:
             finally:
                 await self.revoke()
         log.info("done: %d changes, %d warnings", self.changes, self.warnings)
+
+    async def run_discoveries(self):
+        onboarding = await self.wait_for_api()
+        if not all(step["done"] for step in onboarding):
+            # Not onboarded yet: the full run does that, then this.
+            log.info("onboarding not finished; nothing to do")
+            return
+        try:
+            await self.authenticate(onboarding)
+            self.ws = await Websocket.connect(
+                self.session, self.api.url, self.api.token, self.decl["startTimeout"]
+            )
+            await self.wait_until_running()
+            await self.ignore_discoveries()
+        finally:
+            try:
+                if self.ws:
+                    await self.ws.close()
+            finally:
+                await self.revoke()
+        log.info("discoveries done: %d changes, %d warnings", self.changes, self.warnings)
 
 
 def entity_key(entity):
@@ -1037,19 +1089,27 @@ def contains(current, wanted):
     return current == wanted
 
 
-async def main(path):
+async def main(path, discoveries):
     decl = json.loads(Path(path).read_text())
     timeout = aiohttp.ClientTimeout(total=120)
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        await Reconciler(decl, session).run()
+        reconciler = Reconciler(decl, session)
+        if discoveries:
+            await reconciler.run_discoveries()
+        else:
+            await reconciler.run()
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    discoveries = args[:1] == ["--discoveries"]
+    if discoveries:
+        args = args[1:]
+    if len(args) != 1:
         sys.exit(__doc__)
     try:
-        asyncio.run(main(sys.argv[1]))
+        asyncio.run(main(args[0], discoveries))
     except ReconcileError as err:
         log.error("%s", err)
         sys.exit(1)

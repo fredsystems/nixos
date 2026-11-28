@@ -266,6 +266,8 @@ in
             # Discovered over MQTT (the retained message the test script
             # publishes), then declared by the `discovered` specialisation.
             "tasmota"
+            # Discovered over MQTT too, and in ignoreDiscoveries.
+            "dsmr_reader"
           ];
           config = {
             default_config = { };
@@ -308,6 +310,8 @@ in
 
         home-assistant-reconciler = {
           enable = true;
+
+          ignoreDiscoveries = [ "dsmr_reader" ];
 
           # Home Assistant starts on its defaults (all addresses), so the
           # first run must apply this, restart it, and confirm it.
@@ -737,6 +741,28 @@ in
             "jq -e '.data.entries[] | select(.domain == \"mobile_app\")' "
             "/var/lib/hass/.storage/core.config_entries"
         )
+
+    with subtest("a discovery of an ignoreDiscoveries domain is ignored by the light pass"):
+        # Published only now, after the full runs, so the timer's pass is
+        # what must handle it.
+        machine.succeed(
+            "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
+            "-t dsmr/reading/electricity_currently_delivered -m 0.5"
+        )
+        machine.wait_until_succeeds("ha-discovered-flows | grep -qx 'dsmr_reader mqtt'", timeout=120)
+        machine.succeed("systemctl start home-assistant-reconciler-discoveries.service")
+        out = machine.succeed(
+            "journalctl -u home-assistant-reconciler-discoveries.service -o cat"
+        )
+        assert "ignored the discovered dsmr_reader flow" in out, out
+        assert "discoveries done: 1 changes, 0 warnings" in out, out
+        machine.fail("ha-discovered-flows | grep -q dsmr_reader")
+        machine.wait_until_succeeds(
+            "jq -e '.data.entries[] | select(.domain == \"dsmr_reader\" and .source == \"ignore\")' "
+            "/var/lib/hass/.storage/core.config_entries",
+            timeout=60,
+        )
+        machine.succeed("systemctl list-timers | grep -q home-assistant-reconciler-discoveries")
 
     with subtest("a declared entity name is set"):
         machine.wait_until_succeeds(
