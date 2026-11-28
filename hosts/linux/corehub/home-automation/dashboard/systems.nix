@@ -1,5 +1,5 @@
-# The Systems tab of the Home dashboard (./default.nix): batteries, the
-# Z-Wave network, updates, the printer and backups.
+# The Systems tab of the Home dashboard (./default.nix): the fleet's firing
+# alerts, batteries, the Z-Wave network, updates, the printer and backups.
 #
 # Mostly what needs attention rather than everything: lists are filters
 # (auto-entities), not inventories, so a new device shows up by itself, and
@@ -42,6 +42,22 @@ let
     heading = text;
     inherit icon;
   };
+
+  # sensor.firing_alerts (../fleet-alerts.nix), newest first.
+  fleetAlerts = ''
+    {%- set alerts = state_attr('sensor.firing_alerts', 'alerts') or [] -%}
+    {%- if alerts | length == 0 -%}
+    **Nothing firing.**
+    {%- else -%}
+    | Alert | Severity | Where | Since |
+    |:--|:--|:--|--:|
+    {% for a in alerts -%}
+    | **{{ a.name }}**<br>{{ a.summary }} | {{ a.severity }} | {{ a.instance }} | {{ relative_time(as_datetime(a.since)) }} |
+    {% endfor -%}
+    {%- endif %}
+
+    [All alerts in Karma](https://karma.int.fredsystems.org/)
+  '';
 in
 {
   view = {
@@ -51,6 +67,18 @@ in
     type = "sections";
     max_columns = 4;
     sections = [
+      {
+        type = "grid";
+        column_span = 4;
+        cards = [
+          (heading "Fleet alerts" "mdi:alert-circle")
+          {
+            type = "markdown";
+            content = fleetAlerts;
+            grid_options.columns = "full";
+          }
+        ];
+      }
       {
         type = "grid";
         column_span = 2;

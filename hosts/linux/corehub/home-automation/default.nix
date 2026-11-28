@@ -19,6 +19,7 @@
     ./printer.nix
     ./discovery.nix
     ./aviation.nix
+    ./fleet-alerts.nix
     ./alarmdotcom
     ./myq
   ];

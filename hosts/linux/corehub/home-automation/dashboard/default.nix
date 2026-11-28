@@ -335,6 +335,25 @@ let
                 show_temperature = true;
               })
               (chip "entity" "sensor.sense_6241_energy" { icon = "mdi:flash"; })
+              # Only while a fleet alert fires (../fleet-alerts.nix).
+              {
+                type = "conditional";
+                conditions = [
+                  {
+                    condition = "numeric_state";
+                    entity = "sensor.firing_alerts";
+                    above = 0;
+                  }
+                ];
+                chip = chip "entity" "sensor.firing_alerts" {
+                  icon = "mdi:alert-circle";
+                  icon_color = "red";
+                  tap_action = {
+                    action = "navigate";
+                    navigation_path = "/house-mode/systems";
+                  };
+                };
+              }
               {
                 type = "conditional";
                 conditions = [
