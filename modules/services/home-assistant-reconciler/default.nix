@@ -113,6 +113,13 @@ let
         '';
       };
 
+      icon = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "mdi:ceiling-fan";
+        description = "Icon, overriding the integration's. Null leaves it alone.";
+      };
+
       hidden = lib.mkOption {
         type = lib.types.nullOr lib.types.bool;
         default = null;
@@ -156,6 +163,13 @@ let
           entity itself, which Home Assistant would otherwise put after the
           device's ("Office Fan Office Fan"). Not together with `name`.
         '';
+      };
+
+      icon = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "mdi:ceiling-fan";
+        description = "Icon, overriding the integration's. Null leaves it alone.";
       };
 
       hidden = lib.mkOption {
@@ -227,6 +241,13 @@ let
         description = "Floor level, 0 for the ground floor. Orders the floors in the UI.";
       };
 
+      icon = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "mdi:home-floor-1";
+        description = "Icon. Null leaves it alone.";
+      };
+
       areas = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -279,6 +300,7 @@ let
       startTimeout
       deviceTimeout
       areas
+      areaIcons
       floors
       pruneAreas
       pruneFloors
@@ -314,6 +336,7 @@ let
           entityId
           name
           nameFromDevice
+          icon
           hidden
           ;
       }) d.entities;
@@ -324,6 +347,7 @@ let
         name
         nameFromDevice
         area
+        icon
         hidden
         ;
     }) cfg.entities;
@@ -430,6 +454,18 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       description = "Area names.";
+    };
+
+    areaIcons = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        "Living Room" = "mdi:sofa";
+      };
+      description = ''
+        Icons of declared areas, by name. An area not listed keeps whatever
+        icon it has.
+      '';
     };
 
     pruneAreas = lib.mkOption {
@@ -596,6 +632,10 @@ in
       {
         assertion = lib.all (d: !(lib.elem d declaredDomains)) cfg.ignoreDiscoveries;
         message = "services.home-assistant-reconciler: ignoreDiscoveries lists a domain that is declared in integrations.";
+      }
+      {
+        assertion = lib.all (a: lib.elem a cfg.areas) (lib.attrNames cfg.areaIcons);
+        message = "services.home-assistant-reconciler: areaIcons names an area that is not in areas.";
       }
     ];
 

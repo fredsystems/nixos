@@ -450,11 +450,14 @@ in
             "Office"
             "Kitchen"
           ];
+          # Kitchen only: Office keeps whatever icon it has.
+          areaIcons.Kitchen = "mdi:silverware-fork-knife";
           pruneAreas = true;
 
           floors = {
             Upstairs = {
               level = 1;
+              icon = "mdi:home-floor-1";
               areas = [ "Office" ];
             };
             Downstairs = {
@@ -475,6 +478,7 @@ in
                   domain = "sensor";
                   uniqueId = "gadget_level";
                   entityId = "sensor.meter_pressure";
+                  icon = "mdi:gauge";
                 }
               ];
               keepEntities = [ "sensor.meter_pressure" ];
@@ -695,6 +699,25 @@ in
             "jq -e '[.data.areas[] | {name, floor_id}] | sort_by(.name) == "
             "[{\"name\": \"Kitchen\", \"floor_id\": \"downstairs\"}, {\"name\": \"Office\", \"floor_id\": \"upstairs\"}]' "
             "/var/lib/hass/.storage/core.area_registry",
+            timeout=60,
+        )
+
+    with subtest("declared icons are set on areas, floors and entities, and only those"):
+        machine.wait_until_succeeds(
+            "jq -e '[.data.areas[] | {name, icon}] | sort_by(.name) == "
+            "[{\"name\": \"Kitchen\", \"icon\": \"mdi:silverware-fork-knife\"}, {\"name\": \"Office\", \"icon\": null}]' "
+            "/var/lib/hass/.storage/core.area_registry",
+            timeout=60,
+        )
+        machine.wait_until_succeeds(
+            "jq -e '[.data.floors[] | {name, icon}] | sort_by(.name) == "
+            "[{\"name\": \"Downstairs\", \"icon\": null}, {\"name\": \"Upstairs\", \"icon\": \"mdi:home-floor-1\"}]' "
+            "/var/lib/hass/.storage/core.floor_registry",
+            timeout=60,
+        )
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"gadget_level\" and .icon == \"mdi:gauge\")' "
+            "/var/lib/hass/.storage/core.entity_registry",
             timeout=60,
         )
 

@@ -567,6 +567,13 @@ class Reconciler:
                     "config/area_registry/create", name=name
                 )
                 self.changed(f"created area {name!r}")
+        for name, icon in sorted(self.decl["areaIcons"].items()):
+            area = by_name[name]
+            if area.get("icon") != icon:
+                by_name[name] = await self.ws.call(
+                    "config/area_registry/update", area_id=area["area_id"], icon=icon
+                )
+                self.changed(f"area {name!r}: icon {icon}")
         if self.decl["pruneAreas"]:
             for area in areas:
                 if area["name"] not in declared:
@@ -593,6 +600,14 @@ class Reconciler:
                     level=spec["level"],
                 )
                 self.changed(f"floor {name!r}: level {spec['level']}")
+            icon = spec.get("icon")
+            if icon is not None and floors[name].get("icon") != icon:
+                floors[name] = await self.ws.call(
+                    "config/floor_registry/update",
+                    floor_id=floors[name]["floor_id"],
+                    icon=icon,
+                )
+                self.changed(f"floor {name!r}: icon {icon}")
 
         wanted = {}
         for name, spec in declared.items():
@@ -887,6 +902,8 @@ class Reconciler:
                 )
             if entity.get("area_id") != area_id:
                 update["area_id"] = area_id
+        if spec.get("icon") is not None and entity.get("icon") != spec["icon"]:
+            update["icon"] = spec["icon"]
         if spec.get("hidden") is not None:
             hidden_by = "user" if spec["hidden"] else None
             # Only "user" is ours to change; integrations hide entities too.
