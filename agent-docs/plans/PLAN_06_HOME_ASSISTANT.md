@@ -527,6 +527,7 @@ Decide at activation:
       | Sense       | core, `energy.nix`                      | the reconciler, sops credentials  |
       | Alarm.com   | `ibasebcast/ha-alarmdotcom`, packaged   | the owner in the UI, once (code)  |
       | MyQ         | `bvdcode/home-assistant-myq`, packaged  | the owner in the UI, once (code)  |
+      | ecobee      | core, `climate.nix`                     | the reconciler, sops credentials  |
 
       Sense: no MFA; credentials verified against the Sense API with
       the library version Home Assistant uses. Alarm.com: a custom
@@ -547,6 +548,17 @@ Decide at activation:
       has no Python requirements of its own and, like Alarm.com, asks
       for a one-time code at sign-in, so its entry is made by hand and
       kept by `keepDomains`.
+
+      Added 2026-11-28 with the owner, beyond the cloud list: ecobee
+      signs in with the account's email and password since Home
+      Assistant 2026.3 (no MFA on the account). Local devices went in at
+      the same time: the Apple TV and HomePod (`media.nix`, paired by the
+      owner with the TV's PIN), the two Reolink cameras alongside Frigate
+      (`reolink.nix`; the doorbell's press rings the HomeKit Doorbell),
+      and the Brother printer (`printer.nix`). Discoveries Home Assistant
+      should leave alone (its own HomeKit accessories, the printer's IPP,
+      the Withings scale) are in `discovery.nix`, ignored by the
+      reconciler's `ignoreDiscoveries`.
 
 ### Phase 3: Frigate
 
