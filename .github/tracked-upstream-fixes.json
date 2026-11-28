@@ -571,6 +571,17 @@
       ],
       "workaround": "hosts/linux/corehub/home-automation/home-assistant.nix -- systemd.services.go2rtc.serviceConfig: ExecStart with a writable /run/go2rtc/streams.yaml as the first -config (FIXME(nixos-go2rtc-api-streams-readonly-config)). fix_commit is null until the module is fixed upstream, so the check never resolves before then.",
       "revert_action": "Not yet reported upstream. Once the module gives go2rtc a writable config (or the first -config is writable) in the stable channel, set fix_commit. Then delete the ExecStart/RuntimeDirectory override, deploy corehub, open a camera's live view in a browser, and confirm no 'Go2RtcClientError' / 400 from 127.0.0.1:1984/api/streams in the home-assistant journal."
+    },
+    {
+      "id": "noctalia-4722-temperature-unit",
+      "done": false,
+      "summary": "Noctalia only exposes `[weather] unit = \"metric\" | \"imperial\"`, which drives temperature, wind speed and elevation together. Locales that mix units (e.g. the UK: Celsius temperature, mph wind) have no matching `unit` value, so the desktops' weather widgets show either Fahrenheit-with-mph or Celsius-with-km/h, never the wanted Celsius-with-mph.",
+      "repo": "noctalia-dev/noctalia",
+      "check": "issue-closed",
+      "issue": 4722,
+      "tracking": ["https://github.com/noctalia-dev/noctalia/issues/4722"],
+      "workaround": "overlays/default.nix -- `noctalia` overlay applies overlays/noctalia-temperature-unit.patch, adding an optional `[weather] temperature_unit = \"auto\" | \"celsius\" | \"fahrenheit\"` config key (default \"auto\", preserving the pre-existing unit-follows-everything behaviour) that overrides only the temperature display; `unit` still governs wind speed and elevation. Patches config_types.h, config_schema_system.cpp, weather_service.h/.cpp, the settings UI entry in settings_registry_location.cpp, example.toml and en.json (see FIXME(noctalia-4722-temperature-unit)). features/desktop/environments/modules/noctalia/default.nix sets `unit = \"imperial\"; temperature_unit = \"celsius\";` to get Celsius temperatures with mph wind and ft elevation on the desktops.",
+      "revert_action": "No upstream PR exists yet, so `issue-closed` is the only available signal (weak: a PR could change the proposed key name/shape before merging, or the issue could close without a fix). Once #4722 lands (via this patch or an equivalent), delete overlays/noctalia-temperature-unit.patch, its entry in overlays/default.nix and the FIXME. If upstream's key name differs from `temperature_unit`, update features/desktop/environments/modules/noctalia/default.nix's `weather` settings to match; otherwise leave them as-is. Rebuild `.#nixosConfigurations.Daytona.pkgs.noctalia`, confirm the generated config.toml still has Celsius temperatures with mph wind/ft elevation, and re-run `./scripts/impacted-hosts.sh --os linux --eval`."
     }
   ]
 }

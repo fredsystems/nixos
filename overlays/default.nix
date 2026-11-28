@@ -90,6 +90,36 @@ final: prev: {
     else
       prev.toybox;
 
+  # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
+  #
+  # Noctalia only exposes `[weather] unit = "metric" | "imperial"`, which
+  # drives temperature, wind speed and elevation together. The UK (and
+  # similar locales) uses Celsius for temperature but mph for wind speed, so
+  # no `unit` value matches local convention. Upstream feature request:
+  # https://github.com/noctalia-dev/noctalia/issues/4722 (open, no PR yet).
+  #
+  # Adds an optional `[weather] temperature_unit = "auto" | "celsius" |
+  # "fahrenheit"` config key (default "auto", preserving the existing
+  # unit-follows-everything behaviour) that overrides ONLY the temperature
+  # display; `unit` still governs wind speed and elevation. Covers the
+  # config schema, WeatherService::displayTemperature() /
+  # displayTemperatureUnit(), the settings UI entry and its English
+  # strings -- see overlays/noctalia-temperature-unit.patch.
+  # features/desktop/environments/modules/noctalia/default.nix sets
+  # `unit = "imperial"; temperature_unit = "celsius";` to get Celsius
+  # temperatures with mph wind and ft elevation.
+  #
+  # Revert: once #4722 lands upstream (as this patch or an equivalent),
+  # delete this override and the FIXME, and confirm the generated
+  # config.toml still produces Celsius temperatures with mph wind/ft
+  # elevation (with `temperature_unit` dropped from the noctalia module's
+  # settings, or kept if upstream's key matches). See
+  # .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  noctalia = prev.noctalia.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./noctalia-temperature-unit.patch ];
+  });
+
   # sbomnix source patches.  (The deriver-recovery patch that used to live
   # here, FIXME(sbomnix-substituted-deriver-drop), was retired at 1.9.0:
   # upstream now keeps substituted paths itself, and an unpatched 1.9.0
