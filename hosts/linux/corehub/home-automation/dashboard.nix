@@ -43,8 +43,9 @@ let
   # fails the build rather than silently dropping the patch.
   #
   # The patched chunk keeps its upstream file name, and Home Assistant serves
-  # /local with a 31-day max-age, so browsers kept the unpatched one; Firefox
-  # even through a hard refresh, the chunk being a dynamic import. So the
+  # /local with a 31-day max-age, so browsers kept the unpatched one, the
+  # desktop's even through a hard refresh, the chunk being a dynamic import.
+  # So the
   # card is served from a directory named for the patch, and every file of
   # it gets a URL no browser has cached. Delete this,
   # and use the package as is, once the card handles any media directory;
