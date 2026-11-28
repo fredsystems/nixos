@@ -40,7 +40,11 @@ let
   # nvrhub's Frigate (NixOS) keeps its media in /var/lib/frigate, so nothing
   # is stripped and every thumbnail 404s through the Frigate integration's
   # proxy. Strip that prefix too. --replace-fail, so a change upstream
-  # fails the build rather than silently dropping the patch. Delete this,
+  # fails the build rather than silently dropping the patch. The patched
+  # chunk keeps its upstream file name, which browsers cache for 31 days
+  # (Home Assistant's /local max-age), so a change to this patch reaches a
+  # browser only after a hard refresh or the app's "Reset frontend cache".
+  # Delete this,
   # and use the package as is, once the card handles any media directory;
   # tracked in .github/tracked-upstream-fixes.json and
   # .github/workflows/track-upstream-fixes.yaml.
