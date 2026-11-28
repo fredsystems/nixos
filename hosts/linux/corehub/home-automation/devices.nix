@@ -20,7 +20,9 @@
 # it is given the switch's area directly, and the switch entity is hidden so
 # each load shows once. The switch still works; automations may use either.
 #
-# Areas are grouped into floors.
+# Areas are grouped into floors. Areas, floors and loads have icons, so each
+# is recognisable at a glance (owner, 2026-11-28): a load's icon is its
+# kind's unless `icons` names it.
 { config, lib, ... }:
 let
   homeId = "3562376714";
@@ -38,6 +40,45 @@ let
     fan = "fan";
   };
 
+  kindIcons = {
+    dimmer = "mdi:ceiling-light";
+    motionDimmer = "mdi:ceiling-light";
+    lightSwitch = "mdi:ceiling-light";
+    lampPlug = "mdi:lamp";
+    motionSwitch = "mdi:fan";
+    fan = "mdi:ceiling-fan";
+  };
+
+  icons = {
+    "Master Vanity" = "mdi:vanity-light";
+    "Stair Light" = "mdi:wall-sconce";
+    "Living Room Lamp" = "mdi:floor-lamp";
+    "Front Porch Light" = "mdi:coach-lamp";
+    "Back Porch Light" = "mdi:outdoor-lamp";
+    "Laundry Room Vent Fan" = "mdi:fan";
+    "Garbage Disposal" = "mdi:trash-can";
+    "Kitchen Sink Light" = "mdi:light-recessed";
+    "Kitchen Overhead Lights" = "mdi:lightbulb-group";
+    "Dining Room Light" = "mdi:chandelier";
+  };
+
+  areaIcons = {
+    "Stairs" = "mdi:stairs";
+    "Entrance Hallway" = "mdi:coat-rack";
+    "Living Room" = "mdi:sofa";
+    "Front Porch" = "mdi:coach-lamp";
+    "Laundry Room" = "mdi:washing-machine";
+    "Back Porch" = "mdi:grill";
+    "Kitchen" = "mdi:silverware-fork-knife";
+    "Garage" = "mdi:garage";
+    "Office" = "mdi:desk";
+    "Server Room" = "mdi:server";
+    "Upstairs Hallway" = "mdi:door-open";
+    "Master Bedroom" = "mdi:bed-king";
+    "Master Bathroom" = "mdi:bathtub";
+    "Guest Bathroom" = "mdi:shower";
+  };
+
   wrapsAsLight = [
     "lightSwitch"
     "lampPlug"
@@ -46,6 +87,7 @@ let
   node = id: kind: area: name: rec {
     inherit id name;
     asLight = lib.elem kind wrapsAsLight;
+    icon = icons.${name} or kindIcons.${kind} or null;
     lightId = "light.${slug name}";
     device = {
       identifier = [
@@ -59,6 +101,7 @@ let
           nameFromDevice = true;
           entityId = "${domain}.${slug name}";
           hidden = if asLight then true else null;
+          inherit icon;
         }
       ];
     };
@@ -157,6 +200,7 @@ let
   floors = {
     Upstairs = {
       level = 1;
+      icon = "mdi:home-floor-2";
       areas = [
         "Office"
         "Server Room"
@@ -168,6 +212,7 @@ let
     };
     Downstairs = {
       level = 0;
+      icon = "mdi:home-floor-1";
       areas = lib.subtractLists floors.Upstairs.areas (lib.unique (map (d: d.area) devices));
     };
   };
@@ -206,7 +251,7 @@ in
     };
 
     home-assistant-reconciler = {
-      inherit devices floors;
+      inherit devices floors areaIcons;
       # Every area on a floor, including ones other files add (cameras.nix).
       areas = lib.unique (
         lib.concatMap (f: f.areas) (lib.attrValues config.services.home-assistant-reconciler.floors)
@@ -215,6 +260,7 @@ in
       entities = map (n: {
         entityId = n.lightId;
         inherit (n.device) area;
+        inherit (n) icon;
       }) lights;
     };
 
