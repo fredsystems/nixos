@@ -15,6 +15,7 @@
     ./energy.nix
     ./climate.nix
     ./media.nix
+    ./tuya.nix
     ./reolink.nix
     ./printer.nix
     ./discovery.nix
