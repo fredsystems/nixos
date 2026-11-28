@@ -2,10 +2,10 @@
   "inputs": {
     "catppuccin": {
       "bases": {
-        "darwin": "afde15aefc6bc12e1d1794d18f1b3784251cebf9d235abcb27003bc76e845f58",
+        "darwin": "ea4ecfd64af3a9da6eae82dde6b52588cee376a7e332850931f2959fc0530e46",
         "linux": "97f3d52b778bc4929643d3d9b96356b330b47beca2febe236da764c62409c68a"
       },
-      "classified_at": "2026-11-28T10:45:47Z",
+      "classified_at": "2026-11-28T19:03:33Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,16 +15,51 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "afde15aefc6bc12e1d1794d18f1b3784251cebf9d235abcb27003bc76e845f58",
+        "darwin": "ea4ecfd64af3a9da6eae82dde6b52588cee376a7e332850931f2959fc0530e46",
         "linux": "97f3d52b778bc4929643d3d9b96356b330b47beca2febe236da764c62409c68a"
       },
-      "classified_at": "2026-11-28T10:45:47Z",
+      "classified_at": "2026-11-28T19:03:33Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
       },
       "locked_rev": "54f903fdaaf5d5720ed36706fe75332af69eb793",
       "upstream_rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91"
+    },
+    "niri": {
+      "bases": {
+        "darwin": "ea4ecfd64af3a9da6eae82dde6b52588cee376a7e332850931f2959fc0530e46"
+      },
+      "classified_at": "2026-11-28T19:03:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "91ec3c3e30726d20419da4da8851d1bc08d818f1",
+      "upstream_rev": "9d86571ac2bcaac985513da390175bf85e99decb"
+    },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "ea4ecfd64af3a9da6eae82dde6b52588cee376a7e332850931f2959fc0530e46"
+      },
+      "classified_at": "2026-11-28T19:03:33Z",
+      "dispatched_at": "2026-11-28T19:03:33Z",
+      "dispatched_rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "58d0d3e9d527ca7263be6a45d1f86eacdc700dab",
+      "upstream_rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2"
+    },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "ea4ecfd64af3a9da6eae82dde6b52588cee376a7e332850931f2959fc0530e46"
+      },
+      "classified_at": "2026-11-28T19:03:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "39d1a6c4566dfdb75a27ae40a2ae3aad4df77408",
+      "upstream_rev": "b2af9429bfe9b95f6d76b5fc2788627978c5b4ff"
     }
   },
   "planned_at": "2026-11-28T18:55:52Z",
