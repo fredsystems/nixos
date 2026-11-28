@@ -70,6 +70,25 @@ let
   full = "binary_sensor.litter_box_full";
   tag = "litter_box_full";
 
+  notifyFull = {
+    action = "notify.mobile_app_iphone";
+    data = {
+      title = "Litter box full";
+      message = "The litter box's waste drawer is full; empty it.";
+      data.tag = tag;
+    };
+    continue_on_error = true;
+  };
+
+  clearNotification = {
+    action = "notify.mobile_app_iphone";
+    data = {
+      message = "clear_notification";
+      data.tag = tag;
+    };
+    continue_on_error = true;
+  };
+
   entities = [
     (entity "binary_sensor" "fault_full_fault" "full")
     (entity "binary_sensor" "fault_box_out" "drawer_out")
@@ -90,8 +109,8 @@ in
         {
           id = "litter_box_full";
           alias = "Litter box: tell Fred when it is full";
-          # single: a second trigger while the reminders run is dropped, not
-          # stacked.
+          # single: a trigger while the reminders run is dropped, not
+          # stacked; the running loop clears the notification itself.
           mode = "single";
           triggers = [
             {
@@ -100,55 +119,78 @@ in
               to = "on";
               "for".minutes = 1;
             }
-            # A box that filled while Home Assistant was down.
+            {
+              trigger = "state";
+              entity_id = full;
+              to = "off";
+            }
+            # A box that filled, or was emptied, while Home Assistant was
+            # down.
             {
               trigger = "homeassistant";
               event = "start";
             }
           ];
-          conditions = [
-            {
-              condition = "state";
-              entity_id = full;
-              state = "on";
-            }
-          ];
           actions = [
             {
-              repeat = {
-                "while" = [
-                  {
-                    condition = "state";
-                    entity_id = full;
-                    state = "on";
-                  }
-                ];
-                sequence = [
-                  {
-                    action = "notify.mobile_app_iphone";
-                    data = {
-                      title = "Litter box full";
-                      message = "The litter box's waste drawer is full; empty it.";
-                      data.tag = tag;
-                    };
-                    continue_on_error = true;
-                  }
-                  {
-                    wait_template = "{{ is_state('${full}', 'off') }}";
-                    timeout.hours = 4;
-                    continue_on_timeout = true;
-                  }
-                ];
-              };
-            }
-            # Emptied: take the notification off the phone.
-            {
-              action = "notify.mobile_app_iphone";
-              data = {
-                message = "clear_notification";
-                data.tag = tag;
-              };
-              continue_on_error = true;
+              choose = [
+                # Full: remind every four hours until the box says it is
+                # empty. unknown or unavailable (the cloud, a restart) is
+                # not empty, so it keeps the loop, and the notification,
+                # without sending another.
+                {
+                  conditions = [
+                    {
+                      condition = "state";
+                      entity_id = full;
+                      state = "on";
+                    }
+                  ];
+                  sequence = [
+                    {
+                      repeat = {
+                        "while" = [
+                          {
+                            condition = "template";
+                            value_template = "{{ not is_state('${full}', 'off') }}";
+                          }
+                        ];
+                        sequence = [
+                          {
+                            "if" = [
+                              {
+                                condition = "state";
+                                entity_id = full;
+                                state = "on";
+                              }
+                            ];
+                            "then" = [ notifyFull ];
+                          }
+                          {
+                            wait_template = "{{ is_state('${full}', 'off') }}";
+                            timeout.hours = 4;
+                            continue_on_timeout = true;
+                          }
+                        ];
+                      };
+                    }
+                    clearNotification
+                  ];
+                }
+                # Emptied, or found empty at startup: take any notification
+                # off the phone (clearing one that is not there does
+                # nothing).
+                {
+                  conditions = [
+                    {
+                      condition = "state";
+                      entity_id = full;
+                      state = "off";
+                    }
+                  ];
+                  sequence = [ clearNotification ];
+                }
+              ];
             }
           ];
         }
