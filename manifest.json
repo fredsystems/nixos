@@ -1,5 +1,5 @@
 {
-  "generated_at": 1795984706,
+  "generated_at": 1795987168,
   "hosts": {
     "Daytona": {
       "history": [
@@ -1165,6 +1165,11 @@
     "nvrhub": {
       "history": [
         {
+          "at": 1795987168,
+          "rev": "6e25007033c3bba49ab20b62d854d7a84677e9ae",
+          "toplevel": "/nix/store/yfrhx1cjvr5qk8p0im51rmnyjqfvrnhd-nixos-system-nvrhub-26.05.20261127.2ced669"
+        },
+        {
           "at": 1795914305,
           "rev": "82e8a2af6735cd1804160f0e2368cd3fe8a43687",
           "toplevel": "/nix/store/012qmqvz5ppjrvf9hj7jsg32cj6mlayk-nixos-system-nvrhub-26.05.20261127.2ced669"
@@ -1283,11 +1288,6 @@
           "at": 1794700470,
           "rev": "260ea10dedcd1a5d44dbe4cc6712402b7698af7c",
           "toplevel": "/nix/store/nl3zf6kzjdnpbq8m87kjk8xafdx2phas-nixos-system-nvrhub-26.05.20261113.f1e5c35"
-        },
-        {
-          "at": 1794697496,
-          "rev": "d232aa8da0b479e52fa4c2b706b5497c6628af41",
-          "toplevel": "/nix/store/g8w1w1a0aqlql19vj5570jhh3ax47mmg-nixos-system-nvrhub-26.05.20261113.f1e5c35"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "aa4961a9ad69ee4c27b4d82fda4483f8620d3e1d",
+  "rev": "6e25007033c3bba49ab20b62d854d7a84677e9ae",
   "schema": 1
 }
