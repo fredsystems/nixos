@@ -3,9 +3,9 @@
     "niri": {
       "bases": {
         "darwin": "90da612ccad7d3ad8942f9afb292750cf6fa6a095a038d5f0d3381e03263dcc3",
-        "linux": "3d8728679dd375c009ee6f03a42263aef1e3f9b4cb960fa74d1c6581a1bfcb10"
+        "linux": "f93d2eb3151c79877da31b21d53faf4f23d403d4e8cba770c17ae1e536b3a8e7"
       },
-      "classified_at": "2026-11-29T08:48:15Z",
+      "classified_at": "2026-11-29T08:50:46Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -30,11 +30,13 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "90da612ccad7d3ad8942f9afb292750cf6fa6a095a038d5f0d3381e03263dcc3"
+        "darwin": "90da612ccad7d3ad8942f9afb292750cf6fa6a095a038d5f0d3381e03263dcc3",
+        "linux": "f93d2eb3151c79877da31b21d53faf4f23d403d4e8cba770c17ae1e536b3a8e7"
       },
-      "classified_at": "2026-11-29T08:48:15Z",
+      "classified_at": "2026-11-29T08:50:46Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "39d1a6c4566dfdb75a27ae40a2ae3aad4df77408",
       "upstream_rev": "c1859f83d0a6562adcc8a9c636bcf85a45590289"
