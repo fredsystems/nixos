@@ -582,6 +582,20 @@
       "tracking": ["https://github.com/noctalia-dev/noctalia/issues/4722"],
       "workaround": "overlays/default.nix -- `noctalia` overlay applies overlays/noctalia-temperature-unit.patch, adding an optional `[weather] temperature_unit = \"auto\" | \"celsius\" | \"fahrenheit\"` config key (default \"auto\", preserving the pre-existing unit-follows-everything behaviour) that overrides only the temperature display; `unit` still governs wind speed and elevation. Patches config_types.h, config_schema_system.cpp, weather_service.h/.cpp, the settings UI entry in settings_registry_location.cpp, example.toml and en.json (see FIXME(noctalia-4722-temperature-unit)). features/desktop/environments/modules/noctalia/default.nix sets `unit = \"imperial\"; temperature_unit = \"celsius\";` to get Celsius temperatures with mph wind and ft elevation on the desktops.",
       "revert_action": "No upstream PR exists yet, so `issue-closed` is the only available signal (weak: a PR could change the proposed key name/shape before merging, or the issue could close without a fix). Once #4722 lands (via this patch or an equivalent), delete overlays/noctalia-temperature-unit.patch, its entry in overlays/default.nix and the FIXME. If upstream's key name differs from `temperature_unit`, update features/desktop/environments/modules/noctalia/default.nix's `weather` settings to match; otherwise leave them as-is. Rebuild `.#nixosConfigurations.Daytona.pkgs.noctalia`, confirm the generated config.toml still has Celsius temperatures with mph wind/ft elevation, and re-run `./scripts/impacted-hosts.sh --os linux --eval`."
+    },
+    {
+      "id": "nixpkgs-594855-hadolint-ghc912",
+      "done": false,
+      "summary": "nixos-unstable moved to GHC 9.12 (time-1.14, Cabal-syntax-3.14.2.0), which sits outside the cabal upper bounds of language-docker 16.0.0 and spdx 1.1.0.1, so hadolint fails to build. Every fredsystems/pre-commit-checks consumer with check_docker = true (all the sdr-enthusiasts docker repos) failed Lint while building its dev shell.",
+      "repo": "NixOS/nixpkgs",
+      "check": "issue-closed",
+      "issue": 594855,
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/issues/594855",
+        "https://github.com/fredsystems/pre-commit-checks/pull/103"
+      ],
+      "workaround": "NOT in this repo. fredsystems/pre-commit-checks checks/docker.nix -- the `hadolint` let-binding that rebuilds hadolint with doJailbreak on language-docker and spdx, and the `package = hadolint;` line on the hadolint hook (see FIXME(nixpkgs-594855-hadolint-ghc912)). Each jailbreak is guarded on GHC >= 9.12, the affected version and nixpkgs not having patched it, so once upstream fixes it the hook already falls back to the cached pkgs.hadolint. Tracked here only so the issue closing raises a notification.",
+      "revert_action": "issue-closed is enough here because the guard already turns itself off when nixpkgs fixes the build, so removal is just cleanup. Once #594855 closes and the fix is in nixos-unstable, in fredsystems/pre-commit-checks delete the `hadolint` let-binding, its FIXME and the `package = hadolint;` line from checks/docker.nix. Confirm `nix build github:NixOS/nixpkgs/nixos-unstable#hadolint` succeeds first, then open a PR there. Consumers pick it up through their normal precommit flake bump. Set `done: true` here after that PR merges."
     }
   ]
 }
