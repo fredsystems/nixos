@@ -106,7 +106,7 @@
 
       degoog = "ghcr.io/fccview/degoog:0.24.0@sha256:79409f76137734baa0516a58def96e4d3842f6db26d813e75365dea8a00974e9";
 
-      syncclipboard = "jericx/syncclipboard-server:v3.3.4@sha256:c0d0ec4ad362d2d9f5f6e9c403c902a7bf6abd45bb6aec9b8d3fbf9e5be06a08";
+      syncclipboard = "jericx/syncclipboard-server:v3.3.5@sha256:7d7a94958c3f351aa46f4470f3cfa4350617fcc6c162c80bc70ad36299ecf12c";
     };
     description = "Every container image this fleet runs, keyed by logical name. See the module header for why every image is here, not just the ones shared across hosts.";
   };
