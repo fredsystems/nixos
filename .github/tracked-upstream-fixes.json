@@ -586,16 +586,17 @@
     {
       "id": "nixpkgs-594855-hadolint-ghc912",
       "done": false,
-      "summary": "nixos-unstable moved to GHC 9.12 (time-1.14, Cabal-syntax-3.14.2.0), which sits outside the cabal upper bounds of language-docker 16.0.0 and spdx 1.1.0.1, so hadolint fails to build. Every fredsystems/pre-commit-checks consumer with check_docker = true (all the sdr-enthusiasts docker repos) failed Lint while building its dev shell.",
+      "summary": "nixos-unstable moved to GHC 9.12 (time-1.14, Cabal-syntax-3.14.2.0), which sits outside the cabal upper bounds of language-docker 16.0.0 and spdx 1.1.0.1, so hadolint fails to build. Every fredsystems/pre-commit-checks consumer with check_docker = true (all the sdr-enthusiasts docker repos) failed Lint while building its dev shell. fredsystems/fred-dev-tools hit it separately: it puts pkgs.hadolint straight into its dev shell, so the pre-commit-checks hook fix does not reach it.",
       "repo": "NixOS/nixpkgs",
       "check": "issue-closed",
       "issue": 594855,
       "tracking": [
         "https://github.com/NixOS/nixpkgs/issues/594855",
-        "https://github.com/fredsystems/pre-commit-checks/pull/103"
+        "https://github.com/fredsystems/pre-commit-checks/pull/103",
+        "https://github.com/fredsystems/fred-dev-tools/pull/591"
       ],
-      "workaround": "NOT in this repo. fredsystems/pre-commit-checks checks/docker.nix -- the `hadolint` let-binding that rebuilds hadolint with doJailbreak on language-docker and spdx, and the `package = hadolint;` line on the hadolint hook (see FIXME(nixpkgs-594855-hadolint-ghc912)). Each jailbreak is guarded on GHC >= 9.12, the affected version and nixpkgs not having patched it, so once upstream fixes it the hook already falls back to the cached pkgs.hadolint. Tracked here only so the issue closing raises a notification.",
-      "revert_action": "issue-closed is enough here because the guard already turns itself off when nixpkgs fixes the build, so removal is just cleanup. Once #594855 closes and the fix is in nixos-unstable, in fredsystems/pre-commit-checks delete the `hadolint` let-binding, its FIXME and the `package = hadolint;` line from checks/docker.nix. Confirm `nix build github:NixOS/nixpkgs/nixos-unstable#hadolint` succeeds first, then open a PR there. Consumers pick it up through their normal precommit flake bump. Set `done: true` here after that PR merges."
+      "workaround": "NOT in this repo. Two copies of the same guarded override, both marked FIXME(nixpkgs-594855-hadolint-ghc912): (1) fredsystems/pre-commit-checks checks/docker.nix -- `fixLanguageDocker` / `fixSpdx` and their override in the `hadolint` let-binding (which also carries the hadolint-1257-shell-after-arg patch), used as `package = hadolint;` on the hadolint hook; (2) fredsystems/fred-dev-tools flake.nix -- the `hadolint` let-binding that rebuilds hadolint with doJailbreak on language-docker and spdx, used in place of pkgs.hadolint in the `toolsShell` packages list. fred-dev-tools needs its own copy because it does not set check_docker and the pre-commit-checks binding is not exported, so (1) never reaches its dev shell. Each jailbreak is guarded on GHC >= 9.12, the affected version and nixpkgs not having patched it, so once upstream fixes it both copies already fall back to the cached pkgs.hadolint. Tracked here only so the issue closing raises a notification.",
+      "revert_action": "issue-closed is enough here because the guards already turn themselves off when nixpkgs fixes the build, so removal is just cleanup. Once #594855 closes and the fix is in nixos-unstable, confirm `nix build github:NixOS/nixpkgs/nixos-unstable#hadolint` succeeds, then: (1) in fredsystems/pre-commit-checks checks/docker.nix, delete `fixLanguageDocker`, `fixSpdx`, their override and the FIXME; if no other FIXME remains in that binding, drop the binding and the hook `package = hadolint;` line too. Consumers pick it up through their normal precommit flake bump. (2) In fredsystems/fred-dev-tools flake.nix, delete the `hadolint` let-binding and its FIXME, and move `hadolint` back into the `with pkgs;` packages list. Open a PR in each repo. Set `done: true` here after both merge."
     },
     {
       "id": "hadolint-1257-shell-after-arg",
