@@ -89,13 +89,14 @@ in
               "org.gnome.Geary.desktop"
               "discord.desktop"
               "code.desktop"
-              "org.wezfurlong.wezterm.desktop"
+              "freminal.desktop"
               "firefox.desktop"
             ];
           };
 
-          "org.gnome.desktop.default-applications.terminal" = {
-            exec = "wezterm";
+          "org/gnome/desktop/default-applications/terminal" = {
+            exec = "freminal";
+            exec-arg = "-e";
           };
 
           "org/gnome/desktop/peripherals/mouse" = {

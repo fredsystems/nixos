@@ -221,9 +221,23 @@ in
     };
 
     # ── Nautilus file manager ──────────────────────────────────────────────────
-    programs.nautilus-open-any-terminal = {
-      enable = true;
-      terminal = "wezterm";
+    # freminal is not in the extension's built-in terminal list, so use its
+    # "custom" mode (%s is the folder or remote command, shell-quoted by the
+    # extension).
+    programs = {
+      nautilus-open-any-terminal = {
+        enable = true;
+        terminal = "custom";
+      };
+      dconf.profiles.user.databases = [
+        {
+          settings."com/github/stunkymonkey/nautilus-open-any-terminal" = {
+            custom-local-command = "freminal --working-directory %s";
+            custom-remote-command = "freminal -e %s";
+          };
+          lockAll = true;
+        }
+      ];
     };
 
     # ── Desktop environment helper modules ─────────────────────────────────────

@@ -34,9 +34,9 @@ in
     ./flatpak
     ./fonts
     ./freminal
+    ./freminal/linux-xdg.nix
     ./frext
     ./ghostty
-    ./ghostty/linux-xdg.nix
     ./githubdesktop
     ./kitty
     ./ladybird
@@ -62,7 +62,6 @@ in
     ./vlc
     ./vscode
     ./wezterm
-    ./wezterm/linux-xdg.nix
     ./wireshark
     ./yubikey
     ./yubikey/linux.nix
