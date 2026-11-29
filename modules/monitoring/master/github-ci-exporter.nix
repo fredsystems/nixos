@@ -137,6 +137,7 @@
       "airframesio/airwaves-flasher"
       "airframesio/airwaves-os"
       "airframesio/install.airframes.sh"
+      "airframesio/assets"
     ];
 
     # Individual pull requests that are stuck and are not ours to unstick.
