@@ -1,20 +1,5 @@
 {
   "inputs": {
-    "colmena": {
-      "bases": {
-        "darwin": "c05d0716a2cbfc9e51b9f4b2a7305aa097ea66d742548aa38ebde073f6b2e628",
-        "linux": "3d8728679dd375c009ee6f03a42263aef1e3f9b4cb960fa74d1c6581a1bfcb10"
-      },
-      "classified_at": "2026-11-29T00:49:05Z",
-      "dispatched_at": "2026-11-29T00:43:33Z",
-      "dispatched_rev": "129f1e5e53b6ebb683a06b444160a54e352984f8",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "bed5d9a5187a927f38a1307cd98557db87f60c36",
-      "upstream_rev": "129f1e5e53b6ebb683a06b444160a54e352984f8"
-    },
     "niri": {
       "bases": {
         "darwin": "c05d0716a2cbfc9e51b9f4b2a7305aa097ea66d742548aa38ebde073f6b2e628",
@@ -42,36 +27,8 @@
       },
       "locked_rev": "58d0d3e9d527ca7263be6a45d1f86eacdc700dab",
       "upstream_rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2"
-    },
-    "nixpkgs-kernel": {
-      "bases": {
-        "darwin": "c05d0716a2cbfc9e51b9f4b2a7305aa097ea66d742548aa38ebde073f6b2e628",
-        "linux": "3d8728679dd375c009ee6f03a42263aef1e3f9b4cb960fa74d1c6581a1bfcb10"
-      },
-      "classified_at": "2026-11-29T00:49:05Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "39d1a6c4566dfdb75a27ae40a2ae3aad4df77408",
-      "upstream_rev": "33b33131f7c49cf0fca30f34afe7cfacd08520ea"
-    },
-    "nixpkgs-stable": {
-      "bases": {
-        "darwin": "c05d0716a2cbfc9e51b9f4b2a7305aa097ea66d742548aa38ebde073f6b2e628",
-        "linux": "3d8728679dd375c009ee6f03a42263aef1e3f9b4cb960fa74d1c6581a1bfcb10"
-      },
-      "classified_at": "2026-11-29T00:49:05Z",
-      "dispatched_at": "2026-11-29T00:49:05Z",
-      "dispatched_rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "5b31ff946309736077f0c4ee23bb85d0a0a1c181",
-      "upstream_rev": "2ced669bc364aaadc953d5891c0d3edb6f521a00"
     }
   },
-  "planned_at": "2026-11-29T00:36:56Z",
+  "planned_at": "2026-11-29T08:44:49Z",
   "version": 1
 }
