@@ -709,9 +709,16 @@ in
       # At 3 days continuous the disk sat at 1.2 TB, of which inside_garage
       # alone was 485 GB: a parked car kept an alert open almost permanently.
       # See that camera's `record` override in the inventory.
+      #
+      # TEMPORARILY 7, NOT 10. From 2026-11-27 07:00 to 2026-11-29 ~14:00 MST
+      # the five indoor Hikvisions had H.264+ (SmartCodec) off and recorded at
+      # their 16 Mbps cap, ~750 GB/day in total, which would have filled the
+      # disk before those days aged out of a 10-day window. H.264+ is back on
+      # (via ISAPI; HomeKit uses the substreams now, so it is not needed off).
+      # Put this back to 10 once 2026-11-29 has aged out, from ~2026-12-07.
       record = {
         enabled = true;
-        continuous.days = 10;
+        continuous.days = 7;
         alerts.retain.days = 30;
         detections.retain.days = 14;
       };
