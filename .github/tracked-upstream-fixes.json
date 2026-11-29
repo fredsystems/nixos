@@ -596,6 +596,20 @@
       ],
       "workaround": "NOT in this repo. fredsystems/pre-commit-checks checks/docker.nix -- the `hadolint` let-binding that rebuilds hadolint with doJailbreak on language-docker and spdx, and the `package = hadolint;` line on the hadolint hook (see FIXME(nixpkgs-594855-hadolint-ghc912)). Each jailbreak is guarded on GHC >= 9.12, the affected version and nixpkgs not having patched it, so once upstream fixes it the hook already falls back to the cached pkgs.hadolint. Tracked here only so the issue closing raises a notification.",
       "revert_action": "issue-closed is enough here because the guard already turns itself off when nixpkgs fixes the build, so removal is just cleanup. Once #594855 closes and the fix is in nixos-unstable, in fredsystems/pre-commit-checks delete the `hadolint` let-binding, its FIXME and the `package = hadolint;` line from checks/docker.nix. Confirm `nix build github:NixOS/nixpkgs/nixos-unstable#hadolint` succeeds first, then open a PR there. Consumers pick it up through their normal precommit flake bump. Set `done: true` here after that PR merges."
+    },
+    {
+      "id": "hadolint-1257-shell-after-arg",
+      "done": false,
+      "summary": "hadolint 2.15.x resets its tracked shell to /bin/sh on every ARG/ENV, so RUNs after `SHELL [\"/bin/bash\", ...]` + ARG/ENV are shellchecked as POSIX sh and valid bash raises SC3054/SC3057/SC3060 false positives across the sdr-enthusiasts docker-* repos.",
+      "repo": "hadolint/hadolint",
+      "check": "release-contains-commit",
+      "fix_commit": "474a6388b820a52e1c2b682e4b8731ce47b03ad4",
+      "tracking": [
+        "https://github.com/hadolint/hadolint/issues/1257",
+        "https://github.com/fredsystems/pre-commit-checks/pull/104"
+      ],
+      "workaround": "NOT in this repo. fredsystems/pre-commit-checks checks/docker.nix -- `fixShellTracking` / `shellTrackingPatch` in the `hadolint` let-binding, which applies upstream commit 474a638 via appendPatch when hadolint is 2.15.1 (see FIXME(hadolint-1257-shell-after-arg)). Because it is guarded on version 2.15.1, it already stops applying once nixpkgs ships a newer hadolint. Tracked here so a release containing the fix raises a notification.",
+      "revert_action": "A hadolint release containing 474a638 is necessary but not sufficient: it must also reach nixos-unstable (`nix eval --raw github:NixOS/nixpkgs/nixos-unstable#hadolint.version` > 2.15.1). Then, in fredsystems/pre-commit-checks checks/docker.nix, delete `fixShellTracking`, `shellTrackingPatch`, the appendPatch pipe step and the FIXME. If no other FIXME remains in that binding, drop the binding and the hook `package` line too. Confirm a Dockerfile with `SHELL [\"/bin/bash\", ...]`, then `ARG`, then a RUN using a bash array, lints clean, then open a PR there. Set `done: true` here after it merges."
     }
   ]
 }
