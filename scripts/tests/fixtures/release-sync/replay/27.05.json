@@ -1,0 +1,258 @@
+{
+  "actual": {
+    "prs": [
+      {
+        "closed": "2026-11-30T20:50:55Z",
+        "created": "2026-11-28T19:04:09Z",
+        "input": "nixpkgs",
+        "merged": "2026-11-30T20:50:55Z",
+        "number": 3033
+      },
+      {
+        "closed": "2026-11-30T20:50:55Z",
+        "created": "2026-11-30T18:44:15Z",
+        "input": "home-manager",
+        "merged": "2026-11-30T20:50:55Z",
+        "number": 3065
+      }
+    ]
+  },
+  "bumps": {
+    "home-manager": "8773bc13147634e7cbde7342487fb0ee6b16314c",
+    "nixpkgs": "d5c5e2c77221641a550dd43f0f958e94e22a9178"
+  },
+  "crossings": {
+    "home-manager": "2026-11-30T16:24:01Z",
+    "nixpkgs": "2026-11-28T16:00:00Z"
+  },
+  "data_until": "2026-11-30T21:00:00Z",
+  "previous_release": "26.11",
+  "release": "27.05",
+  "source": {
+    "fetched_at": "2026-11-30T22:45:56Z",
+    "home-manager": "gh api --paginate repos/nix-community/home-manager/commits?sha=master&since=..&until=.., one entry per commit on master in range; its release is '27.05' when `gh api repos/nix-community/home-manager/compare/8773bc13147634e7cbde7342487fb0ee6b16314c...<rev>` reports status ahead or identical, else '26.11'.",
+    "nixpkgs": "prometheus.nixos.org /api/v1/query_range, query=channel_revision{channel=\"nixos-unstable\"}, step=3600s; a revision's first_seen is the smallest timestamp of its series; its release is '27.05' when `gh api repos/NixOS/nixpkgs/compare/d5c5e2c77221641a550dd43f0f958e94e22a9178...<rev>` reports status ahead or identical, else '26.11'."
+  },
+  "start": {
+    "home-manager": {
+      "at": "2026-11-21T13:42:48Z",
+      "release": "26.11",
+      "rev": "310cffc41edce181b7b5a1b5dab4b4f9ec89c710"
+    },
+    "nixpkgs": {
+      "at": "2026-11-21T16:00:00Z",
+      "release": "26.11",
+      "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f"
+    }
+  },
+  "timelines": {
+    "home-manager": [
+      {
+        "at": "2026-11-21T13:42:48Z",
+        "release": "26.11",
+        "rev": "310cffc41edce181b7b5a1b5dab4b4f9ec89c710"
+      },
+      {
+        "at": "2026-11-22T04:50:22Z",
+        "release": "26.11",
+        "rev": "5cccd3485405c7c40a08e54e811452f5e8bab6d1"
+      },
+      {
+        "at": "2026-11-22T04:50:22Z",
+        "release": "26.11",
+        "rev": "a76d555f12c54e97364a676f83e703199c8fbe5b"
+      },
+      {
+        "at": "2026-11-22T04:50:22Z",
+        "release": "26.11",
+        "rev": "ebc5e826e182b399f9887a3253c2af8cbb5510b6"
+      },
+      {
+        "at": "2026-11-22T05:24:25Z",
+        "release": "26.11",
+        "rev": "8943be3eaf71634f308a694d8a5fb9a4fbe48d43"
+      },
+      {
+        "at": "2026-11-22T05:39:04Z",
+        "release": "26.11",
+        "rev": "cf726ddc129f140991c2011a02d336933d0c4c4c"
+      },
+      {
+        "at": "2026-11-22T09:30:20Z",
+        "release": "26.11",
+        "rev": "288b2506abb781a023e08fe4a28464140e033b8a"
+      },
+      {
+        "at": "2026-11-22T09:31:08Z",
+        "release": "26.11",
+        "rev": "b87bdaacbf37336ebca8c6de11d46ca21f73aaae"
+      },
+      {
+        "at": "2026-11-22T09:33:58Z",
+        "release": "26.11",
+        "rev": "03885bcd0b477bdecebebc57b213b0f8f0826d51"
+      },
+      {
+        "at": "2026-11-22T16:59:17Z",
+        "release": "26.11",
+        "rev": "3b8140d21fa0a70b1b38c2ed29853dfe686234a6"
+      },
+      {
+        "at": "2026-11-24T15:26:45Z",
+        "release": "26.11",
+        "rev": "5e993249bbd7f660eab80ca7c4f302fa9b7fac9c"
+      },
+      {
+        "at": "2026-11-24T15:27:02Z",
+        "release": "26.11",
+        "rev": "b56bcd042b5e69ad188eca20d9bec1bfbf3dd453"
+      },
+      {
+        "at": "2026-11-25T15:03:17Z",
+        "release": "26.11",
+        "rev": "6a13737c0ed27c7c285f59e3be423ed972aa605f"
+      },
+      {
+        "at": "2026-11-26T09:45:23Z",
+        "release": "26.11",
+        "rev": "567216631dfccee23b32288de037b1339918144c"
+      },
+      {
+        "at": "2026-11-26T13:22:27Z",
+        "release": "26.11",
+        "rev": "a3a080dad466c6352a869b48bd6d4860dab3ce94"
+      },
+      {
+        "at": "2026-11-26T15:08:13Z",
+        "release": "26.11",
+        "rev": "1847199e48597aebf4ff2ebead2b1ee30440f622"
+      },
+      {
+        "at": "2026-11-26T15:13:24Z",
+        "release": "26.11",
+        "rev": "a1c1ee1739254a1d7b0d47d5287a3fb7b5805f69"
+      },
+      {
+        "at": "2026-11-26T15:14:47Z",
+        "release": "26.11",
+        "rev": "274526355e3b5e45b1a7a24bc82fd2b0a4b162cf"
+      },
+      {
+        "at": "2026-11-26T15:18:38Z",
+        "release": "26.11",
+        "rev": "b5fc2a9c99b0027c2b6800e178156dded3e42a2a"
+      },
+      {
+        "at": "2026-11-26T15:20:14Z",
+        "release": "26.11",
+        "rev": "18bb6b551257a5df7bfbd825bdf036a759de799b"
+      },
+      {
+        "at": "2026-11-26T15:26:10Z",
+        "release": "26.11",
+        "rev": "5ef710576b9282ff6ae21b86b9316df393592cce"
+      },
+      {
+        "at": "2026-11-26T17:11:16Z",
+        "release": "26.11",
+        "rev": "361da94fb55c67094ec47322d2757d6616a0de92"
+      },
+      {
+        "at": "2026-11-27T03:02:23Z",
+        "release": "26.11",
+        "rev": "0ed534a2678f9e1499213122d3117be645f89fa5"
+      },
+      {
+        "at": "2026-11-27T03:03:50Z",
+        "release": "26.11",
+        "rev": "54f903fdaaf5d5720ed36706fe75332af69eb793"
+      },
+      {
+        "at": "2026-11-27T03:03:50Z",
+        "release": "26.11",
+        "rev": "efdde5a168e83c2915bf6c7befe4af86402090df"
+      },
+      {
+        "at": "2026-11-28T01:05:05Z",
+        "release": "26.11",
+        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91"
+      },
+      {
+        "at": "2026-11-30T15:27:45Z",
+        "release": "26.11",
+        "rev": "8d462790271a71de925cbdb6fb8c1313a38cdd52"
+      },
+      {
+        "at": "2026-11-30T15:49:09Z",
+        "release": "26.11",
+        "rev": "d0707bc3bf7b0c5987bfae9acacbea1ca5347a7e"
+      },
+      {
+        "at": "2026-11-30T15:56:09Z",
+        "release": "26.11",
+        "rev": "37123cb4be1b165835cefe8900c5a02eb706c7f5"
+      },
+      {
+        "at": "2026-11-30T15:56:27Z",
+        "release": "26.11",
+        "rev": "c3c69acb46d3ecdadcb0f22da8be6b59fdbabf71"
+      },
+      {
+        "at": "2026-11-30T16:15:59Z",
+        "release": "26.11",
+        "rev": "1a36670baa670cb31c43d89dc9a4b5aaea237eed"
+      },
+      {
+        "at": "2026-11-30T16:24:01Z",
+        "release": "26.11",
+        "rev": "4f47d9a53c05afdc6740fe82c83dd8e600a2c918"
+      },
+      {
+        "at": "2026-11-30T16:24:01Z",
+        "release": "27.05",
+        "rev": "8773bc13147634e7cbde7342487fb0ee6b16314c"
+      },
+      {
+        "at": "2026-11-30T19:00:32Z",
+        "release": "27.05",
+        "rev": "b849e20d630f8c032fc80563f8ce5f040bfd7f51"
+      },
+      {
+        "at": "2026-11-30T19:18:31Z",
+        "release": "27.05",
+        "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58"
+      }
+    ],
+    "nixpkgs": [
+      {
+        "at": "2026-11-20T06:00:00Z",
+        "release": "26.11",
+        "rev": "0bb8272318b4ca41bf0edc6224df3e3e3046b70d"
+      },
+      {
+        "at": "2026-11-21T16:00:00Z",
+        "release": "26.11",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f"
+      },
+      {
+        "at": "2026-11-28T07:00:00Z",
+        "release": "26.11",
+        "rev": "58d0d3e9d527ca7263be6a45d1f86eacdc700dab"
+      },
+      {
+        "at": "2026-11-28T16:00:00Z",
+        "release": "27.05",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2"
+      },
+      {
+        "at": "2026-11-29T21:00:00Z",
+        "release": "27.05",
+        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea"
+      }
+    ]
+  },
+  "window": {
+    "end": "2026-12-07T16:00:00Z",
+    "start": "2026-11-21T16:00:00Z"
+  }
+}
