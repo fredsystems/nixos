@@ -19,14 +19,19 @@
 # Usage:
 #   release-sync-replay.sh --cycle FILE --schedule-file FILE
 #                           --schedule ideal|observed --ci-minutes N
-#                           --policy FILE --events FILE
+#                           --policy FILE --events FILE [--report FILE]
 #
 # --cycle: one of the replay fixtures. --schedule-file: schedule.json
 # (watch_runs.offset_seconds and ci_minutes; only offset_seconds is read
 # here, --ci-minutes is given explicitly so the caller picks median or p90).
 # --policy: the real .github/flake-input-policy.json (used for both
 # `release-sync.sh decide` and `flake-watch.sh merge`). --events: where the
-# newline-delimited JSON event log is written.
+# newline-delimited JSON event log is written. --report (optional): where a
+# plain-text report (subtask 9.6) is written, derived solely from the events
+# log just written and --cycle's fixture (a `jq` program; it reads no other
+# state and runs no decision code). See REPORT_JQ below for its sections:
+# blocker, controlling PR, what the partner's own PRs did while it waited,
+# pickup, resolution, and 27.05's actual outcome for comparison.
 #
 # State: the clock; `main`'s two locked revisions; the open PRs (number,
 # branch, the revisions each moves, labels, title, last-push and CI-done
@@ -77,7 +82,7 @@ die() {
 declare -A ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --cycle | --schedule-file | --schedule | --ci-minutes | --policy | --events)
+    --cycle | --schedule-file | --schedule | --ci-minutes | --policy | --events | --report)
       [[ $# -ge 2 ]] || die "$1 requires a value"
       ARGS["${1#--}"]="$2"
       shift 2
@@ -692,3 +697,196 @@ releases_end="$(jq -cn --argjson state "$(cat "$STATE")" --slurpfile fixture "$C
 ')"
 append_event "$(jq -cn --arg t "$(iso "$WINDOW_END")" --argjson main "$(jq -c '.main' "$STATE")" --argjson releases "$releases_end" \
   '{t: $t, kind: "end", main: $main, releases: $releases}')" "$WINDOW_END"
+
+# ---------------------------------------------------------------------------
+# --report (subtask 9.6): a plain-text report derived only from --events
+# (just written above, in full) and --cycle's fixture. No simulation state,
+# no decision code: everything here is read back out of the event log, the
+# same way a human reviewing it would.
+# ---------------------------------------------------------------------------
+
+if [[ -n "${ARGS[report]:-}" ]]; then
+  read -r -d '' REPORT_JQ <<'JQ' || true
+def fmt1($x):
+  (if $x < 0 then -1 else 1 end) as $sign
+  | ($x * $sign) as $abs
+  | (($abs * 10) | round) as $r10
+  | ($r10 / 10 | floor) as $ip
+  | ($r10 - ($ip * 10)) as $dp
+  | (if $sign < 0 then "-" else "" end) + ($ip | tostring) + "." + ($dp | tostring);
+
+def fmtsigned($x): (if $x < 0 then fmt1($x) else "+" + fmt1($x) end);
+
+def hrs($a; $b): ($b - $a) / 3600;
+
+def epoch($t): $t | fromdateiso8601;
+
+# the longest stretch, within [$s, $e], during which no PR merge moved
+# $input: the window's own bounds act as fenceposts either side of whatever
+# merges actually happened, so an input with no in-window merge at all shows
+# the whole window as its gap.
+def gapFor($evs; $input; $s; $e):
+  ([ $evs[] | select(.kind == "pr_merged" and ((.moves // {}) | has($input))) | epoch(.t)
+     | select(. >= $s and . <= $e) ]) as $ts
+  | (([$s] + $ts + [$e]) | sort) as $all
+  | ([ range(0; ($all | length) - 1) | ($all[. + 1] - $all[.]) ] | max);
+
+# invariant 1, replayed from the event log's own record of which PRs were
+# open and what they moved, instead of trusting that the simulator (which
+# already checks it live) never wrote a violating log.
+def dupCheck($evs):
+  reduce $evs[] as $e ({state: {}, violations: []};
+    if (["pr_opened", "pr_refreshed", "pr_closed", "pr_merged"] | index($e.kind)) then
+      (
+        (if $e.kind == "pr_opened" or $e.kind == "pr_refreshed"
+         then .state + { ($e.number | tostring): $e.moves }
+         else .state | del(.[$e.number | tostring]) end) as $ns
+        | ([ $ns | to_entries[] | . as $pr | ($pr.value // {}) | to_entries[]
+             | { num: $pr.key, input: .key, rev: .value } ]) as $allmoves
+        | ([ $allmoves | group_by([.input, .rev])[] | select(length > 1)
+             | "two open PRs move \(.[0].input) to \(.[0].rev): #" + ([ .[].num ] | join(", #")) ]) as $v
+        | { state: $ns, violations: (.violations + $v) }
+      )
+    else . end
+  ) | .violations | unique;
+
+($fixture[0]) as $cycle
+| ($events) as $evs
+| ($cycle.release) as $release
+| (epoch($cycle.crossings["home-manager"])) as $hmCross
+| (epoch($cycle.crossings.nixpkgs)) as $nxCross
+| (if $hmCross < $nxCross then "home-manager" else "nixpkgs" end) as $blocker
+| (if $blocker == "home-manager" then "nixpkgs" else "home-manager" end) as $otherOfBlocker
+| (if $hmCross < $nxCross then $hmCross else $nxCross end) as $firstCrossEpoch
+| (if $hmCross < $nxCross then $nxCross else $hmCross end) as $secondCrossEpoch
+
+| ([ $evs[] | select(.kind == "pr_labelled") ] | sort_by(.t)) as $labelled
+| ($labelled[0].number) as $ctrl
+| ($labelled[0].t) as $firstLabelAt
+
+| ([ $evs[] | select(.kind == "pr_opened" and .number == $ctrl) ] | sort_by(.t) | .[0]) as $ctrlOpenedEv
+| ($ctrlOpenedEv.t) as $ctrlOpenedAt
+| ($ctrlOpenedEv.branch | ltrimstr("update-")) as $primary
+| (if $primary == "nixpkgs" then "home-manager" else "nixpkgs" end) as $partner
+| (if $primary == $blocker then "yes" else "no" end) as $primaryMatches
+
+| ([ $evs[] | select(.kind == "update_run" and .decide.label == "add") ] | sort_by(.t) | .[0].decide.waiting_on) as $waitingOnAtLabel
+
+| (fmt1(hrs(epoch($cycle.crossings[$blocker]); epoch($firstLabelAt)))) as $detectionHours
+
+| ([ $evs[] | select(.kind == "pr_merged" and .number == $ctrl) ] | sort_by(.t) | .[0].t) as $ctrlMergedAt
+
+| ($cycle.crossings[$partner]) as $partnerCross
+| ([ $evs[] | select(.kind == "pr_opened" and .branch == ("update-" + $partner)) ] | sort_by(.t)) as $partnerOpens
+| ([ $partnerOpens[] | select(
+      epoch(.t) >= epoch($ctrlOpenedAt)
+      and epoch(.t) < epoch($ctrlMergedAt)
+      and epoch(.t) < epoch($partnerCross)
+    ) ]) as $letThrough
+| ([ $letThrough[] | . as $o
+     | ($o.number) as $n
+     | ([ $evs[] | select(.kind == "pr_merged" and .number == $n) ] | sort_by(.t) | .[0].t) as $m
+     | { number: $n, opened: $o.t, merged: $m } ]) as $letThroughDetail
+| ([ $letThroughDetail[] | select(.merged != null) ] | length) as $letThroughMergedCount
+
+| ([ $evs[] | select(.number == $ctrl and (.kind == "pr_opened" or .kind == "pr_refreshed")
+     and ((.moves // {}) | has($partner))) ] | sort_by(.t) | .[0].t) as $partnerJoinedAt
+| (fmt1(hrs(epoch($partnerCross); epoch($partnerJoinedAt)))) as $pickupHours
+| ([ $evs[] | select(.kind == "pr_closed" and .reason == "rule") | .number ] | unique) as $closedByRule
+
+| (fmt1(hrs($secondCrossEpoch; epoch($ctrlMergedAt)))) as $resolutionHours
+
+| ([ $evs[] | select(.kind == "ci_finished" and .number == $ctrl) ]) as $ciEvents
+| ($ciEvents | length) as $ciCount
+| ([ $ciEvents[] | select(.pass == true) ] | length) as $ciPass
+| ([ $ciEvents[] | select(.pass == false) ] | length) as $ciFail
+
+| (fmt1(gapFor($evs; "home-manager"; $firstCrossEpoch; epoch($ctrlMergedAt)) / 3600)) as $gapHM
+| (fmt1(gapFor($evs; "nixpkgs"; $firstCrossEpoch; epoch($ctrlMergedAt)) / 3600)) as $gapNX
+
+| (dupCheck($evs)) as $dup
+| ([ $evs[] | select(.kind == "end") ] | .[0].releases) as $endReleases
+
+| (
+    [ "home-manager", "nixpkgs" ]
+    | map(
+        "  \(.): \($cycle.crossings[.])"
+        + (if . == $blocker then "          (earlier first)" else "" end)
+      )
+  ) as $crossingLines
+
+| (
+    if ($letThroughDetail | length) == 0 then [ "  none" ]
+    else [ $letThroughDetail[] | "  #\(.number) opened \(.opened) merged \(.merged // "not merged")" ]
+    end
+  ) as $letThroughLines
+
+| (
+    if ($closedByRule | length) == 0 then "none"
+    else ($closedByRule | map("#" + (tostring)) | join(", "))
+    end
+  ) as $closedByRuleStr
+
+| (if ($dup | length) == 0 then "none" else ($dup | join("; ")) end) as $dupStr
+
+| (
+    [
+      "replay: \($release) schedule=\($schedule) ci=\($ci)min",
+      "window: \($cycle.window.start) .. \($cycle.window.end) (history until \($cycle.data_until))",
+      "",
+      "crossings (first on the branch we track):"
+    ]
+    + $crossingLines
+    + [
+      "blocker: \($blocker) crossed first; partner \($otherOfBlocker)",
+      "",
+      "controlling PR: #\($ctrl) update-\($primary) (opened as a PR at \($ctrlOpenedAt), became controlling at \($firstLabelAt))",
+      "  primary matches blocker: \($primaryMatches)",
+      "  waiting_on at first label: \($waitingOnAtLabel // "none")",
+      "  detection: \($detectionHours)h",
+      "",
+      "let through (partner single-input PRs opened while the controlling PR was open and before the partner crossed):",
+      "  \($letThroughDetail | length) opened, \($letThroughMergedCount) merged"
+    ]
+    + $letThroughLines
+    + [
+      "",
+      "pickup:",
+      "  partner joined the controlling PR at \($partnerJoinedAt)",
+      "  hours after the partner's crossing: \($pickupHours)h",
+      "  PRs closed by the rule: \($closedByRuleStr)",
+      "",
+      "resolution:",
+      "  controlling PR merged at \($ctrlMergedAt)",
+      "  hours from the second crossing to merge: \($resolutionHours)h",
+      "  CI runs of the controlling PR: \($ciCount) (\($ciPass) pass, \($ciFail) fail)",
+      "  hours each input had no update merged: home-manager \($gapHM)h, nixpkgs \($gapNX)h",
+      "",
+      "duplicates: \($dupStr)",
+      "end: nixpkgs \($endReleases.nixpkgs), home-manager \($endReleases["home-manager"])"
+    ]
+    + (
+        if $cycle.actual != null then
+          [ "", "actual (this repo, \($release)):" ]
+          + [ $cycle.actual.prs[] | "  #\(.number) \(.input) opened \(.created), merged \(.merged)" ]
+          + [
+              "  replay merged the pair "
+              + fmtsigned(
+                  hrs(
+                    ([ $cycle.actual.prs[] | epoch(.merged) ] | max);
+                    epoch($ctrlMergedAt)
+                  )
+                )
+              + "h relative to the actual merge"
+            ]
+        else []
+        end
+      )
+  ) as $lines
+| ($lines | join("\n"))
+JQ
+
+  jq -rn --slurpfile fixture "$CYCLE" --slurpfile events "$EVENTS" \
+    --arg schedule "${ARGS[schedule]}" --arg ci "${ARGS[ci-minutes]}" \
+    "$REPORT_JQ" >"${ARGS[report]}"
+fi

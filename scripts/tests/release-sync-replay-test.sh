@@ -16,15 +16,29 @@
 # pre-commit hook. No network: everything is read from the committed
 # fixtures and the real .github/flake-input-policy.json.
 #
-# Usage: bash scripts/tests/release-sync-replay-test.sh   (from the repo root)
+# Also writes each replay's --report (subtask 9.6) and diffs it against
+# scripts/tests/fixtures/release-sync/replay/expected/<cycle>-<schedule>-
+# ci<minutes>.txt; a diff is a FAIL, printing the diff. `--update`, as the
+# first argument, rewrites the expected files from the current reports
+# instead of diffing them -- for a deliberate, reviewed change only.
+#
+# Usage: bash scripts/tests/release-sync-replay-test.sh [--update]
+#                                                        (from the repo root)
 
 set -euo pipefail
+
+UPDATE=false
+if [[ "${1:-}" == "--update" ]]; then
+  UPDATE=true
+  shift
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 REPLAY="$ROOT/scripts/release-sync-replay.sh"
 FIXTURES="$ROOT/scripts/tests/fixtures/release-sync/replay"
 SCHEDULE="$FIXTURES/schedule.json"
 POLICY="$ROOT/.github/flake-input-policy.json"
+EXPECTED="$FIXTURES/expected"
 
 START_S=$SECONDS
 
@@ -97,16 +111,31 @@ for cycle in 26.05 26.11 27.05; do
       ci="${label##*:}"
       name="$cycle $schedule ci=$ci ($ciname)"
       events="$T/$cycle-$schedule-$ciname.jsonl"
+      report="$T/$cycle-$schedule-ci$ci.txt"
+      expected="$EXPECTED/$cycle-$schedule-ci$ci.txt"
 
       set +e
       OUT="$(bash "$REPLAY" --cycle "$FIXTURES/$cycle.json" --schedule-file "$SCHEDULE" \
-        --schedule "$schedule" --ci-minutes "$ci" --policy "$POLICY" --events "$events" 2>&1)"
+        --schedule "$schedule" --ci-minutes "$ci" --policy "$POLICY" --events "$events" \
+        --report "$report" 2>&1)"
       RC=$?
       set -e
       eq "$name: simulator exits 0 (invariants held)" 0 "$RC"
       if [[ $RC -ne 0 ]]; then
         printf '%s\n' "$OUT" >&2
         continue
+      fi
+
+      if $UPDATE; then
+        mkdir -p "$EXPECTED"
+        cp "$report" "$expected"
+        printf 'updated: %s\n' "$expected"
+      elif diff -u "$expected" "$report" >"$T/diff.txt" 2>&1; then
+        ok
+      else
+        FAIL=$((FAIL + 1))
+        printf 'FAIL: %s: report matches expected/%s\n' "$name" "$(basename "$expected")" >&2
+        sed 's/^/      /' "$T/diff.txt" >&2
       fi
 
       stats="$(jq -cs "$STATS_JQ" "$events")"
