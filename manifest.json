@@ -1,5 +1,5 @@
 {
-  "generated_at": 1796047813,
+  "generated_at": 1796058147,
   "hosts": {
     "Daytona": {
       "history": [
@@ -262,6 +262,11 @@
     "adsbhub": {
       "history": [
         {
+          "at": 1796058147,
+          "rev": "190a9e89858884a583518ef108953fc0823aa332",
+          "toplevel": "/nix/store/26ifrgzk3bz119qz0f0pysfy41cg1ym6-nixos-system-adsbhub-26.05.20261129.9aa1957"
+        },
+        {
           "at": 1796047813,
           "rev": "9846637a0cd6f1768f1058283092bfab29fcbf71",
           "toplevel": "/nix/store/kbmp7wzd1z4ggbgs95px45y7z4k3qnaj-nixos-system-adsbhub-26.05.20261129.9aa1957"
@@ -380,16 +385,16 @@
           "at": 1795369228,
           "rev": "f245e115f3d3d2e3e64fbc2fdd5e5739fe619624",
           "toplevel": "/nix/store/gfchcn1pikam4ybsjhvbym55nv409280-nixos-system-adsbhub-26.05.20261121.94c3211"
-        },
-        {
-          "at": 1795360678,
-          "rev": "3fc3729c61ca3c7ae2cfaa15f3148694896cc6be",
-          "toplevel": "/nix/store/h9fljq96l2mzzyppa29mkqh0cs1dhqhd-nixos-system-adsbhub-26.05.20261121.94c3211"
         }
       ]
     },
     "corehub": {
       "history": [
+        {
+          "at": 1796058147,
+          "rev": "190a9e89858884a583518ef108953fc0823aa332",
+          "toplevel": "/nix/store/fk7dm73ixjci2ns263nxv32lxfffivmh-nixos-system-corehub-26.05.20261129.9aa1957"
+        },
         {
           "at": 1796047813,
           "rev": "9846637a0cd6f1768f1058283092bfab29fcbf71",
@@ -509,11 +514,6 @@
           "at": 1795113241,
           "rev": "b14ef4757821e647c0eff531a88aa44d07c1eedd",
           "toplevel": "/nix/store/rnndrpk7yf9vlamnjm0snllsjk615khs-nixos-system-corehub-26.05.20261116.f684076"
-        },
-        {
-          "at": 1795112316,
-          "rev": "207c01c3d5fed6e40caf19dfc92bc6c8df6fa0ef",
-          "toplevel": "/nix/store/gjj2fb0agdx300ibipgxsqgs6kmkyz7v-nixos-system-corehub-26.05.20261116.f684076"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "9846637a0cd6f1768f1058283092bfab29fcbf71",
+  "rev": "190a9e89858884a583518ef108953fc0823aa332",
   "schema": 1
 }
