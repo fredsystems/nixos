@@ -1,5 +1,27 @@
 {
   "inputs": {
+    "disko": {
+      "bases": {
+        "darwin": "24dbdf182e66f52e13ed4fbe78ed4a45bc4fba77f765f03c850ab4bee3fb9aba"
+      },
+      "classified_at": "2026-11-30T18:52:11Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "44761d4f745b95e037458a0e57133c5700c8e320",
+      "upstream_rev": "b4b178f363e2e301a6137d734414b1c0182690aa"
+    },
+    "home-manager-stable": {
+      "bases": {
+        "darwin": "24dbdf182e66f52e13ed4fbe78ed4a45bc4fba77f765f03c850ab4bee3fb9aba"
+      },
+      "classified_at": "2026-11-30T18:52:11Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "6480d7d8533b88c78cc6dcda395ab89cd546e450",
+      "upstream_rev": "8427ce843886296bcba163ed3c6ed4368a676362"
+    },
     "niri": {
       "bases": {
         "darwin": "24dbdf182e66f52e13ed4fbe78ed4a45bc4fba77f765f03c850ab4bee3fb9aba",
@@ -19,6 +41,17 @@
       "kinds": {},
       "locked_rev": "58d0d3e9d527ca7263be6a45d1f86eacdc700dab",
       "upstream_rev": "e713fda5ec9fad59317d86214b1ee646a11896ea"
+    },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "24dbdf182e66f52e13ed4fbe78ed4a45bc4fba77f765f03c850ab4bee3fb9aba"
+      },
+      "classified_at": "2026-11-30T18:52:11Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "39d1a6c4566dfdb75a27ae40a2ae3aad4df77408",
+      "upstream_rev": "9d9a7608b727c25404d24d8202b74c7207bf414f"
     },
     "precommit-base": {
       "bases": {
