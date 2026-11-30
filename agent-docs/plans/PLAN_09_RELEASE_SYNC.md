@@ -1,7 +1,7 @@
 # Plan 09: Release sync for nixpkgs and home-manager
 
-- **Status:** planned. Merging ahead of Plans 02, 06 and 08 (in progress)
-  and 07 (stub, on hold) needs the owner's decision; see "Execution model".
+- **Status:** in progress, started 2026-11-30, to complete ahead of Plans
+  02, 06, 07 and 08 by the owner's decision; see "Execution model".
 - **Branches:** 9.1 in `fredsystems/flake-update-action`; 9.2-9.8 on one
   branch here, `plan09/release-sync`, and one PR.
 
@@ -170,8 +170,8 @@ days with failing checks, so it fires on a controlling PR that waits that
 long. None of the last three cycles waited that long (the longest was
 2.9 days), so it fires only on an unusually long wait, which is the
 signal wanted ("nixpkgs is held, waiting on home-manager"). No separate
-"controlling PR open too long" alert is added. Decided by the owner at
-activation; see "Open questions".
+"controlling PR open too long" alert is added, and `FlakeInputUpdateStuck`
+is left unchanged (owner's decision, 2026-11-30).
 
 ### Proven against the last three cycles before it ships
 
@@ -221,11 +221,12 @@ replayed against real history (9.4-9.6); the workflow logs its decision
 on every run (9.7); and on a normal week the workflow must be
 indistinguishable from today's.
 
-**Merge order:** Plans 02, 06 and 08 are in progress and 07 is a stub on
-hold, so merging this plan before them breaks
-`plan-sequencing-discipline`'s contiguous-prefix rule, as Plans 03-05 did
-by the owner's decision. Nothing here depends on those plans or the other
-way round. Needs the owner's decision before merge.
+**Completes ahead of Plans 02, 06, 07 and 08, as a documented
+exception** to `plan-sequencing-discipline`'s contiguous-prefix rule, as
+Plans 03-05 did. Plans 02, 06 and 08 are in progress and 07 is a stub on
+hold, so none can be renumbered; the owner decided (2026-11-30) that this
+plan completes regardless, because nothing in it depends on those plans
+or the other way round.
 
 ## Subtasks
 
@@ -545,16 +546,15 @@ Prohibitions: do NOT add a skill or a new document.
 
 Stop: report; await review.
 
-## Open questions
+## Decisions at activation
 
-Decide before activation:
+By the owner, 2026-11-30:
 
-- **The alert.** Accept `FlakeInputUpdateStuck` firing on a controlling
-  PR that waits more than 3 days (recommended), or have it skip PRs with
-  the `release-sync` label? The latter needs PR labels on
-  `github_pull_*`, an exporter change.
-- **Titles.** The two formats under "One rule, at update time".
-- **Merge order** ahead of Plans 02, 06, 07 and 08.
+- **The alert:** `FlakeInputUpdateStuck` firing on a controlling PR that
+  waits more than 3 days is accepted; no exporter change.
+- **Titles:** the two formats under "One rule, at update time".
+- **Merge order:** ahead of Plans 02, 06, 07 and 08; see "Execution
+  model".
 
 ## Out of scope
 
