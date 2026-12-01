@@ -35,19 +35,6 @@
 # ./home-dir.nix), so modules need no extra module argument to use it.
 let
   gates = {
-    # home-manager added programs.nushell.loadSessionVariables with a
-    # stateVersion-dependent default that warns until set explicitly.
-    # features/shell/nushell/default.nix.
-    nushell-load-session-variables = {
-      tree = "home-manager";
-      option = [
-        "programs"
-        "nushell"
-        "loadSessionVariables"
-      ];
-      removeAt = "26.11";
-    };
-
     # catppuccin/nix #817 added catppuccin.autoEnable, NixOS side.
     # modules/base/catppuccin.nix.
     catppuccin-auto-enable-nixos = {
