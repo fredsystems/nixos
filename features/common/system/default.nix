@@ -1,13 +1,9 @@
 {
   config,
-  options,
   pkgs,
   lib,
   ...
 }:
-let
-  channelGates = import ../../../modules/lib/channel-gates.nix;
-in
 {
   config = {
 
@@ -111,36 +107,15 @@ in
       # and responders ignore off-link unicast queries), and a query sent
       # to fredvps's public address from off-net got no reply. This is
       # removing surface that serves no purpose, not closing a live hole.
-      #
-      # Unstable nixpkgs replaced `services.avahi.publish.*` with a freeform
-      # `services.avahi.settings` (the old names now emit evaluation
-      # warnings, which fail CI); nixos-26.05 only has the old names. This
-      # module is shared by both channels, so pick whichever exists (channel
-      # gate `avahi-settings`, modules/lib/channel-gates.nix). When the
-      # `channel-gates` flake check reports it expired, drop the `else`
-      # branch and the registry entry.
       avahi = {
         enable = !config.deployment.internetFacing;
         nssmdns4 = true;
-      }
-      // (
-        if channelGates.available "avahi-settings" options then
-          {
-            settings.publish = {
-              disable-publishing = false;
-              publish-addresses = true;
-              publish-workstation = true;
-            };
-          }
-        else
-          {
-            publish = {
-              enable = true;
-              addresses = true;
-              workstation = true;
-            };
-          }
-      );
+        settings.publish = {
+          disable-publishing = false;
+          publish-addresses = true;
+          publish-workstation = true;
+        };
+      };
       fwupd.enable = true;
 
       udev.packages = with pkgs; [

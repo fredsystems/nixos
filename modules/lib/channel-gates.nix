@@ -35,19 +35,6 @@
 # ./home-dir.nix), so modules need no extra module argument to use it.
 let
   gates = {
-    # nixpkgs replaced services.avahi.publish.* with freeform
-    # services.avahi.settings; the old names emit evaluation warnings.
-    # features/common/system/default.nix.
-    avahi-settings = {
-      tree = "nixos";
-      option = [
-        "services"
-        "avahi"
-        "settings"
-      ];
-      removeAt = "26.11";
-    };
-
     # home-manager added programs.nushell.loadSessionVariables with a
     # stateVersion-dependent default that warns until set explicitly.
     # features/shell/nushell/default.nix.
