@@ -198,9 +198,9 @@ replayed twice: on the ideal schedule (every hour at :17, and the weekly
 run at Sunday 05:00) and on the observed one (the real run start times of
 `flake-input-watch` over the 27.05 window, with the same gap pattern
 shifted onto the older windows). CI is modelled as the measured time from
-an `update-*` PR opening to merging, median 20 minutes over the 133
+an `update-*` PR's last push to its merge, median 20 minutes over the 133
 merged in November 2026, and the replay is also run with that set to the
-90th percentile (113 minutes).
+90th percentile (98 minutes).
 
 ## Execution model
 
@@ -387,9 +387,9 @@ and one `schedule.json`:
 - **Start state:** each input's upstream head at the window start.
 - **`schedule.json`:** the start times of every scheduled
   `flake-input-watch` run from 2026-11-12 to 2026-11-30 (`gh run list
-  --event schedule`), as offsets from the first; and the CI durations, 20
-  and 113 minutes, with the PR count and date range they were measured
-  over.
+  --event schedule`), as offsets from the first; and the CI durations
+  (median and p90 of last push to merge, 20 and 98 minutes), with the PR
+  count and date range they were measured over.
 - **27.05 actual outcome:** open, close and merge times of #3033 and #3065,
   for the report's comparison.
 
@@ -517,10 +517,14 @@ sign-off on the outcomes before 9.7.
 **Done:** signed off by the owner, 2026-11-30. In every replay the blocker
 was identified (home-manager in 26.05 and 26.11, nixpkgs in 27.05), one
 controlling PR carried the pair, at most one partner PR went through
-during the wait, and the pair merged 0.6-2.8 hours after the second
-crossing on the ideal schedule and 1.6-10.2 hours on the observed one.
+during the wait, and the pair merged 0.6-2.5 hours after the second
+crossing on the ideal schedule and 1.6-9.9 hours on the observed one.
 The observed delay is the watch's: GitHub runs its hourly schedule about
-every 8 hours.
+every 8 hours. PR review then corrected the replay twice, both recorded in
+the expected reports: CI time is measured from a PR's last push to its
+merge (p90 113 to 98 minutes), and the 27.05 observed schedule no longer
+invented a watch run before `data_until`, which had let one home-manager
+PR through that the real schedule would not have.
 
 ### 9.7 -- `update-flakes.yaml`: route the pair
 

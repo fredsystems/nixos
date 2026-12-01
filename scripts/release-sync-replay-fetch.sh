@@ -38,6 +38,7 @@
 # $name for jq variables (bound via --arg/--argjson), never shell
 # interpolation.
 set -euo pipefail
+shopt -s inherit_errexit
 
 OUT_DIR="${1:-scripts/tests/fixtures/release-sync/replay}"
 
@@ -94,10 +95,15 @@ commit_date() {
 declare -A COMPARE_CACHE=()
 
 compare_status() {
-  local repo="$1" base="$2" rev="$3" key
+  local repo="$1" base="$2" rev="$3" key status
   key="$repo|$base|$rev"
   if [[ -z "${COMPARE_CACHE[$key]+x}" ]]; then
-    COMPARE_CACHE[$key]=$(gh api "repos/$repo/compare/$base...$rev" --jq .status)
+    status=$(gh api "repos/$repo/compare/$base...$rev" --jq .status)
+    case "$status" in
+      ahead | behind | identical | diverged) ;;
+      *) die "repos/$repo/compare/$base...$rev: unexpected status: $status" ;;
+    esac
+    COMPARE_CACHE[$key]="$status"
   fi
   echo "${COMPARE_CACHE[$key]}"
 }
@@ -255,7 +261,7 @@ fetch_cycle() {
   # --- home-manager timeline ---
   local hm_query_start hm_commits_raw hm_commit_count hm_candidates hm_timeline hm_start
   hm_query_start=$(jqpn '$s | iso2epoch | (. - 3*86400) | epoch2iso' --arg s "$window_start")
-  hm_commits_raw=$(gh api --paginate "repos/$HM_REPO/commits?sha=master&since=${hm_query_start}&until=${data_until}&per_page=100")
+  hm_commits_raw=$(gh api --paginate --slurp "repos/$HM_REPO/commits?sha=master&since=${hm_query_start}&until=${data_until}&per_page=100" | jq -c 'add // []')
   hm_commit_count=$(echo "$hm_commits_raw" | jq 'length')
   [[ "$hm_commit_count" -le "$MAX_HM_COMMITS" ]] ||
     die "$release: home-manager master has $hm_commit_count commits in [$hm_query_start,$data_until], more than $MAX_HM_COMMITS; stopping instead of making that many compares"
@@ -300,7 +306,7 @@ fetch_cycle() {
       actual: $actual,
       source: {
         nixpkgs: ("prometheus.nixos.org /api/v1/query_range, query=channel_revision{channel=\"nixos-unstable\"}, step=3600s; a revision\u0027s first_seen is the smallest timestamp of its series; its release is \u0027" + $release + "\u0027 when `gh api repos/NixOS/nixpkgs/compare/" + $nixpkgs_bump_sha + "...<rev>` reports status ahead or identical, else \u0027" + $previous + "\u0027."),
-        "home-manager": ("gh api --paginate repos/nix-community/home-manager/commits?sha=master&since=..&until=.., one entry per commit on master in range; its release is \u0027" + $release + "\u0027 when `gh api repos/nix-community/home-manager/compare/" + $hm_bump_sha + "...<rev>` reports status ahead or identical, else \u0027" + $previous + "\u0027."),
+        "home-manager": ("gh api --paginate --slurp repos/nix-community/home-manager/commits?sha=master&since=..&until=.., pages flattened into one array with `jq \u0027add // []\u0027`, one entry per commit on master in range; its release is \u0027" + $release + "\u0027 when `gh api repos/nix-community/home-manager/compare/" + $hm_bump_sha + "...<rev>` reports status ahead or identical, else \u0027" + $previous + "\u0027."),
         fetched_at: $fetched_at
       }
     }
@@ -345,24 +351,48 @@ fetch_schedule() {
   ' --arg from "$watch_from" --arg to "$watch_to")
   echo "  watch runs: $(echo "$watch_runs" | jq -c '{first,last,from,to,count}')" >&2
 
+  # ci_minutes measures, for each merged update-* PR, the time from its last
+  # push to its merge -- the quantity the simulator's --ci-minutes actually
+  # models (CI finishes a fixed duration after a PR's last_push). createdAt
+  # would include any time the PR sat before a later refresh, which the
+  # simulator never does. create-pull-request force-pushes on refresh, so a
+  # PR's last commit is always its last push; fetched one PR at a time over
+  # REST (repos/.../pulls/<n>/commits) rather than gh pr list's --json
+  # commits, whose nested commits->authors GraphQL connections blow the
+  # API's 500,000-node budget past about 45 PRs in a single list call.
   local prs_raw ci_from ci_to ci_minutes
   ci_from="2026-11-01"
   ci_to="2026-11-30"
   prs_raw=$(gh pr list -R "$WATCH_REPO" --state merged --limit 300 \
     --search "head:update- merged:${ci_from}..${ci_to}" \
-    --json headRefName,createdAt,mergedAt)
-  ci_minutes=$(echo "$prs_raw" | jqp '
-    [.[] | select(.headRefName | startswith("update-")) | ((.mergedAt | iso2epoch) - (.createdAt | iso2epoch)) / 60 | floor]
-    | sort
-    | . as $sorted
+    --json number,headRefName,mergedAt)
+  local update_prs
+  update_prs=$(echo "$prs_raw" | jq -c '[.[] | select(.headRefName | startswith("update-"))]')
+
+  local pushes=() number
+  while IFS= read -r number; do
+    pushes+=("$(gh api "repos/$WATCH_REPO/pulls/$number/commits" --jq '.[-1].commit.committer.date')")
+  done < <(echo "$update_prs" | jq -r '.[].number')
+
+  local pushes_json combined
+  pushes_json=$(printf '%s\n' "${pushes[@]}" | jq -R . | jq -cs .)
+  combined=$(jq -cn --argjson prs "$update_prs" --argjson pushes "$pushes_json" \
+    '[range(0; ($prs | length)) | {merged: $prs[.].mergedAt, push: $pushes[.]}]')
+
+  ci_minutes=$(jqpn '
+    ($combined | map(((.merged | iso2epoch) - (.push | iso2epoch)))) as $deltas
+    | ([$combined, $deltas] | transpose | map(select(.[1] < 0)) | length) as $skipped
+    | ([$deltas[] | select(. >= 0) / 60 | floor] | sort) as $sorted
     | {
         count: ($sorted | length),
         from: $from,
         to: $to,
         median: $sorted[($sorted | length) / 2 | floor],
-        p90: $sorted[($sorted | length) * 9 / 10 | floor]
+        p90: $sorted[($sorted | length) * 9 / 10 | floor],
+        measure: "last push (head commit committedDate) to merge",
+        skipped: $skipped
       }
-  ' --arg from "$ci_from" --arg to "$ci_to")
+  ' --argjson combined "$combined" --arg from "$ci_from" --arg to "$ci_to")
   echo "  ci minutes: $(echo "$ci_minutes" | jq -c .)" >&2
 
   local fetched_at
@@ -373,7 +403,7 @@ fetch_schedule() {
       ci_minutes: $ci_minutes,
       source: {
         watch_runs: ("gh run list -R fredsystems/nixos --workflow flake-input-watch.yaml --event schedule --limit 1000 --json createdAt, filtered to created between " + $watch_runs.from + " and " + $watch_runs.to + " (the latter is DATA_UNTIL)."),
-        ci_minutes: "gh pr list -R fredsystems/nixos --state merged --search \u0027head:update- merged:2026-11-01..2026-11-30\u0027 --json headRefName,createdAt,mergedAt, filtered to headRefName starting with \u0027update-\u0027; minutes = floor((mergedAt - createdAt) / 60).",
+        ci_minutes: "gh pr list -R fredsystems/nixos --state merged --search \u0027head:update- merged:2026-11-01..2026-11-30\u0027 --json number,headRefName,mergedAt, filtered to headRefName starting with \u0027update-\u0027, then per PR gh api repos/fredsystems/nixos/pulls/<n>/commits --jq \u0027.[-1].commit.committer.date\u0027 for its last push; minutes = floor((mergedAt - last push) / 60); a PR whose last commit postdates its merge is skipped and counted in \u0027skipped\u0027 instead (should not occur).",
         fetched_at: $fetched_at
       }
     }

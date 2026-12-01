@@ -12,8 +12,8 @@
   "previous_release": "26.05",
   "release": "26.11",
   "source": {
-    "fetched_at": "2026-11-30T22:45:23Z",
-    "home-manager": "gh api --paginate repos/nix-community/home-manager/commits?sha=master&since=..&until=.., one entry per commit on master in range; its release is '26.11' when `gh api repos/nix-community/home-manager/compare/948753061a4a8d8655678aefbd6c53e6a470aeca...<rev>` reports status ahead or identical, else '26.05'.",
+    "fetched_at": "2026-12-01T00:32:45Z",
+    "home-manager": "gh api --paginate --slurp repos/nix-community/home-manager/commits?sha=master&since=..&until=.., pages flattened into one array with `jq 'add // []'`, one entry per commit on master in range; its release is '26.11' when `gh api repos/nix-community/home-manager/compare/948753061a4a8d8655678aefbd6c53e6a470aeca...<rev>` reports status ahead or identical, else '26.05'.",
     "nixpkgs": "prometheus.nixos.org /api/v1/query_range, query=channel_revision{channel=\"nixos-unstable\"}, step=3600s; a revision's first_seen is the smallest timestamp of its series; its release is '26.11' when `gh api repos/NixOS/nixpkgs/compare/a2e55e31d6b0c104e92922c241ec5090be99b912...<rev>` reports status ahead or identical, else '26.05'."
   },
   "start": {

@@ -12,8 +12,8 @@ controlling PR: #1010 update-nixpkgs (opened as a PR at 2026-11-28T18:55:40Z, be
   detection: 2.9h
 
 let through (partner single-input PRs opened while the controlling PR was open and before the partner crossed):
-  1 opened, 1 merged
-  #1011 opened 2026-11-30T16:12:55Z merged 2026-11-30T16:32:55Z
+  0 opened, 0 merged
+  none
 
 pickup:
   partner joined the controlling PR at 2026-12-01T00:42:22Z
@@ -24,7 +24,7 @@ resolution:
   controlling PR merged at 2026-12-01T01:02:22Z
   hours from the second crossing to merge: 8.6h
   CI runs of the controlling PR: 3 (1 pass, 2 fail)
-  hours each input had no update merged: home-manager 48.5h, nixpkgs 57.0h
+  hours each input had no update merged: home-manager 57.0h, nixpkgs 57.0h
 
 duplicates: none
 end: nixpkgs 27.05, home-manager 27.05

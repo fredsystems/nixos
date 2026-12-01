@@ -48,11 +48,16 @@
 # Events, in time order (ties: CI completions first, then the weekly run,
 # then the watch run), are append-only JSON lines in --events: watch_run,
 # watch_skipped, weekly_run, update_run, pr_opened, pr_refreshed,
-# pr_labelled, pr_unlabelled, pr_closed, ci_finished, pr_merged, main_changed,
-# upstream_moved, end. See the plan's 9.5 subtask for each kind's fields.
+# pr_labelled, pr_unlabelled, pr_closed, update_run_done, ci_finished,
+# pr_merged, main_changed, upstream_moved, end. See the plan's 9.5 subtask
+# for each kind's fields.
 #
-# Invariants, checked after every state-changing event; a violation prints
-# the time and the full state to stderr and exits 1:
+# Invariants are checked after every event except the ones inside one
+# update-flakes run's apply (push, label, close): those can transiently
+# duplicate a move the same run's close step then resolves, so the
+# checkpoint for that whole run is its own update_run_done, emitted right
+# after close. A violation prints the time and the full state to stderr and
+# exits 1:
 #   1. No two open PRs move the same input to the same revision.
 #   2. No PR merges with mismatched releases (checked at merge time).
 #   3. At most one open PR carries the release-sync label.
@@ -173,14 +178,16 @@ def observedAligned($ws; $we; $firstIso; $offsets):
   | map(select(. <= $we));
 
 # 27.05: the window is exactly the fetched data's range, so the real run
-# times are used verbatim within it, then the gap sequence continues
-# cyclically for the rest of the window (which extends past data_until).
+# times are used verbatim within [$ws, $du], then the gap sequence continues
+# cyclically for the rest of the window (which extends past data_until). The
+# synthetic continuation must never invent a run at or before $du: that
+# interval is already covered by $real.
 def observedWithData($ws; $we; $du; $firstIso; $offsets):
   ($firstIso | fromdateiso8601) as $fe
   | ([ $offsets[] | . + $fe ] | map(select(. >= $ws and . <= $du))) as $real
   | (gapsOf($offsets)) as $gaps
   | ($gaps | length) as $n
-  | ($real + ([ foreach range(0; 4000) as $i ($real[-1]; . + $gaps[$i % $n]; .) ] | map(select(. <= $we))));
+  | ($real + ([ foreach range(0; 4000) as $i ($real[-1]; . + $gaps[$i % $n]; .) ] | map(select(. > $du and . <= $we))));
 
 def weeklyTicks($ws; $we):
   ($ws | gmtime) as $g
@@ -404,9 +411,12 @@ $RELEASES_BUILD_JQ" >"$WORK/uf-releases.json"
           }]
       ' "$STATE" >"$STATE.tmp"
       mv "$STATE.tmp" "$STATE"
-      append_event "$(jq -cn --arg t "$tISO" --argjson n "$number" --arg b "$branch" \
+      # Invariants are not checked here: within one update-flakes run, this
+      # push (step c) can transiently duplicate a move that step e below
+      # closes. The checkpoint is update_run_done, after step e.
+      append_event_unchecked "$(jq -cn --arg t "$tISO" --argjson n "$number" --arg b "$branch" \
         --argjson moves "$desired" --arg title "$use_title" \
-        '{t: $t, kind: "pr_opened", number: $n, branch: $b, moves: $moves, title: $title}')" "$t"
+        '{t: $t, kind: "pr_opened", number: $n, branch: $b, moves: $moves, title: $title}')"
     else
       local current_moves
       current_moves="$(jq -c --argjson n "$existing_number" '.prs[] | select(.number == $n) | .moves' "$STATE")"
@@ -423,9 +433,9 @@ $RELEASES_BUILD_JQ" >"$WORK/uf-releases.json"
           } else . end)
         ' "$STATE" >"$STATE.tmp"
         mv "$STATE.tmp" "$STATE"
-        append_event "$(jq -cn --arg t "$tISO" --argjson n "$existing_number" --arg b "$branch" \
+        append_event_unchecked "$(jq -cn --arg t "$tISO" --argjson n "$existing_number" --arg b "$branch" \
           --argjson moves "$desired" --arg title "$use_title" \
-          '{t: $t, kind: "pr_refreshed", number: $n, branch: $b, moves: $moves, title: $title}')" "$t"
+          '{t: $t, kind: "pr_refreshed", number: $n, branch: $b, moves: $moves, title: $title}')"
       fi
     fi
   fi
@@ -439,12 +449,12 @@ $RELEASES_BUILD_JQ" >"$WORK/uf-releases.json"
       jq --argjson n "$existing_number" '.prs |= map(if .number == $n then .labels += ["release-sync"] else . end)' \
         "$STATE" >"$STATE.tmp"
       mv "$STATE.tmp" "$STATE"
-      append_event "$(jq -cn --arg t "$tISO" --argjson n "$existing_number" '{t: $t, kind: "pr_labelled", number: $n}')" "$t"
+      append_event_unchecked "$(jq -cn --arg t "$tISO" --argjson n "$existing_number" '{t: $t, kind: "pr_labelled", number: $n}')"
     elif [[ "$label" == "remove" && "$labelled" == "true" ]]; then
       jq --argjson n "$existing_number" '.prs |= map(if .number == $n then .labels -= ["release-sync"] else . end)' \
         "$STATE" >"$STATE.tmp"
       mv "$STATE.tmp" "$STATE"
-      append_event "$(jq -cn --arg t "$tISO" --argjson n "$existing_number" '{t: $t, kind: "pr_unlabelled", number: $n}')" "$t"
+      append_event_unchecked "$(jq -cn --arg t "$tISO" --argjson n "$existing_number" '{t: $t, kind: "pr_unlabelled", number: $n}')"
     fi
   fi
 
@@ -458,9 +468,13 @@ $RELEASES_BUILD_JQ" >"$WORK/uf-releases.json"
     if [[ "$still_open" == "true" ]]; then
       jq --argjson n "$cn" '.prs |= map(select(.number != $n))' "$STATE" >"$STATE.tmp"
       mv "$STATE.tmp" "$STATE"
-      append_event "$(jq -cn --arg t "$tISO" --argjson n "$cn" '{t: $t, kind: "pr_closed", number: $n, reason: "rule"}')" "$t"
+      append_event_unchecked "$(jq -cn --arg t "$tISO" --argjson n "$cn" '{t: $t, kind: "pr_closed", number: $n, reason: "rule"}')"
     fi
   done
+
+  # Single checkpoint for this run's apply (steps b-e): invariants are
+  # checked here, never between them.
+  append_event "$(jq -cn --arg t "$tISO" --arg trigger "$trigger" '{t: $t, kind: "update_run_done", trigger: $trigger}')" "$t"
 }
 
 # ---------------------------------------------------------------------------
@@ -733,19 +747,32 @@ def gapFor($evs; $input; $s; $e):
 
 # invariant 1, replayed from the event log's own record of which PRs were
 # open and what they moved, instead of trusting that the simulator (which
-# already checks it live) never wrote a violating log.
+# already checks it live) never wrote a violating log. Open-PR state is
+# still updated on every pr_opened/pr_refreshed/pr_closed/pr_merged event,
+# but duplicates are only evaluated at event boundaries other than inside an
+# update run: the state between an update_run event and its update_run_done
+# can transiently hold a duplicate (a push, step c, before the close that
+# resolves it, step e), the same way the simulator's own live check skips
+# it.
+def checkDup($state):
+  ([ $state | to_entries[] | . as $pr | ($pr.value // {}) | to_entries[]
+     | { num: $pr.key, input: .key, rev: .value } ]) as $allmoves
+  | [ $allmoves | group_by([.input, .rev])[] | select(length > 1)
+      | "two open PRs move \(.[0].input) to \(.[0].rev): #" + ([ .[].num ] | join(", #")) ];
+
 def dupCheck($evs):
-  reduce $evs[] as $e ({state: {}, violations: []};
-    if (["pr_opened", "pr_refreshed", "pr_closed", "pr_merged"] | index($e.kind)) then
+  reduce $evs[] as $e ({state: {}, inRun: false, violations: []};
+    if $e.kind == "update_run" then .inRun = true
+    elif $e.kind == "update_run_done" then
+      (.inRun = false) as $u
+      | $u + { violations: ($u.violations + checkDup($u.state)) }
+    elif (["pr_opened", "pr_refreshed", "pr_closed", "pr_merged"] | index($e.kind)) then
       (
         (if $e.kind == "pr_opened" or $e.kind == "pr_refreshed"
          then .state + { ($e.number | tostring): $e.moves }
          else .state | del(.[$e.number | tostring]) end) as $ns
-        | ([ $ns | to_entries[] | . as $pr | ($pr.value // {}) | to_entries[]
-             | { num: $pr.key, input: .key, rev: .value } ]) as $allmoves
-        | ([ $allmoves | group_by([.input, .rev])[] | select(length > 1)
-             | "two open PRs move \(.[0].input) to \(.[0].rev): #" + ([ .[].num ] | join(", #")) ]) as $v
-        | { state: $ns, violations: (.violations + $v) }
+        | (. + { state: $ns }) as $u
+        | if $u.inRun then $u else $u + { violations: ($u.violations + checkDup($ns)) } end
       )
     else . end
   ) | .violations | unique;

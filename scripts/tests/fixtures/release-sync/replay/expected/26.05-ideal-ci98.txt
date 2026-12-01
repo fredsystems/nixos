@@ -1,4 +1,4 @@
-replay: 26.05 schedule=ideal ci=113min
+replay: 26.05 schedule=ideal ci=98min
 window: 2025-11-19T17:00:00Z .. 2025-12-05T07:00:00Z (history until 2025-12-05T07:00:00Z)
 
 crossings (first on the branch we track):
@@ -21,10 +21,10 @@ pickup:
   PRs closed by the rule: none
 
 resolution:
-  controlling PR merged at 2025-11-28T09:10:00Z
-  hours from the second crossing to merge: 2.2h
+  controlling PR merged at 2025-11-28T08:55:00Z
+  hours from the second crossing to merge: 1.9h
   CI runs of the controlling PR: 4 (1 pass, 3 fail)
-  hours each input had no update merged: home-manager 39.9h, nixpkgs 39.9h
+  hours each input had no update merged: home-manager 39.6h, nixpkgs 39.6h
 
 duplicates: none
 end: nixpkgs 26.05, home-manager 26.05
