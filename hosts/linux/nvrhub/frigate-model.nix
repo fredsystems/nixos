@@ -87,8 +87,9 @@ let
   # for FLOPs accounting and utils/torch_utils.py imports it under a
   # try/except that sets `thop = None`. It is also not in nixpkgs.
   #
-  # setuptools is needed for a less obvious reason -- utils/general.py does
-  # `import pkg_resources`, which no longer ships with Python itself.
+  # `packaging` stands in for `pkg_resources`, which utils/general.py imports
+  # and which setuptools no longer ships; see the substituteInPlace in
+  # buildPhase.
   exportEnv = python3.withPackages (
     ps: with ps; [
       gitpython
@@ -98,6 +99,7 @@ let
       onnx
       onnxscript
       opencv4
+      packaging
       pandas
       pillow
       psutil
@@ -105,7 +107,6 @@ let
       requests
       scipy
       seaborn
-      setuptools
       torch
       torchvision
       tqdm
@@ -143,6 +144,22 @@ stdenvNoCC.mkDerivation {
       --replace-fail \
         "ckpt = torch.load(attempt_download(w), map_location='cpu')" \
         "ckpt = torch.load(attempt_download(w), map_location='cpu', weights_only=False)"
+
+    # utils/general.py imports `pkg_resources`, which setuptools no longer
+    # ships. It uses it twice: parse_version() in check_version(), replaced
+    # with packaging's equivalent, and require() in check_requirements(),
+    # which is advisory here (AUTOINSTALL is off, below) and so becomes a
+    # no-op. utils/loggers also imports it but export.py never reaches it.
+    substituteInPlace utils/general.py \
+      --replace-fail \
+        "import pkg_resources as pkg" \
+        "from packaging.version import parse as parse_version" \
+      --replace-fail \
+        "pkg.parse_version(x)" \
+        "parse_version(x)" \
+      --replace-fail \
+        "pkg.require(r)" \
+        "pass"
 
     # utils/general.py's check_requirements() shells out to `pip install` for
     # anything it thinks is missing, and AUTOINSTALL defaults to True. In a
