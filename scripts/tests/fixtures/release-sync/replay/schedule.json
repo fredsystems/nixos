@@ -1,0 +1,32 @@
+{
+  "ci_minutes": {
+    "count": 133,
+    "from": "2026-11-01",
+    "measure": "last push (head commit committedDate) to merge",
+    "median": 20,
+    "p90": 98,
+    "skipped": 0,
+    "to": "2026-11-30"
+  },
+  "source": {
+    "ci_minutes": "gh pr list -R fredsystems/nixos --state merged --search 'head:update- merged:2026-11-01..2026-11-30' --json number,headRefName,mergedAt, filtered to headRefName starting with 'update-', then per PR gh api repos/fredsystems/nixos/pulls/<n>/commits --jq '.[-1].commit.committer.date' for its last push; minutes = floor((mergedAt - last push) / 60); a PR whose last commit postdates its merge is skipped and counted in 'skipped' instead (should not occur).",
+    "fetched_at": "2026-12-01T00:34:25Z",
+    "watch_runs": "gh run list -R fredsystems/nixos --workflow flake-input-watch.yaml --event schedule --limit 1000 --json createdAt, filtered to created between 2026-11-12T00:00:00Z and 2026-11-30T21:00:00Z (the latter is DATA_UNTIL)."
+  },
+  "watch_runs": {
+    "count": 58,
+    "first": "2026-11-12T01:53:45Z",
+    "from": "2026-11-12T00:00:00Z",
+    "last": "2026-11-30T08:17:04Z",
+    "offset_seconds": [
+      0, 28551, 59118, 80840, 108110, 138403, 161001, 177596, 203595, 227527,
+      243286, 259217, 286187, 314091, 330820, 346234, 373616, 412435, 439097,
+      473355, 505667, 527070, 561768, 590498, 610305, 644894, 675411, 695906,
+      726192, 757248, 776306, 806058, 833790, 854421, 868688, 898023, 927786,
+      946633, 976060, 1020417, 1051576, 1093638, 1125109, 1162663, 1197393,
+      1220876, 1257529, 1288628, 1319633, 1357398, 1382649, 1413054, 1443715,
+      1464183, 1493455, 1526117, 1549038, 1578199
+    ],
+    "to": "2026-11-30T21:00:00Z"
+  }
+}

@@ -1,0 +1,30 @@
+replay: 26.05 schedule=observed ci=20min
+window: 2025-11-19T17:00:00Z .. 2025-12-05T07:00:00Z (history until 2025-12-05T07:00:00Z)
+
+crossings (first on the branch we track):
+  home-manager: 2025-11-26T17:16:38Z          (earlier first)
+  nixpkgs: 2025-11-28T07:00:00Z
+blocker: home-manager crossed first; partner nixpkgs
+
+controlling PR: #1012 update-home-manager (opened as a PR at 2025-11-26T19:25:30Z, became controlling at 2025-11-26T19:25:30Z)
+  primary matches blocker: yes
+  waiting_on at first label: nixpkgs
+  detection: 2.1h
+
+let through (partner single-input PRs opened while the controlling PR was open and before the partner crossed):
+  0 opened, 0 merged
+  none
+
+pickup:
+  partner joined the controlling PR at 2025-11-28T12:14:33Z
+  hours after the partner's crossing: 5.2h
+  PRs closed by the rule: none
+
+resolution:
+  controlling PR merged at 2025-11-28T12:34:33Z
+  hours from the second crossing to merge: 5.6h
+  CI runs of the controlling PR: 3 (1 pass, 2 fail)
+  hours each input had no update merged: home-manager 43.3h, nixpkgs 43.3h
+
+duplicates: none
+end: nixpkgs 26.05, home-manager 26.05

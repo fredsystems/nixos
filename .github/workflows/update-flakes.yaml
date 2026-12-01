@@ -30,6 +30,14 @@ on:
         type: string
         required: false
         default: ""
+      dry_run:
+        description: >-
+          Compute and print each input's update (including the release-sync
+          decision for paired inputs) in the run summary, without opening,
+          refreshing, labelling or closing any PR.
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -53,9 +61,18 @@ jobs:
           ref: main
           sparse-checkout: |
             flake.lock
-            .github/flake-input-policy.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
+
+      - name: Policy from the workflow's own commit
+        # flake.lock comes from main (it is what gets updated), but the
+        # policy, like this workflow and scripts/release-sync.sh, comes from
+        # the commit the workflow runs from. On main those are the same
+        # commit; a dispatch from a branch then tests that branch's policy
+        # and decision logic against main's lock.
+        run: |
+          git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:.github/flake-input-policy.json" > "$RUNNER_TEMP/flake-input-policy.json"
 
       - id: split
         # Build the matrix of flake inputs to update on this invocation.
@@ -83,11 +100,17 @@ jobs:
         # cannot move them and would only reset their transitive inputs to
         # upstream's lock (for opencode, undoing renovate-relock.yaml's Bun
         # repair).
+        #
+        # SYNC_GROUPS maps each input in a release_sync group to its group
+        # (agent-docs/plans/PLAN_09_RELEASE_SYNC.md). Entries carry it as
+        # sync_group, which routes them through scripts/release-sync.sh and
+        # puts both inputs of a group in one concurrency group.
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           TARGET: ${{ github.event.inputs.target }}
           SINGLE_INPUT: ${{ github.event.inputs.single_input }}
+          POLICY: ${{ runner.temp }}/flake-input-policy.json
         run: |
           # Each root input's effective policy: its own entry, else the
           # default.
@@ -95,12 +118,16 @@ jobs:
             (.defaults.policy // "auto") as $d
             | (.inputs // {}) as $i
             | [$lock[0].nodes.root.inputs | keys[] | select(($i[.].policy // $d) == "manual")]
-          ' .github/flake-input-policy.json)"
+          ' "$POLICY")"
           RENOVATE_INPUTS="$(jq -c --slurpfile lock flake.lock '
             (.defaults.policy // "auto") as $d
             | (.inputs // {}) as $i
             | [$lock[0].nodes.root.inputs | keys[] | select(($i[.].policy // $d) == "renovate")]
-          ' .github/flake-input-policy.json)"
+          ' "$POLICY")"
+          SYNC_GROUPS="$(jq -c '
+            [(.release_sync // [])[] | .group as $g | .inputs | keys[] | {key: ., value: $g}]
+            | from_entries
+          ' "$POLICY")"
 
           if [[ -n "$SINGLE_INPUT" ]]; then
             if ! jq -e --arg name "$SINGLE_INPUT" \
@@ -117,10 +144,12 @@ jobs:
 
             flakes=$(jq -nc \
               --arg name "$SINGLE_INPUT" \
-              --argjson manual "$MANUAL_INPUTS" '
+              --argjson manual "$MANUAL_INPUTS" \
+              --argjson sync "$SYNC_GROUPS" '
               [{
                 name: $name,
-                kind: (if ($manual | index($name)) then "manual" else "auto" end)
+                kind: (if ($manual | index($name)) then "manual" else "auto" end),
+                sync_group: ($sync[$name] // "")
               }]
             ')
             echo "flakes={\"include\": $flakes}" >> "$GITHUB_OUTPUT"
@@ -150,13 +179,15 @@ jobs:
             --argjson all "$(jq -c '.nodes.root.inputs | keys' flake.lock)" \
             --argjson manual "$MANUAL_INPUTS" \
             --argjson renovate "$RENOVATE_INPUTS" \
+            --argjson sync "$SYNC_GROUPS" \
             --arg run_auto "$run_auto" \
             --arg run_manual "$run_manual" '
             $all
             | map(select(. as $name | $renovate | index($name) | not))
             | map(. as $name | {
                 name: $name,
-                kind: (if ($manual | index($name)) then "manual" else "auto" end)
+                kind: (if ($manual | index($name)) then "manual" else "auto" end),
+                sync_group: ($sync[$name] // "")
               })
             | map(select(
                 if .kind == "manual"
@@ -252,6 +283,16 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJson(needs.get-flake-inputs.outputs.flakes) }}
 
+    # Both inputs of a release_sync group share one group, so the weekly
+    # run's parallel jobs for them cannot both become the controlling PR:
+    # the second waits, then finds the first's label and refreshes it.
+    # GitHub keeps only the newest pending run per group; a cancelled
+    # older one loses nothing, since each run recomputes from main and the
+    # upstream heads.
+    concurrency:
+      group: update-flake-${{ matrix.sync_group || matrix.name }}
+      cancel-in-progress: false
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -268,12 +309,146 @@ jobs:
           git config --global user.email "noreply@github.com"
           git config --global user.name "github[bot]"
 
+      - name: Release-sync tools from the workflow's own commit
+        # As in get-flake-inputs: the lock is main's, the policy and the
+        # decision script are this workflow's commit's. Read into
+        # RUNNER_TEMP, never the workspace: create-pull-request commits
+        # every change in the workspace, untracked files included.
+        if: ${{ matrix.sync_group != '' }}
+        run: |
+          git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:.github/flake-input-policy.json" > "$RUNNER_TEMP/flake-input-policy.json"
+          git show "$GITHUB_SHA:scripts/release-sync.sh" > "$RUNNER_TEMP/release-sync.sh"
+          chmod +x "$RUNNER_TEMP/release-sync.sh"
+
+      - name: Release-sync decision
+        # agent-docs/plans/PLAN_09_RELEASE_SYNC.md, "One rule, at update
+        # time": a normal single-input PR while the group's releases match,
+        # otherwise the group's controlling PR. The decision is replayed
+        # against real release cycles by scripts/release-sync-replay.sh,
+        # which applies it in the same order as this job: push (the action),
+        # then label, then close.
+        id: decide
+        if: ${{ matrix.sync_group != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROUP: ${{ matrix.sync_group }}
+          TRIGGER: ${{ matrix.name }}
+          POLICY: ${{ runner.temp }}/flake-input-policy.json
+          TOOL: ${{ runner.temp }}/release-sync.sh
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/release-sync"
+          mkdir -p "$work/upstream"
+
+          # The group's inputs at their upstream heads, in a scratch copy.
+          cp flake.nix flake.lock "$work/upstream/"
+          read -ra group_inputs < <(jq -r --arg g "$GROUP" \
+            '.release_sync[] | select(.group == $g) | .inputs | keys | join(" ")' "$POLICY")
+          nix flake update "${group_inputs[@]}" --flake "$work/upstream"
+
+          "$TOOL" releases --policy "$POLICY" --group "$GROUP" \
+            --main-lock flake.lock --upstream-lock "$work/upstream/flake.lock" > "$work/releases.json"
+          gh pr list -R "$REPO" --state open --limit 200 \
+            --json number,headRefName,labels,isCrossRepository > "$work/open-prs.json"
+          "$TOOL" decide --policy "$POLICY" --group "$GROUP" --trigger "$TRIGGER" \
+            --releases "$work/releases.json" --open-prs "$work/open-prs.json" > "$work/decision.json"
+
+          d="$work/decision.json"
+          {
+            echo "mode=$(jq -r .mode "$d")"
+            echo "primary=$(jq -r .primary "$d")"
+            echo "extras=$(jq -r '.extras | join(" ")' "$d")"
+            echo "title=$(jq -r '.title // ""' "$d")"
+            echo "commit_message=$(jq -r '.commit_message // ""' "$d")"
+            echo "label=$(jq -r '.label // ""' "$d")"
+            echo "release=$(jq -r '.release // ""' "$d")"
+            echo "close=$(jq -r '.close | map(tostring) | join(" ")' "$d")"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Release sync: \`$TRIGGER\` (group \`$GROUP\`)"
+            echo
+            echo "Releases:"
+            echo
+            echo '```json'
+            jq . "$work/releases.json"
+            echo '```'
+            echo
+            echo "Decision:"
+            echo
+            echo '```json'
+            jq . "$d"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry run
+        if: ${{ inputs.dry_run }}
+        env:
+          INPUT: ${{ matrix.name }}
+          PRIMARY: ${{ steps.decide.outputs.primary }}
+          EXTRAS: ${{ steps.decide.outputs.extras }}
+        run: |
+          echo "Dry run: would update ${PRIMARY:-$INPUT}${EXTRAS:+ (with $EXTRAS)} on update-${PRIMARY:-$INPUT}; no PR changed." >> "$GITHUB_STEP_SUMMARY"
+
+      # For an input outside every release_sync group, the decide step does
+      # not run, its outputs are empty, and the action gets exactly what it
+      # always did.
       - uses: fredsystems/flake-update-action@faf70d1ee4f5f5405a2d190a41d6be5989708743 # v3.1.0
+        if: ${{ !inputs.dry_run }}
         with:
-          dependency: ${{ matrix.name }}
+          dependency: ${{ steps.decide.outputs.primary || matrix.name }}
+          extra-dependencies: ${{ steps.decide.outputs.extras }}
+          pull-request-title: ${{ steps.decide.outputs.title }}
+          commit-message: ${{ steps.decide.outputs.commit_message }}
           pull-request-token: ${{ secrets.PAT }}
           pull-request-author: github[bot] <noreply@github.com>
           delete-branch: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
           pull-request-branch-prefix: update-
           automerge: ${{ matrix.kind == 'auto' }}
+
+      - name: Release-sync label and close
+        # Only after the push: a single-input PR is closed only once the
+        # controlling PR carrying its input exists.
+        if: ${{ matrix.sync_group != '' && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
+          REPO: ${{ github.repository }}
+          PRIMARY: ${{ steps.decide.outputs.primary }}
+          LABEL: ${{ steps.decide.outputs.label }}
+          CLOSE: ${{ steps.decide.outputs.close }}
+          RELEASE: ${{ steps.decide.outputs.release }}
+        run: |
+          set -euo pipefail
+          pr="$(gh pr list -R "$REPO" --head "update-$PRIMARY" --state open \
+            --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
+
+          case "$LABEL" in
+            add)
+              gh label create release-sync -R "$REPO" --color FBCA04 \
+                --description "Controlling PR moving a release_sync group to a new release (PLAN_09)" \
+                2>/dev/null || true
+              if [[ -n "$pr" ]]; then
+                gh pr edit "$pr" -R "$REPO" --add-label release-sync
+              fi
+              ;;
+            remove)
+              if [[ -n "$pr" ]]; then
+                gh pr edit "$pr" -R "$REPO" --remove-label release-sync
+              fi
+              ;;
+          esac
+
+          if [[ -n "$CLOSE" ]]; then
+            if [[ -z "$pr" ]]; then
+              echo "::warning title=release-sync::no open update-$PRIMARY PR, so not closing $CLOSE" >&2
+              exit 0
+            fi
+            for n in $CLOSE; do
+              gh pr close "$n" -R "$REPO" --delete-branch \
+                --comment "Superseded by #$pr, which moves this release_sync group to $RELEASE together. See agent-docs/plans/PLAN_09_RELEASE_SYNC.md."
+            done
+          fi

@@ -466,6 +466,41 @@
         '';
       };
 
+      # Hermetic tests for Plan 09's release-sync decision
+      # (scripts/release-sync.sh): the `decide` rule against literal
+      # releases and open-PR fixtures, and `releases` against fixture
+      # source trees (scripts/tests/fixtures/release-sync/sources) with a
+      # stubbed RELEASE_SYNC_PREFETCH. No network, no gh, no nix flake
+      # update.
+      releaseSyncCheck = pkgs.writeShellApplication {
+        name = "check-release-sync";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/release-sync-test.sh
+        '';
+      };
+
+      # Hermetic tests for Plan 09's replay simulator
+      # (scripts/release-sync-replay.sh): the 12 cycle/schedule/CI-duration
+      # replays against the committed fixtures (scripts/tests/fixtures/
+      # release-sync/replay/), driving the REAL scripts/release-sync.sh
+      # `decide` and scripts/flake-watch.sh `plan`/`merge`/`mark-dispatched`
+      # against a simulated GitHub. No network, no nix: `releases` is read
+      # from the fixtures' own per-revision release fields.
+      releaseSyncReplayCheck = pkgs.writeShellApplication {
+        name = "check-release-sync-replay";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/release-sync-replay-test.sh
+        '';
+      };
+
       # Validates opencode.jsonc: a structural check (offline, default --
       # unknown top-level keys and command entries missing `template`,
       # wired into both the hook and the standalone check below via
@@ -595,6 +630,22 @@
               name = "flake input watch and policy tests";
               entry = "${pkgs.lib.getExe flakeWatchCheck}";
               files = "^(scripts/(flake-watch|check-flake-input-policy|tests/flake-watch-test)\\.sh|\\.github/scripts/flake-watch-[a-z]+\\.sh|\\.github/flake-input-policy\\.json|flake\\.lock)$";
+              pass_filenames = false;
+            };
+
+            release-sync = {
+              enable = true;
+              name = "release-sync decision tests (Plan 09)";
+              entry = "${pkgs.lib.getExe releaseSyncCheck}";
+              files = "^(scripts/(release-sync|tests/release-sync-test)\\.sh|scripts/tests/fixtures/release-sync/.*|\\.github/flake-input-policy\\.json)$";
+              pass_filenames = false;
+            };
+
+            release-sync-replay = {
+              enable = true;
+              name = "release-sync replay simulator tests (Plan 09)";
+              entry = "${pkgs.lib.getExe releaseSyncReplayCheck}";
+              files = "^(scripts/(release-sync|release-sync-replay|flake-watch|tests/release-sync-replay-test)\\.sh|scripts/tests/fixtures/release-sync/replay/.*|\\.github/flake-input-policy\\.json)$";
               pass_filenames = false;
             };
 
@@ -1251,6 +1302,28 @@
           ''
             cd ${self}
             check-flake-watch
+            touch "$out"
+          '';
+
+      release-sync =
+        pkgs.runCommand "release-sync-check"
+          {
+            nativeBuildInputs = [ releaseSyncCheck ];
+          }
+          ''
+            cd ${self}
+            check-release-sync
+            touch "$out"
+          '';
+
+      release-sync-replay =
+        pkgs.runCommand "release-sync-replay-check"
+          {
+            nativeBuildInputs = [ releaseSyncReplayCheck ];
+          }
+          ''
+            cd ${self}
+            check-release-sync-replay
             touch "$out"
           '';
 

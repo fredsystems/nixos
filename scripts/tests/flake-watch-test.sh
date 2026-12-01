@@ -524,6 +524,58 @@ eq "policy: wrong version" 1 "$PRC"
 policy_run '{'
 eq "policy: not JSON" 1 "$PRC"
 
+RS_BASE='{"version":1,"defaults":{"policy":"auto","max_age_days":7}'
+policy_run "$RS_BASE,\"release_sync\":\"nope\"}"
+eq "release_sync: not an array" 1 "$PRC"
+has "release_sync: not an array, message" "release_sync: must be an array" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"x\"},\"ondefault\":{\"file\":\"y\"}},\"extra\":1}]}"
+eq "release_sync: group unknown key" 1 "$PRC"
+has "release_sync: group unknown key, message" "release_sync[0]: unknown key extra" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"inputs\":{\"onbranch\":{\"file\":\"x\"},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: group missing" 1 "$PRC"
+has "release_sync: group missing, message" "release_sync[0].group: must be a non-empty string" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"x\"},\"ondefault\":{\"file\":\"y\"}}},{\"group\":\"g\",\"inputs\":{\"ontag\":{\"file\":\"x\"},\"pinned\":{\"file\":\"y\"}}}]}"
+eq "release_sync: duplicate group name" 1 "$PRC"
+has "release_sync: duplicate group name, message" 'release_sync[0].group: duplicate group name "g"' "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"x\"}}}]}"
+eq "release_sync: inputs wrong count" 1 "$PRC"
+has "release_sync: inputs wrong count, message" "release_sync[0].inputs: must have exactly two inputs, got 1" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"bogus\":{\"file\":\"x\"},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: input not a root input" 1 "$PRC"
+has "release_sync: input not a root input, message" "release_sync[0].inputs.bogus: not a root input in flake.lock" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g1\",\"inputs\":{\"onbranch\":{\"file\":\"x\"},\"ondefault\":{\"file\":\"y\"}}},{\"group\":\"g2\",\"inputs\":{\"onbranch\":{\"file\":\"z\"},\"ontag\":{\"file\":\"w\"}}}]}"
+eq "release_sync: input in more than one group" 1 "$PRC"
+has "release_sync: input in more than one group, message" "release_sync[0].inputs.onbranch: appears in more than one group" "$POUT"
+
+policy_run '{"version":1,"defaults":{"policy":"auto","max_age_days":7},"inputs":{"onbranch":{"policy":"manual"}},"release_sync":[{"group":"g","inputs":{"onbranch":{"file":"x"},"ondefault":{"file":"y"}}}]}'
+eq "release_sync: effective policy not auto" 1 "$PRC"
+has "release_sync: effective policy not auto, message" 'release_sync[0].inputs.onbranch: effective policy is "manual", must be "auto"' "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"x\",\"extra\":1},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: input entry unknown key" 1 "$PRC"
+has "release_sync: input entry unknown key, message" "release_sync[0].inputs.onbranch: unknown key extra" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"/abs\"},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: file is absolute" 1 "$PRC"
+has "release_sync: file is absolute, message" 'release_sync[0].inputs.onbranch.file: must not be an absolute path, got "/abs"' "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"../x\"},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: file has .. segment" 1 "$PRC"
+has "release_sync: file has .. segment, message" 'release_sync[0].inputs.onbranch.file: must not contain a ".." path segment, got "../x"' "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"x\",\"jq\":5},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: jq not a string" 1 "$PRC"
+has "release_sync: jq not a string, message" "release_sync[0].inputs.onbranch.jq: must be a string, got 5" "$POUT"
+
+policy_run "$RS_BASE,\"release_sync\":[{\"group\":\"g\",\"inputs\":{\"onbranch\":{\"file\":\"x\"},\"ondefault\":{\"file\":\"y\"}}}]}"
+eq "release_sync: valid group" 0 "$PRC"
+
 set +e
 OUT="$(cd "$ROOT" && bash "$POLICY_CHECK" 2>&1)"
 RC=$?
