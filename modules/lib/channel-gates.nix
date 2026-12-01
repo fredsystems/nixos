@@ -9,7 +9,7 @@
 # Every such gate goes through `available` below, by id, rather than an
 # inline `options ? ...`:
 #
-#   hasStructuredSettings = channelGates.available "journald-settings" options;
+#   hasFooSettings = channelGates.available "foo-settings" options;
 #
 # That makes each gate a tracked object instead of a comment, and the
 # `channel-gates` flake check (flake/dev/checks.nix) enforces it:
@@ -34,70 +34,7 @@
 # Pure data plus a builtins-only helper, imported by relative path (like
 # ./home-dir.nix), so modules need no extra module argument to use it.
 let
-  gates = {
-    # nixpkgs replaced the freeform services.journald.extraConfig string with
-    # the structured services.journald.settings.Journal attrset, and made
-    # extraConfig a removed option. Read by modules/base/journald.nix (which
-    # writes it) and modules/monitoring/agent/node_exporter.nix (which reads
-    # SystemMaxUse back out of it).
-    journald-settings = {
-      tree = "nixos";
-      option = [
-        "services"
-        "journald"
-        "settings"
-      ];
-      removeAt = "26.11";
-    };
-
-    # nixpkgs replaced services.avahi.publish.* with freeform
-    # services.avahi.settings; the old names emit evaluation warnings.
-    # features/common/system/default.nix.
-    avahi-settings = {
-      tree = "nixos";
-      option = [
-        "services"
-        "avahi"
-        "settings"
-      ];
-      removeAt = "26.11";
-    };
-
-    # home-manager added programs.nushell.loadSessionVariables with a
-    # stateVersion-dependent default that warns until set explicitly.
-    # features/shell/nushell/default.nix.
-    nushell-load-session-variables = {
-      tree = "home-manager";
-      option = [
-        "programs"
-        "nushell"
-        "loadSessionVariables"
-      ];
-      removeAt = "26.11";
-    };
-
-    # catppuccin/nix #817 added catppuccin.autoEnable, NixOS side.
-    # modules/base/catppuccin.nix.
-    catppuccin-auto-enable-nixos = {
-      tree = "nixos";
-      option = [
-        "catppuccin"
-        "autoEnable"
-      ];
-      removeAt = "26.11";
-    };
-
-    # The same catppuccin/nix #817 option, home-manager side.
-    # modules/base/home.nix.
-    catppuccin-auto-enable-home = {
-      tree = "home-manager";
-      option = [
-        "catppuccin"
-        "autoEnable"
-      ];
-      removeAt = "26.11";
-    };
-  };
+  gates = { };
 
   # `options ? a.b.c` over a path held in a list. Tolerates missing
   # intermediates, exactly as the `?` operator does.

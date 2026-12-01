@@ -1,13 +1,10 @@
 {
   config,
-  options,
   pkgs,
   lib,
   ...
 }:
 let
-  channelGates = import ../../lib/channel-gates.nix;
-
   # See modules/monitoring/agent/cadvisor.nix for the reasoning. node_exporter
   # served 3021 lines of host metrics -- filesystem sizes, every interface and
   # MAC, systemd unit state -- unauthenticated to the internet on fredvps.
@@ -88,45 +85,11 @@ let
   # though none exists today: modules/base/journald.nix is the only place in
   # this repo that touches services.journald.
   #
-  # WHY IT READS TWO DIFFERENT OPTIONS
-  #
-  # For the same reason modules/base/journald.nix writes two: nixpkgs replaced
-  # the freeform `services.journald.extraConfig` string with the structured
-  # `services.journald.settings.Journal` attrset, and this fleet currently
-  # spans both sides of that rename (servers on stable 26.05, desktops on
-  # unstable 26.11 -- and profiles/desktop.nix imports this file, so both
-  # dialects really are evaluated). The structured option is tried first and
-  # the legacy string is the fallback, so whichever one the host's nixpkgs
-  # declares is the one that answers. Delete the fallback, and the regex
-  # parsing it needs, when the `channel-gates` flake check reports channel
-  # gate `journald-settings` expired.
-  #
-  # Which dialect is decided by asking the option tree through that gate, as
-  # modules/base/journald.nix does, not by `or` on config: where nixpkgs has
-  # the structured option, `extraConfig` is still *declared* (as a removed
-  # option), so reading it throws rather than falling back. Our desktops never
-  # reached that read only because journald.nix sets the structured option
-  # first; an export evaluated without journald.nix did.
-  #
-  # If neither is set, or the value doesn't parse, this evaluates to null and
-  # the systemd unit below simply omits node_journal_max_bytes rather than
-  # emitting a hardcoded/wrong constant.
-  hasStructuredSettings = channelGates.available "journald-settings" options;
-
-  structuredSystemMaxUse = config.services.journald.settings.Journal.SystemMaxUse or null;
-
-  legacySystemMaxUse =
-    let
-      lines = lib.splitString "\n" (
-        if hasStructuredSettings then "" else config.services.journald.extraConfig or ""
-      );
-      line = lib.findFirst (l: builtins.match "[[:space:]]*SystemMaxUse=.*" l != null) null lines;
-      match = if line == null then null else builtins.match "[[:space:]]*SystemMaxUse=(.*)" line;
-    in
-    if match == null then null else builtins.elemAt match 0;
-
-  systemMaxUse =
-    if structuredSystemMaxUse != null then structuredSystemMaxUse else legacySystemMaxUse;
+  # If it is unset (an export evaluated without journald.nix), or the value
+  # doesn't parse, this evaluates to null and the systemd unit below simply
+  # omits node_journal_max_bytes rather than emitting a hardcoded/wrong
+  # constant.
+  systemMaxUse = config.services.journald.settings.Journal.SystemMaxUse or null;
 
   # journald's parse_size() treats these suffixes as IEC (1024-based), same as
   # SystemMaxFileSize and the other size settings in modules/base/journald.nix.

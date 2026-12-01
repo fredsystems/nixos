@@ -18,6 +18,11 @@ in
     # home-manager.sharedModules, which apply to every user.
   ];
 
+  # nik leaves catppuccin.enable at false. Setting autoEnable to match keeps
+  # his generation exactly as it was and silences catppuccin's "will soon auto
+  # enroll ports" warning, which fails CI.
+  catppuccin.autoEnable = false;
+
   home = {
     inherit username;
     homeDirectory = homeDir;

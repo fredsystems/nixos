@@ -230,9 +230,11 @@ _: {
   # of nixpkgs' own remediation hint, exactly as nixpkgs-unfree.nix:58-65
   # describes. Not guessed from the CUDA component list.
   nixpkgsUnfree.allowed = [
+    "cccl"
+    "libnvvm"
+    "cuda_crt"
     "cuda_cudart"
     "cuda_nvcc"
-    "cuda_cccl"
     "cuda_nvrtc"
     "libcublas"
     "libcufft"
