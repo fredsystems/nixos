@@ -9,7 +9,7 @@
 # Every such gate goes through `available` below, by id, rather than an
 # inline `options ? ...`:
 #
-#   hasStructuredSettings = channelGates.available "journald-settings" options;
+#   hasFooSettings = channelGates.available "foo-settings" options;
 #
 # That makes each gate a tracked object instead of a comment, and the
 # `channel-gates` flake check (flake/dev/checks.nix) enforces it:
@@ -35,21 +35,6 @@
 # ./home-dir.nix), so modules need no extra module argument to use it.
 let
   gates = {
-    # nixpkgs replaced the freeform services.journald.extraConfig string with
-    # the structured services.journald.settings.Journal attrset, and made
-    # extraConfig a removed option. Read by modules/base/journald.nix (which
-    # writes it) and modules/monitoring/agent/node_exporter.nix (which reads
-    # SystemMaxUse back out of it).
-    journald-settings = {
-      tree = "nixos";
-      option = [
-        "services"
-        "journald"
-        "settings"
-      ];
-      removeAt = "26.11";
-    };
-
     # nixpkgs replaced services.avahi.publish.* with freeform
     # services.avahi.settings; the old names emit evaluation warnings.
     # features/common/system/default.nix.
