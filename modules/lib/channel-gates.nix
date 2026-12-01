@@ -34,29 +34,7 @@
 # Pure data plus a builtins-only helper, imported by relative path (like
 # ./home-dir.nix), so modules need no extra module argument to use it.
 let
-  gates = {
-    # catppuccin/nix #817 added catppuccin.autoEnable, NixOS side.
-    # modules/base/catppuccin.nix.
-    catppuccin-auto-enable-nixos = {
-      tree = "nixos";
-      option = [
-        "catppuccin"
-        "autoEnable"
-      ];
-      removeAt = "26.11";
-    };
-
-    # The same catppuccin/nix #817 option, home-manager side.
-    # modules/base/home.nix.
-    catppuccin-auto-enable-home = {
-      tree = "home-manager";
-      option = [
-        "catppuccin"
-        "autoEnable"
-      ];
-      removeAt = "26.11";
-    };
-  };
+  gates = { };
 
   # `options ? a.b.c` over a path held in a list. Tolerates missing
   # intermediates, exactly as the `?` operator does.
