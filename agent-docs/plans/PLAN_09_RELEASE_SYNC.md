@@ -1,9 +1,10 @@
 # Plan 09: Release sync for nixpkgs and home-manager
 
-- **Status:** in progress, started 2026-11-30, to complete ahead of Plans
-  02, 06, 07 and 08 by the owner's decision; see "Execution model".
-- **Branches:** 9.1 in `fredsystems/flake-update-action`; 9.2-9.8 on one
-  branch here, `plan09/release-sync`, and one PR.
+- **Status:** pending merge, to complete ahead of Plans 02, 06, 07 and 08
+  by the owner's decision; see "Execution model". Started 2026-11-30.
+- **Branches:** 9.1 in `fredsystems/flake-update-action` (#63, released
+  as v3.1.0); 9.2-9.8 on one branch here, `plan09/release-sync`, and one
+  PR.
 
 ## Goal
 
@@ -262,6 +263,10 @@ do NOT start 9.2.
 
 Stop: report the release tag and SHA; await review.
 
+**Done:** fredsystems/flake-update-action#63, released as `v3.1.0` at
+`faf70d1e`. No CHANGELOG entry: that file stopped at 2.0.1 in 2023 and the
+repo's releases are GitHub releases, so the release notes carry it.
+
 ### 9.2 -- Policy: the `release_sync` key
 
 Scope: `.github/flake-input-policy.json`,
@@ -292,6 +297,9 @@ Prohibitions: do NOT touch `flake-input-policy-rules.nix`; do NOT touch
 the workflows; do NOT start 9.3.
 
 Stop: report files changed and verification results; await review.
+
+**Done:** corehub's generated rules file is byte-identical before and
+after.
 
 ### 9.3 -- `scripts/release-sync.sh`
 
@@ -349,6 +357,11 @@ touch the workflows; do NOT start 9.4.
 
 Stop: report files changed and test output; await review.
 
+**Done:** 22 assertions. 9.7's first dry run found that `releases` read
+`nix flake prefetch` with `2>&1`, so nix's progress line for an uncached
+source broke the JSON; fixed on the branch, and the test's fake prefetch
+now writes the same progress to stderr.
+
 ### 9.4 -- Replay fixtures from real history
 
 Scope: `scripts/release-sync-replay-fetch.sh`,
@@ -392,6 +405,12 @@ Prohibitions: do NOT fetch at test time; do NOT hand-edit a fixture; do
 NOT start 9.5.
 
 Stop: report the fixtures' crossing times and sizes; await review.
+
+**Done:** crossings match "Background". The 27.05 window ends a week after
+the fetch, so all history stops at a fixed `DATA_UNTIL`
+(2026-11-30T21:00:00Z), recorded per fixture as `data_until`; the replay
+treats each upstream as unmoved after it, and a re-fetch reproduces the
+files.
 
 ### 9.5 -- Replay simulator and invariants
 
@@ -453,6 +472,10 @@ do NOT start 9.6.
 Stop: report the 12 replays' pass/fail and any invariant violation;
 await review.
 
+**Done:** all 12 pass with no violation. A watch tick is skipped only when
+everything `plan` and `merge` read is unchanged and no dispatch retry
+falls due, which keeps the test at about 90 seconds.
+
 ### 9.6 -- Replay report and expected output
 
 Scope: `scripts/release-sync-replay.sh` (a `--report` output),
@@ -490,6 +513,14 @@ the owner's review; do NOT start 9.7.
 
 Stop: report the summary table. This is the gate: await the owner's
 sign-off on the outcomes before 9.7.
+
+**Done:** signed off by the owner, 2026-11-30. In every replay the blocker
+was identified (home-manager in 26.05 and 26.11, nixpkgs in 27.05), one
+controlling PR carried the pair, at most one partner PR went through
+during the wait, and the pair merged 0.6-2.8 hours after the second
+crossing on the ideal schedule and 1.6-10.2 hours on the observed one.
+The observed delay is the watch's: GitHub runs its hourly schedule about
+every 8 hours.
 
 ### 9.7 -- `update-flakes.yaml`: route the pair
 
@@ -529,6 +560,17 @@ Prohibitions: do NOT touch `flake-input-watch.yaml` or
 
 Stop: report the two dispatch runs; await review.
 
+**Done:** two changes the verification needed. The workflow checks out
+`main`, so a branch dispatch would have run `main`'s policy and no
+`release-sync.sh`: the policy and the script now come from the workflow's
+own commit (`github.sha`, read with `git show` into `RUNNER_TEMP`, since
+`create-pull-request` commits anything in the workspace), while the lock
+stays `main`'s; on `main` these are one commit. And a `dry_run` dispatch
+input prints each decision to the run summary and skips the action and the
+label step. Dry runs from the branch for `home-manager`, `nixpkgs` (both
+`normal`, both on 27.05) and `niri` (no sync group; the release-sync steps
+skipped) passed without touching a PR.
+
 ### 9.8 -- Documentation
 
 Scope: `agents.md` ("Update workflows"), this plan's status.
@@ -545,6 +587,8 @@ Verification: the pre-commit check (markdownlint).
 Prohibitions: do NOT add a skill or a new document.
 
 Stop: report; await review.
+
+**Done.**
 
 ## Decisions at activation
 

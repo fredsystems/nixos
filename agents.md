@@ -244,6 +244,14 @@ relock` is run.
 
 - **`update-flakes.yaml`** runs weekly, opens one PR per input via
   `fredsystems/flake-update-action` with automerge.
+- **nixpkgs and home-manager are a release-sync pair** (`release_sync`
+  in `.github/flake-input-policy.json`). When an update would leave
+  their releases different (twice a year, at a release), that PR becomes
+  the controlling PR (label `release-sync`), fails until the other input
+  has the same release, then takes it and merges; no second PR opens.
+  Don't merge the pair by hand. The rule is `scripts/release-sync.sh`,
+  replayed against real release cycles by `scripts/release-sync-replay.sh`
+  in pre-commit. See `agent-docs/plans/PLAN_09_RELEASE_SYNC.md`.
 - **Renovate Bot** has no schedule: it opens a PR as soon as it sees an
   update, since CI only rebuilds hosts whose closure changed. It manages
   Docker image pins, GitHub Actions pins, and annotated flake-input
