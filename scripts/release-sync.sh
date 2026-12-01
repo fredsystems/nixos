@@ -123,9 +123,15 @@ cmd_releases() {
   declare -A store_cache=()
 
   store_path_for() { # ref
-    local ref="$1" out
+    local ref="$1" out err
     if [[ -z "${store_cache[$ref]:-}" ]]; then
-      out="$("${prefetch[@]}" --json "$ref" 2>&1)" || die "prefetch failed for $ref: $out"
+      # stderr kept apart: nix reports progress there ("unpacking ... into
+      # the tarball cache") whenever the source is not cached yet.
+      err="$(mktemp)"
+      if ! out="$("${prefetch[@]}" --json "$ref" 2>"$err")"; then
+        die "prefetch failed for $ref: $(cat "$err")"
+      fi
+      rm -f "$err"
       store_cache[$ref]="$(jq -r '.storePath' <<<"$out")"
       [[ -n "${store_cache[$ref]}" && "${store_cache[$ref]}" != "null" ]] \
         || die "$ref: prefetch produced no storePath"

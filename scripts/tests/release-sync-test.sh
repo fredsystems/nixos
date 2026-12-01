@@ -261,11 +261,14 @@ has "13: names the trigger" "nope" "$OUT"
 # ---------------------------------------------------------------------------
 
 # Maps the rev in a `github:o/r/<rev>` ref to a fixture directory and prints
-# {"storePath": "<dir>"}, standing in for `nix flake prefetch --json`.
+# {"storePath": "<dir>"}, standing in for `nix flake prefetch --json`. Like
+# nix with an uncached source, it also reports progress on stderr, which
+# must not reach the JSON.
 {
     printf '#!%s\n' "$(command -v bash)"
     cat <<EOF
 ref="\${*: -1}"
+echo "unpacking '\$ref' into the tarball cache..." >&2
 rev="\${ref##*/}"
 case "\$rev" in
   nixpkgs-old) dir="$FIXTURES/nixpkgs-old" ;;
