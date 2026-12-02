@@ -120,6 +120,80 @@ final: prev: {
     patches = (old.patches or [ ]) ++ [ ./noctalia-temperature-unit.patch ];
   });
 
+  # FIXME(nixpkgs-596428-discord-new-updater): WORKAROUND, not a fix.
+  #
+  # Discord's new updater ignores the settings.json keys nixpkgs'
+  # disable-breaking-updates.py writes, so the client dies on launch with
+  # "Cannot find module 'discord_desktop_core'"
+  # (https://github.com/NixOS/nixpkgs/issues/587050).  This mirrors
+  # https://github.com/NixOS/nixpkgs/pull/596428 (unmerged, commit
+  # 786030c5e0) on the unwrapped package: drop the disable-breaking-updates
+  # / stage-modules / stdout-redirect wrapper flags and instead set
+  # `disableUpdater` and `localModulesRoot` in resources/build_info.json at
+  # build time.  One deliberate deviation: the PR also deletes the
+  # `--add-flags commandLineArgs` line, which would make that argument a
+  # silent no-op, so it is kept.  Done with overrideAttrs rather than
+  # callPackage on a patched copy of the recipe, which would be
+  # import-from-derivation.
+  #
+  # Wrapped in makeOverridable so `discord.override { withVencord = true; }`
+  # (and the package's own passthru.tests) still work: each override builds
+  # the unwrapped package from its own arguments, then patches that.
+  #
+  # Linux-only (darwin installs Discord from homebrew).  Self-disables once
+  # upstream's postInstall already sets `disableUpdater`, and throws if the
+  # wrapper flags it removes change shape, so it can never silently no-op.
+  #
+  # Revert: once #596428 (or an equivalent) is in our unstable pin, delete
+  # this override and FIXME.  See .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  discord =
+    let
+      inherit (prev) lib;
+      withNewUpdater =
+        args:
+        let
+          base = prev.discord.override args;
+          unwrapped = base.unwrappedDiscord;
+          disableUpdates = args.disableUpdates or true;
+          updaterFlags = lib.concatMapStrings (flag: "    ${flag} \\\n") (
+            lib.optional disableUpdates "--run ${lib.getExe unwrapped.disableBreakingUpdates}"
+            ++ [
+              ''--run "${unwrapped.stageModules} $out/opt/Discord/modules"''
+              "--run '[ -t 1 ] || exec > /dev/null 2>&1'"
+            ]
+          );
+          fixed = unwrapped.overrideAttrs (old: {
+            nativeBuildInputs = old.nativeBuildInputs ++ [ final.jq ];
+            installPhase =
+              let
+                stripped = lib.replaceStrings [ updaterFlags ] [ "" ] old.installPhase;
+              in
+              assert lib.assertMsg (stripped != old.installPhase)
+                "FIXME(nixpkgs-596428-discord-new-updater): discord's wrapper flags changed upstream; re-check the overlay";
+              stripped;
+            postInstall =
+              lib.optionalString disableUpdates ''
+                for app in $out/opt/*/; do
+                  jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+                    "$app/resources/build_info.json" > build_info.json
+                  install -m444 build_info.json "$app/resources/build_info.json"
+                done
+              ''
+              + old.postInstall;
+          });
+        in
+        if
+          !prev.stdenv.hostPlatform.isLinux
+          || args ? unwrappedDiscord
+          || lib.hasInfix "disableUpdater" (unwrapped.postInstall or "")
+        then
+          base
+        else
+          base.override (args // { unwrappedDiscord = fixed; });
+    in
+    lib.makeOverridable withNewUpdater { };
+
   # sbomnix source patches.  (The deriver-recovery patch that used to live
   # here, FIXME(sbomnix-substituted-deriver-drop), was retired at 1.9.0:
   # upstream now keeps substituted paths itself, and an unpatched 1.9.0
