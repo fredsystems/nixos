@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -108,35 +109,31 @@
         max-size = 256 * 1024;
       };
 
+      # PostgreSQL on this host (below), as the `atticd` role over the Unix
+      # socket with peer authentication. The role must be named: without
+      # `user=`, sqlx sends the name the process sees for itself, which
+      # under the unit's PrivateUsers is "anonymous", and peer
+      # authentication refuses it. Moved from SQLite by Plan 10
+      # (agent-docs/plans/PLAN_10_ATTIC_POSTGRES.md): SQLite took one writer
+      # at a time through a one-connection pool, and on 2026-12-02 a single
+      # slow statement stalled every push in the fleet.
+      database.url = "postgresql:///atticd?host=/run/postgresql&user=atticd";
+
       garbage-collection = {
-        # NOT the upstream default of 12 hours, deliberately.
+        # NOT the upstream default of 12 hours.
         #
-        # Orphan chunk reaping is capped at 500 chunks per pass, hardcoded
-        # per database backend in attic's gc.rs (`DatabaseBackend::Sqlite
-        # => 500`, sized to SQLite's old 999-variable statement limit), and
-        # the reaper does NOT loop -- it deletes one batch and returns. So
-        # throughput is entirely a function of how often a pass runs:
+        # Orphan chunk reaping is capped per pass by database backend in
+        # attic's gc.rs (65,535 on PostgreSQL; it was 500 on SQLite), and the
+        # reaper does NOT loop -- it deletes one batch and returns, so
+        # throughput is the cap times passes per day. This cache produces
+        # roughly 16,000 orphan chunks a day. On SQLite that took a pass every
+        # 15 minutes (48,000 a day) and still let a 3.1M-chunk, 82 GiB
+        # backlog build up before the interval was shortened (2026-08-06).
         #
-        #   capacity = 500 chunks x passes per day
-        #
-        # This cache produces roughly 16,000 orphan chunks/day (3.1M
-        # accumulated between 2026-01-27 and 2026-08-06). At the upstream
-        # 12h interval capacity is 1,000/day -- 16x short, so the backlog
-        # grows forever. That is exactly what happened: by 2026-08-06 there
-        # were 3,120,701 unreclaimed chunks holding ~82 GiB, on a 138 GiB
-        # store, and nothing had ever been reaped.
-        #
-        # 15 minutes gives 96 passes/day = 48,000 chunks/day, ~3x headroom.
-        # The per-pass cost is one full-table UPDATE over the chunk table
-        # (~1.0s at 4.9M rows, ~0.4s at 1.8M), so this is ~40s/day of write
-        # locking against the live daemon.
-        #
-        # To drain a large existing backlog, temporarily set this to "5s",
-        # deploy, watch `sudo du -sh /var/lib/atticd/storage` until it
-        # levels off, then restore. Do it while CI is quiet: the repeated
-        # write lock contends with pushes.
-        interval = "15 minutes";
-        #interval = "5s";
+        # Hourly gives 24 passes, up to ~1.5M chunks a day, in passes small
+        # enough not to matter to pushes, which PostgreSQL no longer blocks
+        # behind a single writer anyway.
+        interval = "1 hour";
 
         # Time-based expiry. Attic deletes an object only when BOTH its
         # created_at and last_accessed_at are older than the cutoff, and
@@ -163,6 +160,29 @@
       };
     };
   };
+
+  # Before atticd serves: its migrations, then two indexes attic does not
+  # create. PostgreSQL copes without them (Plan 10, "Decisions at
+  # activation"); they are cheap insurance for GC's cascaded deletes of
+  # orphan NARs (object.nar_id has a foreign key but no index) and for the
+  # NAR lookup every upload makes (nar.nar_hash). The migrations run here
+  # rather than only at startup so the indexes never race them; atticd's own
+  # run at startup is then a no-op. The role is named for the same reason as
+  # in database.url.
+  systemd.services.atticd.serviceConfig.ExecStartPre =
+    let
+      migrationsConfig =
+        (pkgs.formats.toml { }).generate "atticd-migrations.toml"
+          config.services.atticd.settings;
+      indexes = pkgs.writeText "atticd-local-indexes.sql" ''
+        CREATE INDEX IF NOT EXISTS local_idx_object_nar_id ON object (nar_id);
+        CREATE INDEX IF NOT EXISTS local_idx_nar_nar_hash ON nar (nar_hash);
+      '';
+    in
+    [
+      "${lib.getExe config.services.atticd.package} -f ${migrationsConfig} --mode db-migrations"
+      "${config.services.postgresql.package}/bin/psql -X -v ON_ERROR_STOP=1 -h /run/postgresql -U atticd -d atticd -f ${indexes}"
+    ];
 
   networking.firewall.allowedTCPPorts = [ 8080 ];
 }
