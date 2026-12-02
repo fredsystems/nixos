@@ -68,8 +68,23 @@
 {
   imports = [ inputs.github-ci-exporter.nixosModules.default ];
 
-  sops.secrets.github_pat_public_ro = {
-    restartUnits = [ "github-ci-exporter.service" ];
+  sops.secrets = {
+    github_pat_public_ro = {
+      restartUnits = [ "github-ci-exporter.service" ];
+    };
+    # Dispatch tokens for the workflow scheduler below: one fine-grained PAT
+    # per owner, because a fine-grained token is scoped to a single owner and
+    # is the only kind that can be limited to Actions write without granting
+    # `repo`. Each: resource owner = the org, all repositories (zabnatca-site
+    # is private), Actions read/write, Contents read, Pull requests read,
+    # Metadata read. Kept apart from `github_pat_public_ro` so the collector's
+    # credential stays read-only and rotating one never touches the other.
+    github_dispatch_fredsystems = {
+      restartUnits = [ "github-ci-exporter.service" ];
+    };
+    github_dispatch_sdr_enthusiasts = {
+      restartUnits = [ "github-ci-exporter.service" ];
+    };
   };
 
   services.github-ci-exporter = {
@@ -164,5 +179,150 @@
     ];
 
     tokenFile = config.sops.secrets.github_pat_public_ro.path;
+
+    # WORKFLOW SCHEDULER
+    #
+    # GitHub's `schedule:` trigger is best-effort and routinely hours late or
+    # silent -- on 2026-12-02 daily jobs ran 16-22h late and flake-input-watch
+    # (hourly) went 12h without a run. The exporter fires these workflows
+    # itself through workflow_dispatch instead. See the exporter README's
+    # "Workflow scheduler" for catch-up, retry, and spreading behaviour.
+    #
+    # ORDERING
+    #
+    # `after` waits for the upstream run to finish AND its update-* PRs to
+    # merge, so a downstream flake update locks the upstream's new commit in
+    # the same cycle rather than a week or a month later:
+    #
+    #   pre-commit-checks -> everything (every repo's `precommit` input)
+    #   npm-chck          -> fred-dev-tools, fred-site, zabnatca-site,
+    #                        docker-acarshub, sdre-image-api
+    #   nixos update-flakes -> track-upstream-fixes
+    #
+    # RENOVATE
+    #
+    # Renovate runs in every repository except nixos during 00:00-00:59 UTC on
+    # the 1st. Everything that used to run monthly at `0 0 1 * *` -- colliding
+    # with that window -- now runs on the last day of the month (`L`), so the
+    # sweep sees updated locks. common-github-workflows matters most: 103
+    # workflow references across sdr-enthusiasts pin `sdre.yml@<sha> # main`,
+    # and Renovate bumps that pin to whatever main is when it runs. Month-end
+    # timeline (UTC): pre-commit-checks 12:00, then npm-chck and
+    # common-github-workflows 14:00, then every other monthly repo 16:00 --
+    # eight hours of slack for CI and automerge before 00:00.
+    #
+    # No code-scanning or check_*_version workflows: those stay on GitHub's
+    # own schedule.
+    #
+    # ROLLOUT
+    #
+    # dry-run first: every decision is made and published, nothing is
+    # dispatched, and GitHub's own scheduled run is observed in its place
+    # (github_scheduler_github_lag_seconds). Once it has been checked over
+    # a weekend, switch to "live" and then remove the `schedule:` blocks --
+    # in that order, since a live scheduler adopts a run GitHub has already
+    # started instead of duplicating it.
+    scheduler =
+      let
+        updateFlakes =
+          name: repos: cron: extra:
+          {
+            inherit name repos cron;
+            workflow = "update-flakes.yaml";
+          }
+          // extra;
+        nixosJob = name: workflow: cron: {
+          inherit name workflow cron;
+          repos = [ "fredsystems/nixos" ];
+        };
+        precommitBoth = [
+          "pre-commit-checks-weekly"
+          "pre-commit-checks-month-end"
+        ];
+      in
+      {
+        mode = "dry-run";
+        tokenFiles = {
+          fredsystems = config.sops.secrets.github_dispatch_fredsystems.path;
+          sdr-enthusiasts = config.sops.secrets.github_dispatch_sdr_enthusiasts.path;
+        };
+
+        jobs = [
+          # --- Flake updates: the roots -------------------------------------
+
+          # Weekly on Friday, ahead of Sunday's fleet-wide run.
+          (updateFlakes "pre-commit-checks-weekly" [ "fredsystems/pre-commit-checks" ] "0 6 * * 5" { })
+          # And at month end, ahead of everything monthly.
+          (updateFlakes "pre-commit-checks-month-end" [ "fredsystems/pre-commit-checks" ] "0 12 L * *" { })
+          (updateFlakes "npm-chck" [ "fredsystems/npm-chck" ] "0 14 L * *" {
+            after = [ "pre-commit-checks-month-end" ];
+          })
+          (updateFlakes "common-github-workflows" [ "sdr-enthusiasts/common-github-workflows" ] "0 14 L * *" {
+            after = [ "pre-commit-checks-month-end" ];
+          })
+
+          # --- Flake updates: monthly ---------------------------------------
+
+          # Every fredsystems repository with update-flakes.yaml that no other
+          # job names explicitly (nixos, zabbid, fred-dev-tools,
+          # pre-commit-checks and npm-chck all do), so a new flake repository
+          # joins the month-end run without an edit here.
+          (updateFlakes "fredsystems-monthly" [ "fredsystems/*" ] "0 16 L * *" {
+            after = [
+              "pre-commit-checks-month-end"
+              "npm-chck"
+            ];
+          })
+          (updateFlakes "docker-acarshub" [ "sdr-enthusiasts/docker-acarshub" ] "0 16 L * *" {
+            after = [
+              "pre-commit-checks-month-end"
+              "npm-chck"
+            ];
+          })
+
+          # --- Flake updates: weekly and faster -----------------------------
+
+          # Every other sdr-enthusiasts repository with update-flakes.yaml.
+          (updateFlakes "sdr-enthusiasts-weekly" [ "sdr-enthusiasts/*" ] "0 5 * * 0" {
+            after = [ "pre-commit-checks-weekly" ];
+          })
+          (updateFlakes "zabbid" [ "fredsystems/zabbid" ] "0 */12 * * *" { after = precommitBoth; })
+          (updateFlakes "fred-dev-tools" [ "fredsystems/fred-dev-tools" ] "0 */12 * * *" {
+            after = precommitBoth ++ [ "npm-chck" ];
+          })
+
+          # nixos branches on its inputs, not on which cron fired: `auto` is
+          # the weekly auto-merge set, `manual` the reviewed monthly set
+          # (nixpkgs-kernel). Manual inputs are not Renovate-related, so the
+          # 1st stays.
+          (updateFlakes "nixos-update-flakes-auto" [ "fredsystems/nixos" ] "0 5 * * 0" {
+            inputs.target = "auto";
+            after = [ "pre-commit-checks-weekly" ];
+          })
+          (updateFlakes "nixos-update-flakes-manual" [ "fredsystems/nixos" ] "0 6 1 * *" {
+            inputs.target = "manual";
+          })
+
+          # --- nixos: everything else on a timer ----------------------------
+
+          # After the weekly flake update has merged, not merely an hour
+          # after it started, so a release that just landed is reflected.
+          (
+            (nixosJob "nixos-track-upstream-fixes" "track-upstream-fixes.yaml" "0 6 * * 0")
+            // {
+              after = [ "nixos-update-flakes-auto" ];
+            }
+          )
+          (nixosJob "nixos-flake-input-watch" "flake-input-watch.yaml" "17 * * * *")
+          (nixosJob "nixos-fleet-manifest" "fleet-manifest.yaml" "17 */6 * * *")
+          (nixosJob "nixos-cache-flake-inputs" "cache-flake-inputs.yaml" "45 4 * * *")
+          (nixosJob "nixos-cve-scan" "cve-scan.yaml" "0 7 * * 1")
+          (nixosJob "nixos-update-apple-fonts" "update-apple-fonts.yaml" "15 5 * * 1")
+          (nixosJob "nixos-update-ha-components" "update-ha-components.yaml" "50 4 * * *")
+          (nixosJob "nixos-update-multiviewer" "update-multiviewer.yaml" "50 4 * * *")
+          (nixosJob "nixos-update-syncclipboard" "update-syncclipboard.yaml" "40 4 * * *")
+          (nixosJob "nixos-update-tmog" "update-tmog.yaml" "55 4 * * *")
+        ];
+      };
   };
 }
