@@ -1,15 +1,16 @@
 # Attic operations
 
 Runbook for the Attic binary cache on fredhub: renewing tokens, rotating the
-signing key, and rebuilding the whole thing when the host is gone.
+signing key, rebuilding the whole thing when the host is gone, and moving its
+database.
 
-Three self-contained procedures. Pick the one that matches the situation; each
+Four self-contained procedures. Pick the one that matches the situation; each
 lists what breaks and for how long. Procedure A is the one you will actually
 use.
 
 ## Read this first
 
-Five facts. Everything below follows from them, and every one was verified
+Six facts. Everything below follows from them, and every one was verified
 against the running server rather than taken from documentation.
 
 **Reads are anonymous.** The `fred` cache is public and Nix pulls from it with
@@ -43,6 +44,16 @@ The NAR signing key signs cache content and lives in atticd's database; its
 public half is `trusted-public-keys` in `modules/base/system.nix`. Rotating the
 JWT key leaves cached content valid. **Losing the database does not** — see
 Procedure C.
+
+**The database is PostgreSQL on fredhub** (since 2026-12-02, Plan 10;
+SQLite before). Database `atticd`, owned by the `atticd` role, reached over
+`/run/postgresql` with peer authentication, so there is no database password
+anywhere. The URL must name the role (`&user=atticd`): under the unit's
+`PrivateUsers`, sqlx would otherwise send `anonymous` and be refused. Before
+atticd serves, its `ExecStartPre` runs the migrations and creates two indexes
+attic lacks (`local_idx_object_nar_id`, `local_idx_nar_nar_hash`); see
+`modules/services/attic/attic_server.nix`. The chunks themselves are files under
+`/var/lib/atticd/storage`, named by the database rows.
 
 ## Where credentials live
 
@@ -193,8 +204,9 @@ Use when fredhub has been replaced and there is no attic server. This is the
 one with a step that is easy to miss and silently breaks the whole fleet.
 
 Start by doing the first half of Procedure B: generate a signing key, put it in
-sops as `atticd_env`, and `colmena apply --on fredhub`. atticd's first run
-creates its database.
+sops as `atticd_env`, and `colmena apply --on fredhub`. `ensureDatabases` gives
+an empty `atticd` database, and atticd's first start creates the schema and its
+indexes in it.
 
 Mint a short-lived admin token — this one needs `create-cache`, which the
 long-lived tokens deliberately do not have:
@@ -251,6 +263,39 @@ from `cache.nixos.org`, and CI and the desktops refill it as they push. It also
 means the stale-key window is harmless in practice, because there is no content
 to reject while the key is wrong.
 
+## Procedure D: move the database
+
+Use to copy the cache's database into a fresh PostgreSQL database: the
+2026-12-02 move from SQLite, or rebuilding the database on another disk while
+`server.db` (or a copy of it) survives. Unlike Procedure C this keeps the NAR
+signing key and every cached path, so nothing in `modules/base/system.nix`
+changes. The cache is down for the copy and the deploy: about 2 minutes for
+53,000 paths and 10 million rows.
+
+`scripts/attic-sqlite-to-postgres.sh` does the copy, as root on fredhub, with
+`sqlite3` on `PATH`. It snapshots the SQLite file, creates the schema with the
+deployed atticd's own migrations, loads every table with `COPY`, resets the
+sequences, runs `ANALYZE`, and compares row counts and the keypair. It refuses
+to load into tables that already hold rows, and never writes to the SQLite file:
+
+```sh
+sudo systemctl stop atticd
+sudo -u postgres psql -c 'CREATE DATABASE atticd OWNER atticd;'  # if it does not exist
+sudo env PATH="$(nix build --no-link --print-out-paths nixpkgs#sqlite.bin)/bin:$PATH" \
+  ./scripts/attic-sqlite-to-postgres.sh /var/lib/private/atticd/server.db atticd
+colmena apply --on fredhub switch   # with database.url pointing at it
+```
+
+Rehearse into a scratch database first (`atticd_rehearsal`, owned by
+`atticd`) with atticd still running: the snapshot is safe against the live
+file. Then verify as below, plus a narinfo for a path pushed before the move.
+
+**Rolling back to SQLite**, while `server.db` is still there: set
+`database.url` back to `sqlite:///var/lib/atticd/server.db?mode=rwc`, drop the
+`ExecStartPre` psql step, and deploy. atticd serves the cache as it was at the
+move; anything pushed since is missing from it and is pushed again by the next
+build that needs it.
+
 ## Verifying a change
 
 ```sh
@@ -261,6 +306,10 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 # push works from a desktop
 attic push fred /run/current-system
+
+# on fredhub: the database is up and atticd is not failing against it
+systemctl is-active postgresql atticd
+journalctl -u atticd --since -10min | grep -cE 'ERROR|WARN'      # expect 0
 
 # no token in tracked content. The --exclude matters: this file contains the
 # search pattern itself, so without it the check always reports a hit.
