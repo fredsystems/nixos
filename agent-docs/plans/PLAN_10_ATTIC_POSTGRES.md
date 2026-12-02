@@ -1,6 +1,6 @@
 # Plan 10: Attic on PostgreSQL
 
-- **Status:** in progress, activated 2026-12-02; to complete ahead of
+- **Status:** pending merge (cut over 2026-12-02); to complete ahead of
   Plans 02, 06, 07 and 08 by the owner's decision; see "Execution model".
 - **Depends on:** nothing.
 - **Branch:** `plan10/attic-postgres-impl`, one PR for 10.1-10.7.
