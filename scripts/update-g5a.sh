@@ -15,7 +15,7 @@
 #
 #   0  already up to date, nothing written
 #   2  pin file was updated
-#   1  error (the pin file is left unchanged)
+#   1  error (the pin file is left unchanged, also on INT/TERM/HUP)
 
 set -uo pipefail
 
@@ -44,11 +44,14 @@ tag="$(jq -er '.tag_name' <<<"$release")" || die "no tag_name in release respons
 version="${BASH_REMATCH[1]}"
 
 current_version="$(jq -er .version "$pin_file")" || die "could not read version from $pin_file"
+current_vendor_hash="$(jq -r '.vendorHash // ""' "$pin_file")" || die "could not read vendorHash from $pin_file"
 
 echo "pinned: $current_version"
 echo "latest: $version"
 
-if [ "$current_version" = "$version" ]; then
+# An empty vendorHash is the provisional pin written below. Finding one means
+# an earlier run died mid-update, so recompute rather than calling it current.
+if [ "$current_version" = "$version" ] && [ -n "$current_vendor_hash" ]; then
 	echo "already up to date"
 	exit 0
 fi
@@ -57,10 +60,12 @@ echo "prefetching source for $tag..."
 hash="$(nix flake prefetch --json "github:gengwg/g5a/${tag}" | jq -er .hash)" ||
 	die "could not prefetch github:gengwg/g5a/${tag}"
 
+# From here on the pin file is rewritten, so any exit other than the final
+# success puts the original back -- including a signal mid-build.
 original="$(cat "$pin_file")"
-restore() {
-	printf '%s\n' "$original" >"$pin_file"
-}
+committed=0
+trap '[ "$committed" = 1 ] || printf "%s\n" "$original" >"$pin_file"' EXIT
+trap 'exit 1' INT TERM HUP
 
 write_pin() {
 	local tmp
@@ -72,24 +77,18 @@ write_pin() {
 
 # An empty vendorHash makes the fixed-output goModules build fail and report
 # the real hash as "got: sha256-...".
-write_pin "" || {
-	restore
-	die "could not write $pin_file"
-}
+write_pin "" || die "could not write $pin_file"
 
 echo "computing vendorHash..."
 build_log="$(nix build "$modules_attr" --no-link 2>&1)"
 vendor_hash="$(grep -oE 'got: +sha256-[A-Za-z0-9+/=]+' <<<"$build_log" | awk '{print $2}' | tail -n1)"
 if [ -z "$vendor_hash" ]; then
-	restore
 	printf '%s\n' "$build_log" >&2
 	die "could not determine vendorHash (see build log above)"
 fi
 
-write_pin "$vendor_hash" || {
-	restore
-	die "could not write $pin_file"
-}
+write_pin "$vendor_hash" || die "could not write $pin_file"
+committed=1
 
 echo "updated to $version (src $hash, vendor $vendor_hash)"
 exit 2

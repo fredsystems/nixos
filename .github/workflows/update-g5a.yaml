@@ -22,9 +22,10 @@ concurrency:
   group: update-g5a
   cancel-in-progress: false
 
+# Read-only GITHUB_TOKEN: it only reads the upstream release. Checkout, push
+# and PR creation all use secrets.PAT.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   update-g5a:

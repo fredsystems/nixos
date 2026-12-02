@@ -32,6 +32,16 @@ buildGoModule {
 
   subPackages = [ "cmd/g5a" ];
 
+  # subPackages also limits buildGoModule's default checkPhase to cmd/g5a,
+  # which would skip the grafana and grafanatui suites. Run the whole unit
+  # suite, as upstream's `make test` does. The integration tests sit behind
+  # the `integration` build tag (they need Docker), so they stay out.
+  checkPhase = ''
+    runHook preCheck
+    go test -p "$NIX_BUILD_CORES" ./...
+    runHook postCheck
+  '';
+
   # Same flags as upstream's scripts/build-release.sh.
   ldflags = [
     "-s"
