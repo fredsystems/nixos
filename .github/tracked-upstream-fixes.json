@@ -611,6 +611,23 @@
       ],
       "workaround": "NOT in this repo. fredsystems/pre-commit-checks checks/docker.nix -- `fixShellTracking` / `shellTrackingPatch` in the `hadolint` let-binding, which applies upstream commit 474a638 via appendPatch when hadolint is 2.15.1 (see FIXME(hadolint-1257-shell-after-arg)). Because it is guarded on version 2.15.1, it already stops applying once nixpkgs ships a newer hadolint. Tracked here so a release containing the fix raises a notification.",
       "revert_action": "A hadolint release containing 474a638 is necessary but not sufficient: it must also reach nixos-unstable (`nix eval --raw github:NixOS/nixpkgs/nixos-unstable#hadolint.version` > 2.15.1). Then, in fredsystems/pre-commit-checks checks/docker.nix, delete `fixShellTracking`, `shellTrackingPatch`, the appendPatch pipe step and the FIXME. If no other FIXME remains in that binding, drop the binding and the hook `package` line too. Confirm a Dockerfile with `SHELL [\"/bin/bash\", ...]`, then `ARG`, then a RUN using a bash array, lints clean, then open a PR there. Set `done: true` here after it merges."
+    },
+    {
+      "id": "deebot-client-1920-ecovacs-login2",
+      "done": false,
+      "summary": "Ecovacs no longer accepts the EMAIL_VERIFY_DEVICE email verification deebot-client 18.7.0 requests for a new client (sendEmailVerifyCode answers 0003 \"Parameter error\"), so adding the ecovacs integration fails with \"Unexpected error\". Patched locally with upstream PR DeebotUniverse/client.py#1920 (v2 login2 + loginByRiskVerify), plus Home Assistant passing the plain password to it.",
+      "repo": "DeebotUniverse/client.py",
+      "check": "pkgs-min-version",
+      "package": "home-assistant",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": 1920,
+      "tracking": [
+        "https://github.com/home-assistant/core/issues/194725",
+        "https://github.com/DeebotUniverse/client.py/pull/1920"
+      ],
+      "workaround": "hosts/linux/corehub/home-automation/ecovacs/default.nix -- services.home-assistant.pythonOverrides (deebot-client-login2.patch) and services.home-assistant.patches (home-assistant-ecovacs-password.patch) (FIXME(deebot-client-1920-ecovacs-login2)). Home Assistant comes from unstable nixpkgs (../unstable.nix), hence eval_host Daytona. min_version is null until a Home Assistant release carries a deebot-client with the login2 flow and passes it the password.",
+      "revert_action": "Once a Home Assistant release fixes home-assistant/core#194725 (a deebot-client with login2 / loginByRiskVerify, and the ecovacs component passing password=), set min_version to it; when unstable nixpkgs has it, delete the FIXME block and both .patch files in hosts/linux/corehub/home-automation/ecovacs/, deploy corehub, and confirm the ecovacs entry still loads after a Home Assistant restart."
     }
   ]
 }

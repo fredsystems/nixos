@@ -23,5 +23,7 @@
     ./fleet-alerts.nix
     ./alarmdotcom
     ./myq
+    ./ecovacs
+    ./rachio.nix
   ];
 }

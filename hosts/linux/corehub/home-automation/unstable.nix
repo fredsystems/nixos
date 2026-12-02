@@ -26,20 +26,47 @@ in
   disabledModules = [ "services/home-automation/home-assistant.nix" ];
   imports = [ "${inputs.nixpkgs}/nixos/modules/services/home-automation/home-assistant.nix" ];
 
-  options.services.home-assistant.unstablePkgs = lib.mkOption {
-    type = lib.types.raw;
-    readOnly = true;
-    default = unstable;
-    defaultText = lib.literalExpression "import inputs.nixpkgs { }";
-    description = "The unstable package set Home Assistant and its custom components come from.";
+  options.services.home-assistant = {
+    unstablePkgs = lib.mkOption {
+      type = lib.types.raw;
+      readOnly = true;
+      default = unstable;
+      defaultText = lib.literalExpression "import inputs.nixpkgs { }";
+      description = "The unstable package set Home Assistant and its custom components come from.";
+    };
+
+    # So a module can patch Home Assistant without owning `package`.
+    pythonOverrides = lib.mkOption {
+      type = lib.types.listOf (lib.types.functionTo (lib.types.functionTo lib.types.raw));
+      default = [ ];
+      example = lib.literalExpression "[ (final: prev: { foo = prev.foo.overridePythonAttrs { }; }) ]";
+      description = ''
+        Overlays on Home Assistant's Python package set, applied after
+        nixpkgs' own, so its components' dependencies can be patched.
+      '';
+    };
+
+    patches = lib.mkOption {
+      type = lib.types.listOf lib.types.path;
+      default = [ ];
+      description = "Patches to Home Assistant's own source.";
+    };
   };
 
   config = {
-    services.home-assistant.package = unstable.home-assistant.overrideAttrs (_: {
-      # As the module's own default: the install check runs the whole test
-      # suite.
-      doInstallCheck = false;
-    });
+    services.home-assistant.package =
+      let
+        cfg = config.services.home-assistant;
+      in
+      (unstable.home-assistant.override {
+        packageOverrides = lib.composeManyExtensions cfg.pythonOverrides;
+      }).overrideAttrs
+        (old: {
+          patches = (old.patches or [ ]) ++ cfg.patches;
+          # As the module's own default: the install check runs the whole test
+          # suite.
+          doInstallCheck = false;
+        });
 
   };
 }
