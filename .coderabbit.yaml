@@ -201,7 +201,9 @@ reviews:
         A `*.json` pin file here (`tmog.json`, `multiviewer-for-f1.json`) is
         a small, hand-reviewable `{version, url, hash}` record consumed by
         its matching `*.nix` file and its own `update-*.yaml` workflow --
-        verify the three fields stay consistent with each other.
+        verify the three fields stay consistent with each other. `g5a.json`
+        is the Go-source variant: `{version, hash, vendorHash}`, rewritten
+        by `scripts/update-g5a.sh` from upstream's `g5a-vX.Y.Z` tag.
     - path: ".github/workflows/**"
       instructions: |
         - Third-party actions must be pinned by full commit SHA with a

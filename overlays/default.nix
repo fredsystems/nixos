@@ -30,6 +30,10 @@ final: prev: {
 
   cider3 = final.callPackage ./cider.nix { };
 
+  # g5a Grafana dashboard TUI. Not in nixpkgs; pinned in overlays/g5a.json
+  # and bumped daily by update-g5a.yaml.
+  g5a = final.callPackage ./g5a.nix { };
+
   # nixpkgs' updater broke when the MultiViewer API stopped returning
   # download ids, leaving it stuck at 2.8.4. Pinned in
   # overlays/multiviewer-for-f1.json and bumped daily by

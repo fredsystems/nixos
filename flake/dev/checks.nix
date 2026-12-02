@@ -328,6 +328,25 @@
         '';
       };
 
+      # Hermetic tests for scripts/update-g5a.sh, the updater
+      # update-g5a.yaml runs daily, with a mock curl and nix: the 0/1/2 exit
+      # contract the workflow relies on, and that a failed or cancelled run
+      # never leaves overlays/g5a.json holding the provisional empty
+      # vendorHash.
+      updateG5aCheck = pkgs.writeShellApplication {
+        name = "check-update-g5a";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.gawk
+          pkgs.gnugrep
+          pkgs.coreutils
+          pkgs.diffutils
+        ];
+        text = ''
+          bash scripts/tests/update-g5a-test.sh
+        '';
+      };
+
       # Hermetic tests for scripts/opencode-node-modules-hash.sh (relock,
       # hash recording keyed by release + toolchain) and the warning/error
       # gate in renovate-relock.yaml's relock step, with a mock nix. The
@@ -686,6 +705,14 @@
               name = "nix build evaluation-warning gate tests";
               entry = "${pkgs.lib.getExe nixBuildNoWarningsCheck}";
               files = "^scripts/(nix-build-no-warnings|tests/nix-build-no-warnings-test)\\.sh$";
+              pass_filenames = false;
+            };
+
+            update-g5a = {
+              enable = true;
+              name = "g5a updater tests";
+              entry = "${pkgs.lib.getExe updateG5aCheck}";
+              files = "^scripts/(update-g5a|tests/update-g5a-test)\\.sh$";
               pass_filenames = false;
             };
 
@@ -1203,6 +1230,17 @@
           ''
             cd ${self}
             check-nix-build-no-warnings
+            touch "$out"
+          '';
+
+      update-g5a =
+        pkgs.runCommand "update-g5a-check"
+          {
+            nativeBuildInputs = [ updateG5aCheck ];
+          }
+          ''
+            cd ${self}
+            check-update-g5a
             touch "$out"
           '';
 

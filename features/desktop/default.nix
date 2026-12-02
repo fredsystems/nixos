@@ -36,6 +36,7 @@ in
     ./freminal
     ./freminal/linux-xdg.nix
     ./frext
+    ./g5a
     ./ghostty
     ./githubdesktop
     ./kitty
@@ -85,6 +86,7 @@ in
       fonts.enable = lib.mkDefault true;
       freminal.enable = lib.mkDefault true;
       frext.enable = lib.mkDefault true;
+      g5a.enable = lib.mkDefault true;
       ghostty.enable = lib.mkDefault true;
       githubdesktop.enable = lib.mkDefault true;
       kitty.enable = lib.mkDefault true;
