@@ -2,16 +2,90 @@
   "inputs": {
     "catppuccin": {
       "bases": {
-        "darwin": "18f5c867fc5fe9bf00a79a5f913d94b04bb196a796e4e336e74ee76864361958",
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121",
         "linux": "a81b5f9cb8352e215820037dbf46e82bd097da8f67d3ba57c3978578fb72405a"
       },
-      "classified_at": "2026-12-01T12:00:02Z",
+      "classified_at": "2026-12-02T11:03:16Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
       },
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "0a5b8d17532c17b5fad342bd2834584ed46889fc"
+    },
+    "freminal": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "dispatched_at": "2026-12-02T11:03:16Z",
+      "dispatched_rev": "74c0f2419ec644cc8e65f7599f4a428417d23c21",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "cf4bc875f80d0ff0dd3a72703cd6424be31bb639",
+      "upstream_rev": "74c0f2419ec644cc8e65f7599f4a428417d23c21"
+    },
+    "frext": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "dispatched_at": "2026-12-02T11:03:16Z",
+      "dispatched_rev": "e510a9cb6ba8fa6a361cf95114c5b2866529a118",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "ae60f8e4db7c01149e4205386c63460c3ee9f512",
+      "upstream_rev": "e510a9cb6ba8fa6a361cf95114c5b2866529a118"
+    },
+    "github-ci-exporter": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "c27407d18eb372e8b40c5ffa9b4756010e984db1",
+      "upstream_rev": "659d8d075554ba9dd0aa810f58c7cdd10d9a0a41"
+    },
+    "home-manager": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "dispatched_at": "2026-12-02T11:03:16Z",
+      "dispatched_rev": "295f61acff826eaff102259e13a929d6d35bea12",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "8773bc13147634e7cbde7342487fb0ee6b16314c",
+      "upstream_rev": "295f61acff826eaff102259e13a929d6d35bea12"
+    },
+    "niri": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "155c82341c41b817e95435c7f3471007a52ce279",
+      "upstream_rev": "3b3b5c01a6a59907bccf4261a3097956023e0319"
+    },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "dispatched_at": "2026-12-02T11:03:16Z",
+      "dispatched_rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
+      "upstream_rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c"
     },
     "nixpkgs-kernel": {
       "bases": {
@@ -25,6 +99,28 @@
       },
       "locked_rev": "39d1a6c4566dfdb75a27ae40a2ae3aad4df77408",
       "upstream_rev": "aab6c4dea3a88848bc0b5bfd02eab8a0276376c3"
+    },
+    "nixpkgs-stable": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "8ffbc60b79e394393670d18a3c9a6b3d72aac6eb",
+      "upstream_rev": "3fa8acbc070dd90e4fca0ddf94ed5d7a891c889b"
+    },
+    "nixvim": {
+      "bases": {
+        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121"
+      },
+      "classified_at": "2026-12-02T11:03:16Z",
+      "kinds": {
+        "darwin": "rebuild"
+      },
+      "locked_rev": "b67578f451bd779e79ec42f8153a403421a4b266",
+      "upstream_rev": "7d41d2cb455a3f1426e36339832b032731ef7d8b"
     }
   },
   "planned_at": "2026-12-02T10:49:25Z",
