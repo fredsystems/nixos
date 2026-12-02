@@ -2,10 +2,10 @@
   "inputs": {
     "catppuccin": {
       "bases": {
-        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121",
+        "darwin": "52b71192aabf7c7a5bf5dfb21c74626250de396b06f4e03231b98a6c84b1c8fa",
         "linux": "a48ffc275c195803169de35d85ca21dc4f3adb32f6ad039aaa9b3150f53f798e"
       },
-      "classified_at": "2026-12-02T16:33:03Z",
+      "classified_at": "2026-12-02T17:16:42Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -28,10 +28,10 @@
     },
     "niri": {
       "bases": {
-        "darwin": "7af66694bf43e3d53505b9c767fd53de64b5986d2d3f6b73ffd623006281e121",
+        "darwin": "52b71192aabf7c7a5bf5dfb21c74626250de396b06f4e03231b98a6c84b1c8fa",
         "linux": "a48ffc275c195803169de35d85ca21dc4f3adb32f6ad039aaa9b3150f53f798e"
       },
-      "classified_at": "2026-12-02T16:33:03Z",
+      "classified_at": "2026-12-02T17:16:42Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,10 +41,12 @@
     },
     "nixpkgs-kernel": {
       "bases": {
+        "darwin": "52b71192aabf7c7a5bf5dfb21c74626250de396b06f4e03231b98a6c84b1c8fa",
         "linux": "a48ffc275c195803169de35d85ca21dc4f3adb32f6ad039aaa9b3150f53f798e"
       },
-      "classified_at": "2026-12-02T16:33:03Z",
+      "classified_at": "2026-12-02T17:16:42Z",
       "kinds": {
+        "darwin": "none",
         "linux": "none"
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
@@ -52,12 +54,14 @@
     },
     "nixpkgs-stable": {
       "bases": {
+        "darwin": "52b71192aabf7c7a5bf5dfb21c74626250de396b06f4e03231b98a6c84b1c8fa",
         "linux": "a48ffc275c195803169de35d85ca21dc4f3adb32f6ad039aaa9b3150f53f798e"
       },
-      "classified_at": "2026-12-02T16:33:03Z",
+      "classified_at": "2026-12-02T17:16:42Z",
       "dispatched_at": "2026-12-02T16:33:03Z",
       "dispatched_rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
       "kinds": {
+        "darwin": "none",
         "linux": "source"
       },
       "locked_rev": "3fa8acbc070dd90e4fca0ddf94ed5d7a891c889b",
