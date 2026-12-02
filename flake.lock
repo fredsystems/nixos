@@ -921,11 +921,11 @@
     },
     "nixpkgs-kernel": {
       "locked": {
-        "lastModified": 1796107934,
-        "narHash": "sha256-faSx6jSDfrq+vIJvA3Qm1lGO14nc2srNs2OhbU3aSIQ=",
+        "lastModified": 1796158777,
+        "narHash": "sha256-vDrQ01qhEZzb44X7QAy9kfX0p0ni4EKaZdWepNPpxXE=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "92320a20531f57837ea4104e5aad60c8f5319bdd",
+        "rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
         "type": "github"
       },
       "original": {
