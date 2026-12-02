@@ -1,5 +1,6 @@
 {
   config,
+  pkgs,
   ...
 }:
 {
@@ -70,6 +71,25 @@
   # modules/base/deployment-meta.nix for the mechanism.
   deployment.criticalUnits."atticd.service" =
     "the binary cache every other node's deploy substitutes from";
+
+  # atticd's database (agent-docs/plans/PLAN_10_ATTIC_POSTGRES.md), over the
+  # Unix socket with peer authentication as the `atticd` user, so there is no
+  # password to keep. Restarting it takes attic down with it.
+  deployment.criticalUnits."postgresql.service" =
+    "the database of the binary cache every other node's deploy substitutes from";
+
+  services.postgresql = {
+    enable = true;
+    # Pinned: a major upgrade needs a dump and restore, so it is never implicit.
+    package = pkgs.postgresql_18;
+    ensureDatabases = [ "atticd" ];
+    ensureUsers = [
+      {
+        name = "atticd";
+        ensureDBOwnership = true;
+      }
+    ];
+  };
 
   services.atticd = {
     enable = true;
