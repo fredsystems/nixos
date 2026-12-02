@@ -128,11 +128,17 @@ final: prev: {
   # (https://github.com/NixOS/nixpkgs/issues/587050).  This mirrors
   # https://github.com/NixOS/nixpkgs/pull/596428 (unmerged, commit
   # 786030c5e0) on the unwrapped package: drop the disable-breaking-updates
-  # / stage-modules / stdout-redirect / commandLineArgs wrapper flags and
-  # instead set `disableUpdater` and `localModulesRoot` in
-  # resources/build_info.json at build time.  Done with overrideAttrs
-  # rather than callPackage on a patched copy of the recipe, which would be
+  # / stage-modules / stdout-redirect wrapper flags and instead set
+  # `disableUpdater` and `localModulesRoot` in resources/build_info.json at
+  # build time.  One deliberate deviation: the PR also deletes the
+  # `--add-flags commandLineArgs` line, which would make that argument a
+  # silent no-op, so it is kept.  Done with overrideAttrs rather than
+  # callPackage on a patched copy of the recipe, which would be
   # import-from-derivation.
+  #
+  # Wrapped in makeOverridable so `discord.override { withVencord = true; }`
+  # (and the package's own passthru.tests) still work: each override builds
+  # the unwrapped package from its own arguments, then patches that.
   #
   # Linux-only (darwin installs Discord from homebrew).  Self-disables once
   # upstream's postInstall already sets `disableUpdater`, and throws if the
@@ -144,39 +150,49 @@ final: prev: {
   discord =
     let
       inherit (prev) lib;
-      unwrapped = prev.discord.unwrappedDiscord;
-      updaterFlags =
-        lib.concatMapStrings (flag: "    ${flag} \\\n") [
-          "--run ${lib.getExe unwrapped.disableBreakingUpdates}"
-          ''--run "${unwrapped.stageModules} $out/opt/Discord/modules"''
-          "--run '[ -t 1 ] || exec > /dev/null 2>&1'"
-        ]
-        + "    --add-flags ''\n";
-      fixed = unwrapped.overrideAttrs (old: {
-        nativeBuildInputs = old.nativeBuildInputs ++ [ final.jq ];
-        installPhase =
-          let
-            stripped = lib.replaceStrings [ updaterFlags ] [ "" ] old.installPhase;
-          in
-          assert lib.assertMsg (stripped != old.installPhase)
-            "FIXME(nixpkgs-596428-discord-new-updater): discord's wrapper flags changed upstream; re-check the overlay";
-          stripped;
-        postInstall = ''
-          for app in $out/opt/*/; do
-            jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
-              "$app/resources/build_info.json" > build_info.json
-            install -m444 build_info.json "$app/resources/build_info.json"
-          done
-        ''
-        + old.postInstall;
-      });
+      withNewUpdater =
+        args:
+        let
+          base = prev.discord.override args;
+          unwrapped = base.unwrappedDiscord;
+          disableUpdates = args.disableUpdates or true;
+          updaterFlags = lib.concatMapStrings (flag: "    ${flag} \\\n") (
+            lib.optional disableUpdates "--run ${lib.getExe unwrapped.disableBreakingUpdates}"
+            ++ [
+              ''--run "${unwrapped.stageModules} $out/opt/Discord/modules"''
+              "--run '[ -t 1 ] || exec > /dev/null 2>&1'"
+            ]
+          );
+          fixed = unwrapped.overrideAttrs (old: {
+            nativeBuildInputs = old.nativeBuildInputs ++ [ final.jq ];
+            installPhase =
+              let
+                stripped = lib.replaceStrings [ updaterFlags ] [ "" ] old.installPhase;
+              in
+              assert lib.assertMsg (stripped != old.installPhase)
+                "FIXME(nixpkgs-596428-discord-new-updater): discord's wrapper flags changed upstream; re-check the overlay";
+              stripped;
+            postInstall =
+              lib.optionalString disableUpdates ''
+                for app in $out/opt/*/; do
+                  jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+                    "$app/resources/build_info.json" > build_info.json
+                  install -m444 build_info.json "$app/resources/build_info.json"
+                done
+              ''
+              + old.postInstall;
+          });
+        in
+        if
+          !prev.stdenv.hostPlatform.isLinux
+          || args ? unwrappedDiscord
+          || lib.hasInfix "disableUpdater" (unwrapped.postInstall or "")
+        then
+          base
+        else
+          base.override (args // { unwrappedDiscord = fixed; });
     in
-    if
-      !prev.stdenv.hostPlatform.isLinux || lib.hasInfix "disableUpdater" (unwrapped.postInstall or "")
-    then
-      prev.discord
-    else
-      prev.discord.override { unwrappedDiscord = fixed; };
+    lib.makeOverridable withNewUpdater { };
 
   # sbomnix source patches.  (The deriver-recovery patch that used to live
   # here, FIXME(sbomnix-substituted-deriver-drop), was retired at 1.9.0:
