@@ -24,5 +24,6 @@
     ./alarmdotcom
     ./myq
     ./ecovacs
+    ./rachio.nix
   ];
 }
