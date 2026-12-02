@@ -628,6 +628,23 @@
       ],
       "workaround": "hosts/linux/corehub/home-automation/ecovacs/default.nix -- services.home-assistant.pythonOverrides (deebot-client-login2.patch) and services.home-assistant.patches (home-assistant-ecovacs-password.patch) (FIXME(deebot-client-1920-ecovacs-login2)). Home Assistant comes from unstable nixpkgs (../unstable.nix), hence eval_host Daytona. min_version is null until a Home Assistant release carries a deebot-client with the login2 flow and passes it the password.",
       "revert_action": "Once a Home Assistant release fixes home-assistant/core#194725 (a deebot-client with login2 / loginByRiskVerify, and the ecovacs component passing password=), set min_version to it; when unstable nixpkgs has it, delete the FIXME block and both .patch files in hosts/linux/corehub/home-automation/ecovacs/, deploy corehub, and confirm the ecovacs entry still loads after a Home Assistant restart."
+    },
+    {
+      "id": "nixpkgs-596428-discord-new-updater",
+      "done": false,
+      "summary": "Discord 1.0.171 on Linux fails to launch (\"Cannot find module 'discord_desktop_core'\"): its new updater ignores the SKIP_HOST_UPDATE/SKIP_MODULE_UPDATE settings.json keys nixpkgs' disable-breaking-updates.py writes. Breaks both desktops (desktop.discord).",
+      "repo": "NixOS/nixpkgs",
+      "check": "pkgs-min-version",
+      "package": "discord",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": 596428,
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/pull/596428",
+        "https://github.com/NixOS/nixpkgs/issues/587050"
+      ],
+      "workaround": "overlays/default.nix -- Linux-only `discord` override that passes an overrideAttrs'd `unwrappedDiscord` mirroring PR #596428 (commit 786030c5e0): adds jq, strips the disable-breaking-updates / stage-modules / stdout-redirect / commandLineArgs wrapper flags from installPhase, and sets `disableUpdater` + `localModulesRoot` in resources/build_info.json in postInstall (see FIXME(nixpkgs-596428-discord-new-updater)). Self-disables once upstream's postInstall mentions `disableUpdater`; asserts if the stripped flags change shape.",
+      "revert_action": "min_version is null (BLOCKED) until #596428 merges; the checker nudges when it does. Then set min_version to the discord version carrying it, or confirm the fix commit is in our unstable pin. The overlay's gate should already have self-disabled (Daytona's discord drvPath equals the un-overlaid one). Delete the `discord` override and FIXME from overlays/default.nix, build `.#nixosConfigurations.Daytona.pkgs.discord`, confirm Discord launches on a desktop, then set `done: true`. If #596428 is closed unmerged, retarget this entry at whatever replaces it."
     }
   ]
 }
