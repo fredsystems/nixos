@@ -1,8 +1,13 @@
 {
-  "generated_at": 1796244619,
+  "generated_at": 1796249374,
   "hosts": {
     "Daytona": {
       "history": [
+        {
+          "at": 1796249374,
+          "rev": "4d641b634a22bde9b5cf6ccdcbafb36e94f9e86e",
+          "toplevel": "/nix/store/pqbx2gywp2794bsgv3m83qfvh9dh72kn-nixos-system-Daytona-27.05.20261201.c555305"
+        },
         {
           "at": 1796244619,
           "rev": "82bdce8758be548dfd6f04e607214b324fb440aa",
@@ -122,11 +127,6 @@
           "at": 1795670748,
           "rev": "fbd3e0c9b5c31476e44d802fc8156130c81f8743",
           "toplevel": "/nix/store/32r290919frvagyz9awnzkc9likyjnv5-nixos-system-Daytona-26.11.20261121.2786a2a"
-        },
-        {
-          "at": 1795612298,
-          "rev": "755d0c81939465d8f9197806a2f601be0270255f",
-          "toplevel": "/nix/store/gqk3dxaw6apsncy4bl1fwrkrb1rn4szg-nixos-system-Daytona-26.11.20261121.2786a2a"
         }
       ]
     },
@@ -1036,6 +1036,11 @@
     "maranello": {
       "history": [
         {
+          "at": 1796249374,
+          "rev": "4d641b634a22bde9b5cf6ccdcbafb36e94f9e86e",
+          "toplevel": "/nix/store/gmlkn9v8fk43alwbnqc68k9na6yclbia-nixos-system-maranello-27.05.20261201.c555305"
+        },
+        {
           "at": 1796244619,
           "rev": "82bdce8758be548dfd6f04e607214b324fb440aa",
           "toplevel": "/nix/store/71x0by61xf95j4vgg8nchna0ggdc90f3-nixos-system-maranello-27.05.20261201.c555305"
@@ -1154,11 +1159,6 @@
           "at": 1795670748,
           "rev": "fbd3e0c9b5c31476e44d802fc8156130c81f8743",
           "toplevel": "/nix/store/2wnybvw1531zb86bpq6jbyan1n0dfjbm-nixos-system-maranello-26.11.20261121.2786a2a"
-        },
-        {
-          "at": 1795612298,
-          "rev": "755d0c81939465d8f9197806a2f601be0270255f",
-          "toplevel": "/nix/store/kq3rzxk9p9xlrr5pk0j2mbw7dnwkifjr-nixos-system-maranello-26.11.20261121.2786a2a"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "82bdce8758be548dfd6f04e607214b324fb440aa",
+  "rev": "4d641b634a22bde9b5cf6ccdcbafb36e94f9e86e",
   "schema": 1
 }
