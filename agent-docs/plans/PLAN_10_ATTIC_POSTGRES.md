@@ -209,12 +209,38 @@ sets the cut-over window.
 
 Verification: as listed; a failure is a stop (the gate above).
 
+Done 2026-12-02, passed:
+
+- **The copy took 96 s** from the live `server.db` (2 s snapshot, 7 s
+  export, 85 s load, 1 s `ANALYZE`): cache 1, nar 42,838, chunk
+  3,172,486, object 53,112, chunkref 6,751,204 rows, all equal, and the
+  keypair identical. Digests of `object` and `chunk` matched, NULL and
+  empty strings survived the CSV, booleans and timestamps converted
+  (timestamps to PostgreSQL's microseconds), the 15 migration rows
+  matched, `atticd` owned all six tables, and the sequences continued past
+  the copied maximum.
+- **Served from the copy** on `:8081`, as `atticd` in a transient unit
+  with `DynamicUser`, `PrivateUsers` and `ProtectSystem=strict`: the
+  narinfo of a maranello system closure was byte-identical to the live
+  server's, signature included, and its NAR had the same SHA-256.
+- **One finding: the URL must name the role.** Without `user=` in the
+  URL, sqlx sends the name the process sees for itself, which inside
+  `PrivateUsers` is `anonymous`; PostgreSQL identified the peer as
+  `atticd` and refused the mismatch. `&user=atticd` fixes it, still with
+  peer authentication; 10.4's URL carries it.
+
+Uploads and GC were not exercised against the copy: a second server would
+write chunks into the live storage. They use the same connection and
+authentication.
+
 ### 10.4 -- atticd on PostgreSQL
 
 Scope: `modules/services/attic/attic_server.nix`.
 
-What: `settings.database.url = "postgresql:///atticd?host=/run/postgresql"`
-(the module then orders atticd after `postgresql.target`); atticd's
+What: `settings.database.url =
+"postgresql:///atticd?host=/run/postgresql&user=atticd"` (the role must be
+named; see 10.3. The module then orders atticd after
+`postgresql.target`); atticd's
 `ExecStartPre` runs `atticd --mode db-migrations` and then `psql`
 creating `local_idx_object_nar_id ON object (nar_id)` and
 `local_idx_nar_nar_hash ON nar (nar_hash)` with `IF NOT EXISTS`; the GC
