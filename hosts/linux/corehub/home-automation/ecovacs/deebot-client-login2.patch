@@ -1,0 +1,402 @@
+diff --git a/deebot_client/authentication.py b/deebot_client/authentication.py
+index daf28815f..c3c857f70 100644
+--- a/deebot_client/authentication.py
++++ b/deebot_client/authentication.py
+@@ -39,7 +39,7 @@
+ _CLIENT_SECRET = "6c319b2a5cd3e66e39159c2e28f2fce9"  # noqa: S105
+ _AUTH_CLIENT_KEY = "1520391491841"
+ _AUTH_CLIENT_SECRET = "77ef58ce3afbe337da74aa8c5ab963a9"  # noqa: S105
+-_PRIVATE_API_PATH_FORMAT = "/v1/private/{country}/{lang}/{deviceId}/{appCode}/{appVersion}/{channel}/{deviceType}/{endpoint}"
++_PRIVATE_API_PATH_FORMAT = "/{apiVersion}/private/{country}/{lang}/{deviceId}/{appCode}/{appVersion}/{channel}/{deviceType}/{endpoint}"
+ _GLOBAL_AUTHCODE_PATH = "/v1/global/auth/getAuthCode"
+ _PUBLIC_KEY_CONFIG = "PUBLIC.KEY.CONFIG"
+ # How long teardown waits for subscribers to store new account credentials.
+@@ -47,7 +47,7 @@
+ _META = {
+     "lang": "EN",
+     "appCode": "global_e",
+-    "appVersion": "3.14.0",
++    "appVersion": "3.16.1",
+     "channel": "google_play",
+     "deviceType": "1",
+ }
+@@ -109,12 +109,16 @@ def __init__(
+         account_id: str,
+         password_hash: str,
+         *,
++        password: str | None = None,
+         on_account_credentials: Callable[[AccountCredentials], None] | None = None,
+     ) -> None:
+         self._config = config
+         self._account_id = account_id
+         self._password_hash = password_hash
++        self._password = password
+         self._on_account_credentials = on_account_credentials
++        self._risk_ticket: str | None = None
++        self._verify_id: str | None = None
+
+         self._meta: dict[str, str] = {
+             **_META,
+@@ -126,29 +130,41 @@ def __init__(
+     async def login(self) -> Credentials:
+         """Login using username and password."""
+         _LOGGER.debug("Start login to EcovacsAPI")
+-        login_password_resp = await self.__call_login_api(
+-            self._account_id, self._password_hash
+-        )
+-        return await self.__complete_login(
+-            login_password_resp, "Invalid login response"
+-        )
++        if self._password is not None and self._config.country != COUNTRY_CHINA:
++            response = await self.__call_login2_api(self._password)
++        else:
++            response = await self.__call_login_api(
++                self._account_id, self._password_hash
++            )
++        return await self.__complete_login(response, "Invalid login response")
+
+     async def request_device_verification_code(self) -> None:
+         """Request a one-time email code to verify the configured device ID."""
+-        encrypted_email = await self.__encrypt_account(self._account_id)
+-        await self.__call_private_api(
++        encrypted_email = await self.__encrypt(self._account_id)
++        response = await self.__call_private_api(
+             "user/sendEmailVerifyCode",
+             {
+                 "encryptEmail": encrypted_email,
+-                "verifyType": "EMAIL_VERIFY_DEVICE",
++                "verifyType": "EMAIL_LOGIN_RISK_CHECK"
++                if self._risk_ticket
++                else "EMAIL_VERIFY_DEVICE",
+                 "supportChar": "N",
+                 "isForce": "N",
+             },
+         )
++        if isinstance(response, dict) and isinstance(
++            verify_id := response.get("verifyId"), str
++        ):
++            self._verify_id = verify_id
+
+     async def verify_device(self, verification_code: str) -> Credentials:
+         """Verify the configured device ID using a one-time email code."""
+-        encrypted_account = await self.__encrypt_account(self._account_id)
++        if self._risk_ticket is not None and self._verify_id is not None:
++            return await self.__login_by_risk_verify(
++                self._risk_ticket, self._verify_id, verification_code
++            )
++
++        encrypted_account = await self.__encrypt(self._account_id)
+         response = await self.__call_private_api(
+             "user/verifyDevice",
+             {
+@@ -161,6 +177,26 @@ async def verify_device(self, verification_code: str) -> Credentials:
+         )
+         return await self.__complete_login(response, "Invalid verifyDevice response")
+
++    async def __login_by_risk_verify(
++        self, risk_ticket: str, verify_id: str, verification_code: str
++    ) -> Credentials:
++        """Complete a login, which was flagged as risky, using an email code."""
++        response = await self.__call_private_api(
++            "user/loginByRiskVerify",
++            {
++                "riskTicket": risk_ticket,
++                "encryptEmail": await self.__encrypt(self._account_id),
++                "verifyId": verify_id,
++                "verifyCode": verification_code.strip(),
++            },
++            api_version="v2",
++        )
++        credentials = await self.__complete_login(
++            response, "Invalid loginByRiskVerify response"
++        )
++        self._risk_ticket = self._verify_id = None
++        return credentials
++
+     async def __complete_login(self, response: Any, error: str) -> Credentials:
+         """Complete login using the Ecovacs user credentials of the response."""
+         data = self.__expect_dict(response, error)
+@@ -245,13 +281,40 @@ async def __call_login_api(self, account_id: str, password_hash: str) -> Any:
+             endpoint, {"account": account_id, "password": password_hash}
+         )
+
++    async def __call_login2_api(self, password: str) -> Any:
++        """Login like the Ecovacs app, which may require a risk verification."""
++        _LOGGER.debug("calling login2 api")
++        response = await self.__call_private_api(
++            "user/login2",
++            {
++                "encryptAccount": await self.__encrypt(self._account_id),
++                "encryptPwd": await self.__encrypt(password),
++            },
++            api_version="v2",
++        )
++        data = self.__expect_dict(response, "Invalid login response")
++        result = data.get("loginResult")
++        if result == "HIGH_RISK" and isinstance(
++            risk_ticket := data.get("riskTicket"), str
++        ):
++            self._risk_ticket = risk_ticket
++            self._verify_id = None
++            msg = f"Login verification required ({data.get('loginRiskScene')})"
++            raise DeviceVerificationRequiredError(msg)
++        if result != "SUCCESS":
++            msg = f"Login rejected ({result})"
++            raise AuthenticationError(msg)
++        return data
++
+     async def __call_private_api(
+-        self, endpoint: str, params: dict[str, str | int]
++        self, endpoint: str, params: dict[str, str | int], *, api_version: str = "v1"
+     ) -> Any:
+         """Call a signed private authentication API endpoint."""
+         url = urljoin(
+             self._config.login_url,
+-            _PRIVATE_API_PATH_FORMAT.format(endpoint=endpoint, **self._meta),
++            _PRIVATE_API_PATH_FORMAT.format(
++                apiVersion=api_version, endpoint=endpoint, **self._meta
++            ),
+         )
+         return await self.__do_auth_response(
+             url,
+@@ -312,10 +375,10 @@ def __load_public_key(config_value: str) -> RsaPublicKey:
+             msg = f"Invalid Ecovacs public key: {ex}"
+             raise AuthenticationError(msg) from ex
+
+-    async def __encrypt_account(self, account: str) -> str:
++    async def __encrypt(self, value: str) -> str:
+         public_key = await self.__get_public_key()
+         # PKCS1v15 padding is required by the Ecovacs api
+-        encrypted = public_key.encrypt_pkcs1v15(account.encode())
++        encrypted = public_key.encrypt_pkcs1v15(value.encode())
+         return base64.b64encode(encrypted).decode()
+
+     @staticmethod
+@@ -480,12 +543,14 @@ def __init__(
+         account_id: str,
+         password_hash: str,
+         *,
++        password: str | None = None,
+         account_credentials: AccountCredentials | None = None,
+     ) -> None:
+         self._auth_client = _AuthClient(
+             config,
+             account_id,
+             password_hash,
++            password=password,
+             on_account_credentials=self._set_account_credentials,
+         )
+
+diff --git a/deebot_client/logging_filter.py b/deebot_client/logging_filter.py
+index 4ba3ab291..8cd9c8a07 100644
+--- a/deebot_client/logging_filter.py
++++ b/deebot_client/logging_filter.py
+@@ -16,6 +16,7 @@ class SanitizeFilter(Filter):
+         "email",
+         "login",
+         "mobile",
++        "ticket",
+         "token",
+         "uid",
+         "user",
+diff --git a/tests/test_authentication.py b/tests/test_authentication.py
+index 597881ec6..10b655129 100644
+--- a/tests/test_authentication.py
++++ b/tests/test_authentication.py
+@@ -32,6 +32,7 @@
+
+ _ACCOUNT_ID = "test@example.com"
+ _PASSWORD_HASH = "password-hash"  # noqa: S105
++_PASSWORD = "p@ss+word/="  # noqa: S105
+ _DEVICE_ID = "ABC12345"
+ _PUBLIC_KEY_CONFIG = "PUBLIC.KEY.CONFIG"
+
+@@ -114,10 +115,19 @@ def _public_key_config(
+
+ def _successful_responses(private_key: rsa.RSAPrivateKey) -> dict[str, Any]:
+     """Return the responses of a successful login and device verification."""
+-    user = {"code": "0000", "data": {"uid": "user-id", "accessToken": "access-token"}}
++    user_data = {"uid": "user-id", "accessToken": "access-token"}
++    user = {"code": "0000", "data": user_data}
+     return {
+         "login": user,
+         "loginCheckMobile": user,
++        "login2": {
++            "code": "0000",
++            "data": {**user_data, "loginResult": "SUCCESS", "riskTicket": None},
++        },
++        "loginByRiskVerify": {
++            "code": "0000",
++            "data": {**user_data, "loginResult": "SUCCESS", "riskTicket": None},
++        },
+         "verifyDevice": user,
+         "sendEmailVerifyCode": {"code": "0000", "data": {"verifyId": "verify-id"}},
+         "getAuthCode": {"code": "0000", "data": {"authCode": "auth-code"}},
+@@ -170,6 +180,38 @@ async def auth(
+     await authenticator.teardown()
+
+
++@pytest.fixture
++async def password_auth(
++    session: ClientSession, api: _FakeEcovacsApi, alpha_2_country: str
++) -> AsyncGenerator[Authenticator]:
++    authenticator = Authenticator(
++        create_rest_config(
++            session=session,
++            device_id=_DEVICE_ID,
++            alpha_2_country=alpha_2_country,
++            override_rest_url=api.url,
++        ),
++        _ACCOUNT_ID,
++        _PASSWORD_HASH,
++        password=_PASSWORD,
++    )
++    yield authenticator
++    await authenticator.teardown()
++
++
++def _require_risk_verification(api: _FakeEcovacsApi) -> None:
++    api.responses["login2"] = {
++        "code": "0000",
++        "data": {
++            "uid": None,
++            "accessToken": None,
++            "loginResult": "HIGH_RISK",
++            "riskTicket": "risk-ticket",
++            "loginRiskScene": "NEW_DEVICE",
++        },
++    }
++
++
+ def _decrypt_parameter(
+     private_key: rsa.RSAPrivateKey, params: dict[str, Any], parameter: str
+ ) -> str:
+@@ -293,7 +335,7 @@ async def test_login_completes_login_and_sanitizes_response_log(
+
+     request = api.requests["login"][0]
+     assert request.path == (
+-        f"/v1/private/us/EN/{_DEVICE_ID}/global_e/3.14.0/google_play/1/user/login"
++        f"/v1/private/us/EN/{_DEVICE_ID}/global_e/3.16.1/google_play/1/user/login"
+     )
+     assert request.query["account"] == _ACCOUNT_ID
+     assert request.query["password"] == _PASSWORD_HASH
+@@ -329,7 +371,7 @@ async def test_login_china_uses_check_mobile_endpoint(
+
+     assert credentials.token == "portal-token"  # noqa: S105
+     assert api.requests["loginCheckMobile"][0].path == (
+-        f"/v1/private/cn/EN/{_DEVICE_ID}/global_e/3.14.0/google_play/1/user/loginCheckMobile"
++        f"/v1/private/cn/EN/{_DEVICE_ID}/global_e/3.16.1/google_play/1/user/loginCheckMobile"
+     )
+     portal_json = api.requests["user.do"][0].json
+     assert portal_json is not None
+@@ -612,3 +654,110 @@ async def _store(account: AccountCredentials) -> None:
+     assert stored == [
+         AccountCredentials(access_token="access-token", user_id="user-id")  # noqa: S106
+     ]
++
++
++async def test_password_login_uses_encrypted_login2(
++    api: _FakeEcovacsApi,
++    password_auth: Authenticator,
++    private_key: rsa.RSAPrivateKey,
++) -> None:
++    credentials = await password_auth.authenticate()
++
++    assert credentials.token == "portal-token"  # noqa: S105
++    assert password_auth.account_credentials == AccountCredentials(
++        access_token="access-token",  # noqa: S106
++        user_id="user-id",
++    )
++    request = api.requests["login2"][0]
++    assert request.path == (
++        f"/v2/private/us/EN/{_DEVICE_ID}/global_e/3.16.1/google_play/1/user/login2"
++    )
++    assert _decrypt_parameter(private_key, request.query, "encryptAccount") == (
++        _ACCOUNT_ID
++    )
++    assert _decrypt_parameter(private_key, request.query, "encryptPwd") == _PASSWORD
++    assert "account" not in request.query
++    assert "password" not in request.query
++    assert "login" not in api.requests
++
++
++async def test_password_login_risk_verification_with_email_code(
++    api: _FakeEcovacsApi,
++    password_auth: Authenticator,
++    private_key: rsa.RSAPrivateKey,
++    caplog: pytest.LogCaptureFixture,
++) -> None:
++    _require_risk_verification(api)
++
++    with pytest.raises(DeviceVerificationRequiredError, match="NEW_DEVICE"):
++        await password_auth.authenticate()
++
++    await password_auth.request_device_verification_code()
++    params = api.requests["sendEmailVerifyCode"][0].query
++    assert params["verifyType"] == "EMAIL_LOGIN_RISK_CHECK"
++
++    credentials = await password_auth.verify_device(" 123456 ")
++
++    assert credentials.token == "portal-token"  # noqa: S105
++    assert password_auth.account_credentials == AccountCredentials(
++        access_token="access-token",  # noqa: S106
++        user_id="user-id",
++    )
++    request = api.requests["loginByRiskVerify"][0]
++    assert request.path == (
++        f"/v2/private/us/EN/{_DEVICE_ID}/global_e/3.16.1/google_play/1/user/loginByRiskVerify"
++    )
++    assert request.query["riskTicket"] == "risk-ticket"
++    assert request.query["verifyId"] == "verify-id"
++    assert request.query["verifyCode"] == "123456"
++    assert _decrypt_parameter(private_key, request.query, "encryptEmail") == (
++        _ACCOUNT_ID
++    )
++    assert "verifyDevice" not in api.requests
++    assert "risk-ticket" not in caplog.text
++
++
++async def test_risk_verification_keeps_ticket_after_wrong_code(
++    api: _FakeEcovacsApi, password_auth: Authenticator
++) -> None:
++    _require_risk_verification(api)
++    with pytest.raises(DeviceVerificationRequiredError):
++        await password_auth.authenticate()
++    await password_auth.request_device_verification_code()
++    correct_response = api.responses["loginByRiskVerify"]
++    api.responses["loginByRiskVerify"] = {
++        "code": "1012",
++        "msg": "Wrong code",
++        "data": None,
++    }
++
++    with pytest.raises(InvalidVerificationCodeError):
++        await password_auth.verify_device("000000")
++
++    api.responses["loginByRiskVerify"] = correct_response
++    await password_auth.verify_device("123456")
++
++    assert len(api.requests["loginByRiskVerify"]) == 2
++    assert "verifyDevice" not in api.requests
++
++
++@pytest.mark.parametrize("login_result", ["PASSWORD_ERROR", "MEDIUM_RISK", None])
++async def test_password_login_rejects_other_login_results(
++    api: _FakeEcovacsApi, password_auth: Authenticator, login_result: str | None
++) -> None:
++    api.responses["login2"]["data"]["loginResult"] = login_result
++
++    with pytest.raises(AuthenticationError, match="Login rejected"):
++        await password_auth.authenticate()
++
++    assert "getAuthCode" not in api.requests
++
++
++@pytest.mark.parametrize("alpha_2_country", ["CN"])
++async def test_password_login_china_uses_check_mobile_endpoint(
++    api: _FakeEcovacsApi, password_auth: Authenticator
++) -> None:
++    await password_auth.authenticate()
++
++    assert api.requests["loginCheckMobile"][0].query["password"] == _PASSWORD_HASH
++    assert "login2" not in api.requests
