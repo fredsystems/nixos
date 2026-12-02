@@ -263,6 +263,16 @@ pushed before the cut-over, no pool or lock errors in the journal, and a
 green CI run that pushes. Rollback: revert 10.4's `database.url`, deploy,
 restart; `server.db` is untouched.
 
+Done 2026-12-02, 15:43-15:46. CI was idle; atticd was stopped at 15:43:50,
+the copy verified in 96 s (the same counts as the rehearsal, keypair
+identical), and the deploy had atticd serving from PostgreSQL at 15:45:50:
+about 2 minutes down. Its `ExecStartPre` created both indexes. Verified: an
+anonymous `nix-cache-info`; the pre-move maranello narinfo and NAR as in the
+rehearsal; a new path pushed from a desktop, landing in PostgreSQL (53,112 to
+53,113 objects) and served back signed; `nix store verify` accepting both with
+the fleet's key; no errors in atticd's journal; three pooled connections as
+`atticd`. The green CI run is this plan's PR, which pushes fredhub.
+
 ### 10.6 -- Runbook
 
 Scope: `agent-docs/ATTIC_OPERATIONS.md`.
