@@ -112,19 +112,6 @@
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "4691ae751d04d00e787c50133f94a85d7fae4431"
     },
-    "precommit-base": {
-      "bases": {
-        "darwin": "c7b3e03af2b3d4fcaf6f9e53f75c416d877feec3ec1c4a1c2a2966e97bcbe1f0",
-        "linux": "bcfae1e80996fdbc870b8b90b19787982130dba9c476fb240ce94e766e247437"
-      },
-      "classified_at": "2026-12-03T19:30:49Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "dcdc6d932b89879162333125d8e95cfb5ef6b00c",
-      "upstream_rev": "6e3fb5fd274b3ab44f2c35eb42b54158afe354b2"
-    },
     "sops-nix": {
       "bases": {
         "darwin": "c7b3e03af2b3d4fcaf6f9e53f75c416d877feec3ec1c4a1c2a2966e97bcbe1f0",
@@ -152,6 +139,6 @@
       "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-03T19:17:18Z",
+  "planned_at": "2026-12-03T20:17:25Z",
   "version": 1
 }
