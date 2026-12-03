@@ -188,11 +188,19 @@
     # itself through workflow_dispatch instead. See the exporter README's
     # "Workflow scheduler" for catch-up, retry, and spreading behaviour.
     #
+    # CADENCE
+    #
+    # Flake updates are weekly: pre-commit-checks on Friday, everything else
+    # on Sunday 05:00 UTC. The one monthly job is nixos' manual input set
+    # (nixpkgs-kernel), held back because a server kernel bump means a
+    # planned reboot.
+    #
     # ORDERING
     #
     # `after` waits for the upstream run to finish AND its update-* PRs to
     # merge, so a downstream flake update locks the upstream's new commit in
-    # the same cycle rather than a week or a month later:
+    # the same cycle rather than a week later. Jobs due in the same tick are
+    # ordered within it:
     #
     #   pre-commit-checks -> everything (every repo's `precommit` input)
     #   npm-chck          -> fred-dev-tools, fred-site, zabnatca-site,
@@ -202,14 +210,10 @@
     # RENOVATE
     #
     # Renovate runs in every repository except nixos during 00:00-00:59 UTC on
-    # the 1st. Everything that used to run monthly at `0 0 1 * *` -- colliding
-    # with that window -- now runs on the last day of the month (`L`), so the
-    # sweep sees updated locks. common-github-workflows matters most: 103
-    # workflow references across sdr-enthusiasts pin `sdre.yml@<sha> # main`,
-    # and Renovate bumps that pin to whatever main is when it runs. Month-end
-    # timeline (UTC): pre-commit-checks 12:00, then npm-chck and
-    # common-github-workflows 14:00, then every other monthly repo 16:00 --
-    # eight hours of slack for CI and automerge before 00:00.
+    # the 1st. With weekly updates the sweep always finds locks at most a week
+    # old. common-github-workflows matters most: 103 workflow references
+    # across sdr-enthusiasts pin `sdre.yml@<sha> # main`, and Renovate bumps
+    # that pin to whatever main is when it runs.
     #
     # No code-scanning or check_*_version workflows: those stay on GitHub's
     # own schedule.
@@ -237,10 +241,8 @@
           inherit name workflow cron;
           repos = [ "fredsystems/nixos" ];
         };
-        precommitBoth = [
-          "pre-commit-checks-weekly"
-          "pre-commit-checks-month-end"
-        ];
+        # The weekly fleet-wide flake run.
+        sunday = "0 5 * * 0";
       in
       {
         mode = "live";
@@ -252,65 +254,72 @@
         jobs = [
           # --- Flake updates: the roots -------------------------------------
 
-          # Weekly on Friday, ahead of Sunday's fleet-wide run.
+          # Friday, ahead of Sunday's fleet-wide run.
           (updateFlakes "pre-commit-checks-weekly" [ "fredsystems/pre-commit-checks" ] "0 6 * * 5" { })
-          # And at month end, ahead of everything monthly.
-          (updateFlakes "pre-commit-checks-month-end" [ "fredsystems/pre-commit-checks" ] "0 12 L * *" { })
-          (updateFlakes "npm-chck" [ "fredsystems/npm-chck" ] "0 14 L * *" {
-            after = [ "pre-commit-checks-month-end" ];
+          (updateFlakes "npm-chck" [ "fredsystems/npm-chck" ] sunday {
+            after = [ "pre-commit-checks-weekly" ];
           })
-          (updateFlakes "common-github-workflows" [ "sdr-enthusiasts/common-github-workflows" ] "0 14 L * *" {
-            after = [ "pre-commit-checks-month-end" ];
+          (updateFlakes "common-github-workflows" [ "sdr-enthusiasts/common-github-workflows" ] sunday {
+            after = [ "pre-commit-checks-weekly" ];
           })
 
-          # --- Flake updates: monthly ---------------------------------------
+          # --- Flake updates: Sunday ----------------------------------------
 
           # Every fredsystems repository with update-flakes.yaml that no other
           # job names explicitly (nixos, zabbid, fred-dev-tools,
           # pre-commit-checks and npm-chck all do), so a new *public* flake
-          # repository joins the month-end run without an edit here.
+          # repository joins the weekly run without an edit here.
           #
           # Private repositories must be listed explicitly. `owner/*` expands
           # from the collector's repository discovery, which runs on
           # github_pat_public_ro and so never sees a private repository; an
           # explicit entry is validated with the dispatch token, which does.
           # zabnatca-site is the one private flake repository today.
-          (updateFlakes "fredsystems-monthly"
+          (updateFlakes "fredsystems-weekly"
             [
               "fredsystems/*"
               "fredsystems/zabnatca-site"
             ]
-            "0 16 L * *"
+            sunday
             {
               after = [
-                "pre-commit-checks-month-end"
+                "pre-commit-checks-weekly"
                 "npm-chck"
               ];
             }
           )
-          (updateFlakes "docker-acarshub" [ "sdr-enthusiasts/docker-acarshub" ] "0 16 L * *" {
+          (updateFlakes "docker-acarshub" [ "sdr-enthusiasts/docker-acarshub" ] sunday {
             after = [
-              "pre-commit-checks-month-end"
+              "pre-commit-checks-weekly"
+              "npm-chck"
+            ];
+          })
+          # Every other sdr-enthusiasts repository with update-flakes.yaml.
+          # After npm-chck too, for sdre-image-api's `npm-chck` input.
+          (updateFlakes "sdr-enthusiasts-weekly" [ "sdr-enthusiasts/*" ] sunday {
+            after = [
+              "pre-commit-checks-weekly"
               "npm-chck"
             ];
           })
 
-          # --- Flake updates: weekly and faster -----------------------------
+          # --- Flake updates: twice daily -----------------------------------
 
-          # Every other sdr-enthusiasts repository with update-flakes.yaml.
-          (updateFlakes "sdr-enthusiasts-weekly" [ "sdr-enthusiasts/*" ] "0 5 * * 0" {
+          (updateFlakes "zabbid" [ "fredsystems/zabbid" ] "0 */12 * * *" {
             after = [ "pre-commit-checks-weekly" ];
           })
-          (updateFlakes "zabbid" [ "fredsystems/zabbid" ] "0 */12 * * *" { after = precommitBoth; })
           (updateFlakes "fred-dev-tools" [ "fredsystems/fred-dev-tools" ] "0 */12 * * *" {
-            after = precommitBoth ++ [ "npm-chck" ];
+            after = [
+              "pre-commit-checks-weekly"
+              "npm-chck"
+            ];
           })
 
           # nixos branches on its inputs, not on which cron fired: `auto` is
           # the weekly auto-merge set, `manual` the reviewed monthly set
           # (nixpkgs-kernel). Manual inputs are not Renovate-related, so the
           # 1st stays.
-          (updateFlakes "nixos-update-flakes-auto" [ "fredsystems/nixos" ] "0 5 * * 0" {
+          (updateFlakes "nixos-update-flakes-auto" [ "fredsystems/nixos" ] sunday {
             inputs.target = "auto";
             after = [ "pre-commit-checks-weekly" ];
           })
