@@ -620,3 +620,254 @@ tests:
             exp_annotations:
               summary: "github-ci-exporter data is stale"
               description: "No successful collection cycle for 2h 30m 0s, despite the exporter being reachable."
+
+  # ---------------------------------------------------------------------------
+  # github-scheduler
+  # ---------------------------------------------------------------------------
+
+  - interval: 1m
+    name: GitHubSchedulerNotTicking fires when the loop stops
+    input_series:
+      - series: 'github_scheduler_last_tick_timestamp_seconds{job="github-ci", instance="127.0.0.1:9418"}'
+        values: "0+0x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GitHubSchedulerNotTicking
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: github-ci
+              instance: 127.0.0.1:9418
+            exp_annotations:
+              summary: "github-ci-exporter's workflow scheduler has stopped"
+              description: "The scheduler has not completed a tick for 20m 0s. Nothing it owns is being dispatched."
+
+  # A tick every minute: the timestamp advances with the clock.
+  - interval: 1m
+    name: GitHubSchedulerNotTicking stays silent while the loop runs
+    input_series:
+      - series: 'github_scheduler_last_tick_timestamp_seconds{job="github-ci"}'
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GitHubSchedulerNotTicking
+        exp_alerts: []
+
+  - interval: 5m
+    name: GitHubSchedulerGaveUp fires on gave_up and not on the outcomes beside it
+    input_series:
+      - series: 'github_scheduler_last_outcome{scheduler_job="sdr-enthusiasts-weekly", org="sdr-enthusiasts", repo="docker-tar1090", workflow="update-flakes.yaml", value="gave_up", job="github-ci"}'
+        values: "1+0x6"
+      - series: 'github_scheduler_last_outcome{scheduler_job="sdr-enthusiasts-weekly", org="sdr-enthusiasts", repo="docker-tar1090", workflow="update-flakes.yaml", value="success", job="github-ci"}'
+        values: "0+0x6"
+      # Every outcome is published, as 0 when it is not the current one.
+      - series: 'github_scheduler_last_outcome{scheduler_job="sdr-enthusiasts-weekly", org="sdr-enthusiasts", repo="docker-piaware", workflow="update-flakes.yaml", value="gave_up", job="github-ci"}'
+        values: "0+0x6"
+      - series: 'github_scheduler_last_outcome{scheduler_job="sdr-enthusiasts-weekly", org="sdr-enthusiasts", repo="docker-piaware", workflow="update-flakes.yaml", value="success", job="github-ci"}'
+        values: "1+0x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GitHubSchedulerGaveUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: sdr-enthusiasts-weekly
+              org: sdr-enthusiasts
+              repo: docker-tar1090
+              workflow: update-flakes.yaml
+              value: gave_up
+              job: github-ci
+            exp_annotations:
+              summary: "Scheduler gave up on update-flakes.yaml in sdr-enthusiasts/docker-tar1090"
+              description: "Scheduler job sdr-enthusiasts-weekly ended gave_up: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
+
+  - interval: 5m
+    name: GitHubSchedulerGaveUp fires on unresolved too
+    input_series:
+      - series: 'github_scheduler_last_outcome{scheduler_job="nixos-flake-input-watch", org="fredsystems", repo="nixos", workflow="flake-input-watch.yaml", value="unresolved", job="github-ci"}'
+        values: "1+0x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GitHubSchedulerGaveUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: nixos-flake-input-watch
+              org: fredsystems
+              repo: nixos
+              workflow: flake-input-watch.yaml
+              value: unresolved
+              job: github-ci
+            exp_annotations:
+              summary: "Scheduler gave up on flake-input-watch.yaml in fredsystems/nixos"
+              description: "Scheduler job nixos-flake-input-watch ended unresolved: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
+
+  - interval: 5m
+    name: GitHubSchedulerDispatchRejected fires on a rejected dispatch
+    input_series:
+      - series: 'github_scheduler_last_outcome{scheduler_job="nixos-update-flakes-auto", org="fredsystems", repo="nixos", workflow="update-flakes.yaml", value="rejected", job="github-ci"}'
+        values: "1+0x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GitHubSchedulerDispatchRejected
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: nixos-update-flakes-auto
+              org: fredsystems
+              repo: nixos
+              workflow: update-flakes.yaml
+              value: rejected
+              job: github-ci
+            exp_annotations:
+              summary: "GitHub rejected dispatching update-flakes.yaml in fredsystems/nixos"
+              description: "Scheduler job nixos-update-flakes-auto could not dispatch. Check the job's inputs and ref against the workflow's workflow_dispatch block, and the exporter's log for GitHub's reason."
+
+  - interval: 5m
+    name: GitHubSchedulerTaskInvalid fires for a disabled workflow after an hour
+    input_series:
+      - series: 'github_scheduler_task_validation{scheduler_job="zabbid", org="fredsystems", repo="zabbid", workflow="update-flakes.yaml", value="workflow_disabled", job="github-ci"}'
+        values: "1+0x20"
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: GitHubSchedulerTaskInvalid
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: GitHubSchedulerTaskInvalid
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: zabbid
+              org: fredsystems
+              repo: zabbid
+              workflow: update-flakes.yaml
+              value: workflow_disabled
+              job: github-ci
+            exp_annotations:
+              summary: "Scheduler cannot run update-flakes.yaml in fredsystems/zabbid"
+              description: "Scheduler job zabbid is not schedulable there: workflow_disabled."
+
+  # pending is a transient lookup failure, retried hourly; valid is fine.
+  - interval: 5m
+    name: GitHubSchedulerTaskInvalid stays silent for valid and pending tasks
+    input_series:
+      - series: 'github_scheduler_task_validation{scheduler_job="zabbid", org="fredsystems", repo="zabbid", workflow="update-flakes.yaml", value="pending", job="github-ci"}'
+        values: "1+0x20"
+      - series: 'github_scheduler_task_validation{scheduler_job="fred-dev-tools", org="fredsystems", repo="fred-dev-tools", workflow="update-flakes.yaml", value="valid", job="github-ci"}'
+        values: "1+0x20"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: GitHubSchedulerTaskInvalid
+        exp_alerts: []
+
+  - interval: 5m
+    name: GitHubSchedulerOccurrenceStuck fires in live mode
+    input_series:
+      # Due 30000s (8h20m) before t=0.
+      - series: 'github_scheduler_current_due_timestamp_seconds{scheduler_job="nixos-fleet-manifest", org="fredsystems", repo="nixos", workflow="fleet-manifest.yaml", job="github-ci"}'
+        values: "-30000+0x10"
+      - series: 'github_scheduler_mode{mode="live", job="github-ci"}'
+        values: "1+0x10"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GitHubSchedulerOccurrenceStuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: nixos-fleet-manifest
+              org: fredsystems
+              repo: nixos
+              workflow: fleet-manifest.yaml
+              job: github-ci
+            exp_annotations:
+              summary: "Scheduled fleet-manifest.yaml in fredsystems/nixos has not finished"
+              description: "Scheduler job nixos-fleet-manifest's occurrence has been in progress for 8h 40m 0s. Check /scheduler.json on corehub for its phase."
+
+  # A dry run observes GitHub's own run for up to a day; that is GitHub being
+  # late, which is what the dry run is there to measure.
+  - interval: 5m
+    name: GitHubSchedulerOccurrenceStuck stays silent in dry run
+    input_series:
+      - series: 'github_scheduler_current_due_timestamp_seconds{scheduler_job="nixos-fleet-manifest", org="fredsystems", repo="nixos", workflow="fleet-manifest.yaml", job="github-ci"}'
+        values: "-30000+0x10"
+      - series: 'github_scheduler_mode{mode="dry-run", job="github-ci"}'
+        values: "1+0x10"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GitHubSchedulerOccurrenceStuck
+        exp_alerts: []
+
+  - interval: 5m
+    name: GitHubSchedulerMissedOccurrence fires for a recent skip
+    input_series:
+      - series: 'github_scheduler_last_outcome{scheduler_job="nixos-cve-scan", org="fredsystems", repo="nixos", workflow="cve-scan.yaml", value="missed", job="github-ci"}'
+        values: "1+0x6"
+      - series: 'github_scheduler_last_finish_timestamp_seconds{scheduler_job="nixos-cve-scan", org="fredsystems", repo="nixos", workflow="cve-scan.yaml", job="github-ci"}'
+        values: "-3600+0x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GitHubSchedulerMissedOccurrence
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: nixos-cve-scan
+              org: fredsystems
+              repo: nixos
+              workflow: cve-scan.yaml
+              value: missed
+              job: github-ci
+            exp_annotations:
+              summary: "Scheduler skipped a missed cve-scan.yaml in fredsystems/nixos"
+              description: "Scheduler job nixos-cve-scan came due while the exporter was down and is past its catch-up window. Dispatch it by hand if this cycle matters."
+
+  # The outcome stays `missed` until the next occurrence finishes; for a
+  # monthly job that is weeks of an alert nobody can clear.
+  - interval: 5m
+    name: GitHubSchedulerMissedOccurrence stops a day after the skip
+    input_series:
+      - series: 'github_scheduler_last_outcome{scheduler_job="nixos-cve-scan", org="fredsystems", repo="nixos", workflow="cve-scan.yaml", value="missed", job="github-ci"}'
+        values: "1+0x6"
+      - series: 'github_scheduler_last_finish_timestamp_seconds{scheduler_job="nixos-cve-scan", org="fredsystems", repo="nixos", workflow="cve-scan.yaml", job="github-ci"}'
+        values: "-100000+0x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GitHubSchedulerMissedOccurrence
+        exp_alerts: []
+
+  - interval: 5m
+    name: GitHubScheduleStillPresent fires two days into live mode
+    input_series:
+      - series: 'github_scheduler_github_schedule_present{scheduler_job="zabbid", org="fredsystems", repo="zabbid", workflow="update-flakes.yaml", job="github-ci"}'
+        values: "1+0x600"
+      - series: 'github_scheduler_mode{mode="live", job="github-ci"}'
+        values: "1+0x600"
+    alert_rule_test:
+      - eval_time: 47h
+        alertname: GitHubScheduleStillPresent
+        exp_alerts: []
+      - eval_time: 49h
+        alertname: GitHubScheduleStillPresent
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: zabbid
+              org: fredsystems
+              repo: zabbid
+              workflow: update-flakes.yaml
+              job: github-ci
+            exp_annotations:
+              summary: "update-flakes.yaml in fredsystems/zabbid is scheduled twice"
+              description: "The scheduler is live for job zabbid, but the workflow file still has a schedule: block, so GitHub runs it as well. Remove the block."
+
+  # In dry run GitHub's schedule is the thing being observed; it must stay.
+  - interval: 5m
+    name: GitHubScheduleStillPresent stays silent in dry run
+    input_series:
+      - series: 'github_scheduler_github_schedule_present{scheduler_job="zabbid", org="fredsystems", repo="zabbid", workflow="update-flakes.yaml", job="github-ci"}'
+        values: "1+0x600"
+      - series: 'github_scheduler_mode{mode="dry-run", job="github-ci"}'
+        values: "1+0x600"
+    alert_rule_test:
+      - eval_time: 49h
+        alertname: GitHubScheduleStillPresent
+        exp_alerts: []

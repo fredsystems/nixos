@@ -249,8 +249,18 @@ fi
 #     Per-host coverage and collector health are the runtime rules' job --
 #     SystemdUserUnitsMetricsMissing, SystemdUserUnitsMetricsStale,
 #     SystemdUserUnitsCollectorFailing and SystemdUserManagerUnreachable.
+#
+#   github_scheduler_current_due_timestamp_seconds
+#     github-ci-exporter's scheduler emits one series per task with an
+#     occurrence in progress. Between occurrences -- the normal state for
+#     most tasks most of the time, and possibly every task at once in live
+#     mode -- there is none. GitHubSchedulerOccurrenceStuck needs nothing to
+#     fire on then. The always-present github_scheduler_last_tick_timestamp_seconds
+#     and github_scheduler_task_validation are checked normally, so a
+#     scheduler that stopped publishing is still caught.
 CONDITIONAL_METRICS=(
     fwupd_device_update_info
+    github_scheduler_current_due_timestamp_seconds
     github_flake_input_update_pr_open
     github_flake_input_outdated_since_timestamp_seconds
     github_flake_input_impact

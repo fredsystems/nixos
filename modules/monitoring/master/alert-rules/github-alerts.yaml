@@ -227,6 +227,118 @@ groups:
           summary: "GitHub API budget low for {{ $labels.resource }}"
           description: "Only {{ $value }} requests remain in the {{ $labels.resource }} pool. The exporter will start skipping cycles as it approaches its reserve."
 
+  # The exporter's workflow scheduler, which fires scheduled workflows through
+  # workflow_dispatch because GitHub's own schedule trigger is best-effort
+  # (modules/monitoring/master/github-ci-exporter.nix).
+  #
+  # The scheduler job is the scheduler_job label. `job` is Prometheus' own
+  # scrape-target label, which is why the exporter does not reuse it.
+  #
+  # Nothing here alerts on a workflow simply not having run:
+  # GitHubScheduledWorkflowStale already does, and keeps doing so after a
+  # schedule: block is removed, because the exporter feeds the scheduler's
+  # cron into github_workflow_expected_interval_seconds. These rules cover
+  # the scheduler's own failure modes, which that rule would only notice
+  # days later.
+  - name: github-scheduler
+    rules:
+      # The loop has stopped while the process is still up and scraping fine,
+      # so GitHubExporterDown cannot see it. Ten ticks of slack on a 1m tick.
+      - alert: GitHubSchedulerNotTicking
+        expr: time() - github_scheduler_last_tick_timestamp_seconds > 600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "github-ci-exporter's workflow scheduler has stopped"
+          description: "The scheduler has not completed a tick for {{ $value | humanizeDuration }}. Nothing it owns is being dispatched."
+
+      # Every attempt failed on GitHub's side -- the run never started, sat in
+      # the queue, or lost its runner each time -- or GitHub could not even be
+      # asked whether a run existed for two hours (`unresolved`). A genuine
+      # workflow failure is neither; it surfaces as
+      # GitHubCIFailingDefaultBranch instead.
+      - alert: GitHubSchedulerGaveUp
+        expr: github_scheduler_last_outcome{value=~"gave_up|unresolved"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scheduler gave up on {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
+          description: "Scheduler job {{ $labels.scheduler_job }} ended {{ $labels.value }}: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
+
+      # GitHub refused the dispatch: a disabled workflow, a missing ref, or an
+      # input the workflow no longer declares. Retrying cannot help, so it is
+      # not retried, and every future occurrence will fail the same way.
+      - alert: GitHubSchedulerDispatchRejected
+        expr: github_scheduler_last_outcome{value="rejected"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GitHub rejected dispatching {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
+          description: "Scheduler job {{ $labels.scheduler_job }} could not dispatch. Check the job's inputs and ref against the workflow's workflow_dispatch block, and the exporter's log for GitHub's reason."
+
+      # A task the configuration names explicitly but cannot run: the
+      # repository is archived or unreadable to the token, the workflow file
+      # is gone, disabled, or lacks workflow_dispatch. `owner/*` jobs drop a
+      # repository without the workflow instead of reporting it, so this only
+      # fires for a real misconfiguration. 1h, because validation re-runs
+      # hourly and a transient lookup failure reports `pending`, not invalid.
+      - alert: GitHubSchedulerTaskInvalid
+        expr: github_scheduler_task_validation{value!~"valid|pending"} == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scheduler cannot run {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
+          description: "Scheduler job {{ $labels.scheduler_job }} is not schedulable there: {{ $labels.value }}."
+
+      # An occurrence still in progress eight hours after it was due: longer
+      # than the 6h dependency wait plus every retry. Live only -- a dry run
+      # observes GitHub's own run for up to a day, which is GitHub's lateness
+      # being measured, not the scheduler being stuck.
+      - alert: GitHubSchedulerOccurrenceStuck
+        expr: |
+          (time() - github_scheduler_current_due_timestamp_seconds > 8 * 60 * 60)
+          and on () (github_scheduler_mode{mode="live"} == 1)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scheduled {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }} has not finished"
+          description: "Scheduler job {{ $labels.scheduler_job }}'s occurrence has been in progress for {{ $value | humanizeDuration }}. Check /scheduler.json on corehub for its phase."
+
+      # An occurrence came due while the exporter was down, and it was down
+      # past the catch-up window, so it was skipped rather than fired late.
+      # Bounded to a day after the skip: the outcome stays `missed` until the
+      # next occurrence finishes, which for a monthly job is a month.
+      - alert: GitHubSchedulerMissedOccurrence
+        expr: |
+          github_scheduler_last_outcome{value="missed"} == 1
+          and on (scheduler_job, org, repo, workflow)
+          (time() - github_scheduler_last_finish_timestamp_seconds < 24 * 60 * 60)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scheduler skipped a missed {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
+          description: "Scheduler job {{ $labels.scheduler_job }} came due while the exporter was down and is past its catch-up window. Dispatch it by hand if this cycle matters."
+
+      # Live, but the workflow still declares its own schedule:, so GitHub
+      # fires it too -- usually hours later, as a second run. Two days is the
+      # rollout window for removing the blocks after the switch.
+      - alert: GitHubScheduleStillPresent
+        expr: |
+          github_scheduler_github_schedule_present == 1
+          and on () (github_scheduler_mode{mode="live"} == 1)
+        for: 48h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }} is scheduled twice"
+          description: "The scheduler is live for job {{ $labels.scheduler_job }}, but the workflow file still has a schedule: block, so GitHub runs it as well. Remove the block."
+
   # Flake inputs of the repositories github-ci-exporter tracks (flake_repos),
   # and the NixOS channels they follow. See
   # agent-docs/plans/PLAN_03_FLAKE_INPUT_TRACKING.md.
