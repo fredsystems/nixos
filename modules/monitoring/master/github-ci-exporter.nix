@@ -265,14 +265,27 @@
 
           # Every fredsystems repository with update-flakes.yaml that no other
           # job names explicitly (nixos, zabbid, fred-dev-tools,
-          # pre-commit-checks and npm-chck all do), so a new flake repository
-          # joins the month-end run without an edit here.
-          (updateFlakes "fredsystems-monthly" [ "fredsystems/*" ] "0 16 L * *" {
-            after = [
-              "pre-commit-checks-month-end"
-              "npm-chck"
-            ];
-          })
+          # pre-commit-checks and npm-chck all do), so a new *public* flake
+          # repository joins the month-end run without an edit here.
+          #
+          # Private repositories must be listed explicitly. `owner/*` expands
+          # from the collector's repository discovery, which runs on
+          # github_pat_public_ro and so never sees a private repository; an
+          # explicit entry is validated with the dispatch token, which does.
+          # zabnatca-site is the one private flake repository today.
+          (updateFlakes "fredsystems-monthly"
+            [
+              "fredsystems/*"
+              "fredsystems/zabnatca-site"
+            ]
+            "0 16 L * *"
+            {
+              after = [
+                "pre-commit-checks-month-end"
+                "npm-chck"
+              ];
+            }
+          )
           (updateFlakes "docker-acarshub" [ "sdr-enthusiasts/docker-acarshub" ] "0 16 L * *" {
             after = [
               "pre-commit-checks-month-end"
