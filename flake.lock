@@ -624,11 +624,11 @@
         "rust-overlay": "rust-overlay_6"
       },
       "locked": {
-        "lastModified": 1796264638,
-        "narHash": "sha256-vJkb/iEdfSRts588oslS6j2emc8FXXFMwcFYfzBO/dI=",
+        "lastModified": 1796313170,
+        "narHash": "sha256-0JQyNaRea4h61MyEhf9bPe+yLfVggPh5n/SIgYM2tBw=",
         "owner": "FredSystems",
         "repo": "github-ci-exporter",
-        "rev": "d4019c61b16adf2af37776916dc7a100c5180a1b",
+        "rev": "e0c59f70d07f88107dd195baf74c68180f3c02a8",
         "type": "github"
       },
       "original": {
