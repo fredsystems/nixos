@@ -17,16 +17,13 @@ name: update-syncclipboard
 # both pins so they move together; renovate.json5 disables the image so the two
 # cannot race. scripts/sync-syncclipboard.sh carries the full reasoning.
 #
-# Runs at :40 rather than on the hour. GitHub documents the top of the hour as
-# its highest-contention slot for scheduled workflows and drops queued jobs
-# under load.
 
 on:
-  schedule:
-    - cron: "40 4 * * *"
+  # Dispatched daily by github-ci-exporter's scheduler
+  # (nixos-update-syncclipboard in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
-# Static group name: the daily cron and a manual dispatch open/update the
+# Static group name: the daily scheduled dispatch and a manual one open/update the
 # same PR branch. cancel-in-progress must stay false -- a cancelled run
 # could leave the branch mid-update (one pin moved, the other not yet),
 # which is exactly the divergence this workflow exists to prevent.

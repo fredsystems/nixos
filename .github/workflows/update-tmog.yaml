@@ -6,16 +6,13 @@ name: update-tmog
 # Renovate included -- watches upstream's release manifest
 # (https://www.tmog.org/downloads/release-linux.json).
 #
-# Runs at :55 rather than on the hour. GitHub documents the top of the hour
-# as its highest-contention slot for scheduled workflows and drops queued
-# jobs under load.
 
 on:
-  schedule:
-    - cron: "55 4 * * *"
+  # Dispatched daily by github-ci-exporter's scheduler
+  # (nixos-update-tmog in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
-# Static group name: the daily cron and a manual dispatch open/update the
+# Static group name: the daily scheduled dispatch and a manual one open/update the
 # same PR branch. cancel-in-progress must stay false so a cancelled run
 # cannot leave a pushed branch with no PR attached.
 concurrency:

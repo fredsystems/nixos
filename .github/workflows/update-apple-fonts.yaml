@@ -29,11 +29,11 @@ name: update-apple-fonts
 # builds and caches it.
 
 on:
-  schedule:
-    - cron: "15 5 * * 1"
+  # Dispatched weekly by github-ci-exporter's scheduler
+  # (nixos-update-apple-fonts in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
-# Static group name: the weekly cron and a manual dispatch open/update the
+# Static group name: the weekly scheduled dispatch and a manual one open/update the
 # same PR branch. cancel-in-progress must stay false -- a cancelled run
 # could leave the branch mid-update (hash rewritten, PR body not yet
 # refreshed), which is worse than letting a redundant run finish.

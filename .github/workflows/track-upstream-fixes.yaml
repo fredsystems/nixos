@@ -20,10 +20,10 @@ name: track-upstream-fixes
 # weeks advertising finished work.
 
 on:
-  schedule:
-    # Weekly, an hour after the flake auto-update run so any release that just
-    # landed in nixpkgs is reflected by the time we look.
-    - cron: "0 6 * * 0"
+  # Weekly, dispatched by github-ci-exporter's scheduler once the flake
+  # auto-update run has finished and its PRs have merged, so any release that
+  # just landed in nixpkgs is reflected by the time we look
+  # (nixos-track-upstream-fixes in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
   # Re-check whenever the manifest itself changes, so editing the tracker gives
   # immediate feedback.
