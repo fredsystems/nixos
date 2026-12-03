@@ -679,7 +679,28 @@ tests:
               job: github-ci
             exp_annotations:
               summary: "Scheduler gave up on update-flakes.yaml in sdr-enthusiasts/docker-tar1090"
-              description: "Every attempt of scheduler job sdr-enthusiasts-weekly failed for reasons that were GitHub's, not the workflow's. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
+              description: "Scheduler job sdr-enthusiasts-weekly ended gave_up: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
+
+  - interval: 5m
+    name: GitHubSchedulerGaveUp fires on unresolved too
+    input_series:
+      - series: 'github_scheduler_last_outcome{scheduler_job="nixos-flake-input-watch", org="fredsystems", repo="nixos", workflow="flake-input-watch.yaml", value="unresolved", job="github-ci"}'
+        values: "1+0x6"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: GitHubSchedulerGaveUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              scheduler_job: nixos-flake-input-watch
+              org: fredsystems
+              repo: nixos
+              workflow: flake-input-watch.yaml
+              value: unresolved
+              job: github-ci
+            exp_annotations:
+              summary: "Scheduler gave up on flake-input-watch.yaml in fredsystems/nixos"
+              description: "Scheduler job nixos-flake-input-watch ended unresolved: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
 
   - interval: 5m
     name: GitHubSchedulerDispatchRejected fires on a rejected dispatch

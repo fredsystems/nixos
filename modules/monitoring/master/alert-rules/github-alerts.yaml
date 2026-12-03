@@ -254,16 +254,18 @@ groups:
           description: "The scheduler has not completed a tick for {{ $value | humanizeDuration }}. Nothing it owns is being dispatched."
 
       # Every attempt failed on GitHub's side -- the run never started, sat in
-      # the queue, or lost its runner each time. A genuine workflow failure is
-      # not this; it surfaces as GitHubCIFailingDefaultBranch instead.
+      # the queue, or lost its runner each time -- or GitHub could not even be
+      # asked whether a run existed for two hours (`unresolved`). A genuine
+      # workflow failure is neither; it surfaces as
+      # GitHubCIFailingDefaultBranch instead.
       - alert: GitHubSchedulerGaveUp
-        expr: github_scheduler_last_outcome{value="gave_up"} == 1
+        expr: github_scheduler_last_outcome{value=~"gave_up|unresolved"} == 1
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "Scheduler gave up on {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
-          description: "Every attempt of scheduler job {{ $labels.scheduler_job }} failed for reasons that were GitHub's, not the workflow's. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
+          description: "Scheduler job {{ $labels.scheduler_job }} ended {{ $labels.value }}: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
 
       # GitHub refused the dispatch: a disabled workflow, a missing ref, or an
       # input the workflow no longer declares. Retrying cannot help, so it is
