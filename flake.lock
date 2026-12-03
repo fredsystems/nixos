@@ -112,11 +112,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1795903977,
-        "narHash": "sha256-GaQGLQzA3o/Mo9iOnPVHfCpyaY6QI8Vzecb+4+WWgCI=",
+        "lastModified": 1796324930,
+        "narHash": "sha256-glr7cCUWG3tk8q52Y62ihe4WYslkZloTxux0b3RC3TI=",
         "owner": "zhaofengli",
         "repo": "colmena",
-        "rev": "129f1e5e53b6ebb683a06b444160a54e352984f8",
+        "rev": "858a26f2f3b2c410ea94563640e93113ef8f5629",
         "type": "github"
       },
       "original": {
