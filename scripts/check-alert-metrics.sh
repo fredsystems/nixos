@@ -258,9 +258,17 @@ fi
 #     fire on then. The always-present github_scheduler_last_tick_timestamp_seconds
 #     and github_scheduler_task_validation are checked normally, so a
 #     scheduler that stopped publishing is still caught.
+#
+#   github_scheduler_phase
+#     Same lifetime as github_scheduler_current_due_timestamp_seconds: one
+#     series per task with an occurrence in progress, none between them.
+#     GitHubSchedulerOccurrenceStuck only uses it to exclude observing
+#     occurrences, which with no occurrence in progress have nothing to
+#     exclude.
 CONDITIONAL_METRICS=(
     fwupd_device_update_info
     github_scheduler_current_due_timestamp_seconds
+    github_scheduler_phase
     github_flake_input_update_pr_open
     github_flake_input_outdated_since_timestamp_seconds
     github_flake_input_impact

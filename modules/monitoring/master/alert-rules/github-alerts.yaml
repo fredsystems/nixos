@@ -295,12 +295,19 @@ groups:
           description: "Scheduler job {{ $labels.scheduler_job }} is not schedulable there: {{ $labels.value }}."
 
       # An occurrence still in progress eight hours after it was due: longer
-      # than the 6h dependency wait plus every retry. Live only -- a dry run
-      # observes GitHub's own run for up to a day, which is GitHub's lateness
-      # being measured, not the scheduler being stuck.
+      # than the 6h dependency wait plus every retry. Live only, and never in
+      # the `observing` phase: observing waits for GitHub's own scheduled run
+      # for up to a day, and the engine ends it by itself. That is GitHub's
+      # lateness being measured, not the scheduler being stuck -- and an
+      # observation started in dry run carries over into live, as the five
+      # daily nixos updaters' did on the 2026-12-03 switch.
       - alert: GitHubSchedulerOccurrenceStuck
         expr: |
-          (time() - github_scheduler_current_due_timestamp_seconds > 8 * 60 * 60)
+          (
+            (time() - github_scheduler_current_due_timestamp_seconds > 8 * 60 * 60)
+            unless on (scheduler_job, org, repo, workflow)
+            (github_scheduler_phase{value="observing"} == 1)
+          )
           and on () (github_scheduler_mode{mode="live"} == 1)
         for: 15m
         labels:
