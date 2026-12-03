@@ -125,6 +125,13 @@
       group = "grafana";
       mode = "0444";
     };
+
+    "grafana/provisioning/dashboards/github/github-scheduler.json" = {
+      source = ./dashboards/github-scheduler.json;
+      user = "grafana";
+      group = "grafana";
+      mode = "0444";
+    };
   };
 
   services = {
