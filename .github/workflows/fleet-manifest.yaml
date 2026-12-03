@@ -39,9 +39,9 @@ on:
   # three consumers pays for branch history. Note this relies on the
   # changed-hosts report diffing paths rather than matching on revision --
   # otherwise every scheduled run would claim all nine hosts had changed.
-  schedule:
-    - cron: "17 */6 * * *"
-
+  #
+  # github-ci-exporter's scheduler dispatches the 6-hourly run
+  # (nixos-fleet-manifest in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
 # Serialise pushes to the manifest branch. Two runs racing would make one of

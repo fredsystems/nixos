@@ -214,14 +214,16 @@
     # No code-scanning or check_*_version workflows: those stay on GitHub's
     # own schedule.
     #
-    # ROLLOUT
+    # SCHEDULE BLOCKS
     #
-    # dry-run first: every decision is made and published, nothing is
-    # dispatched, and GitHub's own scheduled run is observed in its place
-    # (github_scheduler_github_lag_seconds). Once it has been checked over
-    # a weekend, switch to "live" and then remove the `schedule:` blocks --
-    # in that order, since a live scheduler adopts a run GitHub has already
-    # started instead of duplicating it.
+    # A workflow listed here must not also have a `schedule:` trigger: no job
+    # sets adopt_scheduled_runs, so GitHub's own run would be a second run of
+    # the same occurrence rather than standing in for the dispatch. nixos'
+    # own workflows have none. GitHubScheduleStillPresent fires on any that
+    # does.
+    #
+    # Setting mode = "dry-run" stops all dispatching without losing state; the
+    # workflows then run only when dispatched by hand until it is set back.
     scheduler =
       let
         updateFlakes =
@@ -241,7 +243,7 @@
         ];
       in
       {
-        mode = "dry-run";
+        mode = "live";
         tokenFiles = {
           fredsystems = config.sops.secrets.github_dispatch_fredsystems.path;
           sdr-enthusiasts = config.sops.secrets.github_dispatch_sdr_enthusiasts.path;
@@ -331,6 +333,7 @@
           (nixosJob "nixos-cache-flake-inputs" "cache-flake-inputs.yaml" "45 4 * * *")
           (nixosJob "nixos-cve-scan" "cve-scan.yaml" "0 7 * * 1")
           (nixosJob "nixos-update-apple-fonts" "update-apple-fonts.yaml" "15 5 * * 1")
+          (nixosJob "nixos-update-g5a" "update-g5a.yaml" "35 4 * * *")
           (nixosJob "nixos-update-ha-components" "update-ha-components.yaml" "50 4 * * *")
           (nixosJob "nixos-update-multiviewer" "update-multiviewer.yaml" "50 4 * * *")
           (nixosJob "nixos-update-syncclipboard" "update-syncclipboard.yaml" "40 4 * * *")

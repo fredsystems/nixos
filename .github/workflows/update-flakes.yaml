@@ -2,13 +2,16 @@
 name: update-flakes
 
 on:
-  schedule:
-    # Weekly auto-merge run for everything except the manual-merge inputs.
-    - cron: "0 5 * * 0"
-    # Monthly run for the manual-merge inputs (currently: nixpkgs-kernel).
-    # Server kernel bumps require a planned reboot, so they get reviewed
-    # by hand instead of riding the auto-merge train.
-    - cron: "0 6 1 * *"
+  # github-ci-exporter's scheduler dispatches both regular runs
+  # (modules/monitoring/master/github-ci-exporter.nix):
+  #
+  #   nixos-update-flakes-auto    weekly, target=auto: everything except the
+  #                               manual-merge inputs, auto-merged.
+  #   nixos-update-flakes-manual  monthly, target=manual: the manual-merge
+  #                               inputs (currently: nixpkgs-kernel). Server
+  #                               kernel bumps require a planned reboot, so
+  #                               they get reviewed by hand instead of riding
+  #                               the auto-merge train.
   workflow_dispatch:
     inputs:
       target:
@@ -107,7 +110,6 @@ jobs:
         # puts both inputs of a group in one concurrency group.
         env:
           EVENT: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           TARGET: ${{ github.event.inputs.target }}
           SINGLE_INPUT: ${{ github.event.inputs.single_input }}
           POLICY: ${{ runner.temp }}/flake-input-policy.json
@@ -159,13 +161,6 @@ jobs:
           run_auto=false
           run_manual=false
           case "$EVENT" in
-            schedule)
-              if [[ "$SCHEDULE" == "0 5 * * 0" ]]; then
-                run_auto=true
-              elif [[ "$SCHEDULE" == "0 6 1 * *" ]]; then
-                run_manual=true
-              fi
-              ;;
             workflow_dispatch)
               case "$TARGET" in
                 auto)   run_auto=true ;;

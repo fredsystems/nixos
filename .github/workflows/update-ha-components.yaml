@@ -10,12 +10,10 @@ name: update-ha-components
 # MyQ opens the garage door, so the owner reviews each bump and its release
 # notes before it deploys.
 #
-# Runs at :50 rather than on the hour. GitHub documents the top of the hour
-# as its highest-contention slot for scheduled workflows.
 
 on:
-  schedule:
-    - cron: "50 4 * * *"
+  # Dispatched daily by github-ci-exporter's scheduler
+  # (nixos-update-ha-components in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
 permissions:
@@ -32,7 +30,7 @@ jobs:
         component:
           - alarmdotcom
           - myq
-    # Per component: the daily cron and a manual dispatch open/update the same
+    # Per component: the daily scheduled dispatch and a manual one open/update the same
     # PR branch. cancel-in-progress must stay false so a cancelled run cannot
     # leave a pushed branch with no PR attached.
     concurrency:

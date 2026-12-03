@@ -31,7 +31,7 @@ name: Cache Flake Inputs
 # Retention caveat: these paths are not part of any deployed closure, so
 # they are roots of nothing. If the `fred` cache is ever configured to
 # reap unreferenced NARs, this guard silently erodes -- the daily
-# schedule below re-warms it, but check the cache's retention settings
+# scheduled dispatch re-warms it, but check the cache's retention settings
 # before relying on it.
 
 on:
@@ -42,15 +42,14 @@ on:
       - "flake.lock"
       - ".github/workflows/cache-flake-inputs.yaml"
 
-  # Daily, so a cache that has lost paths (retention, manual GC) refills
-  # itself without waiting for the next lock bump.
-  schedule:
-    - cron: "45 4 * * *"
-
+  # Also daily, so a cache that has lost paths (retention, manual GC) refills
+  # itself without waiting for the next lock bump: github-ci-exporter's
+  # scheduler dispatches it (nixos-cache-flake-inputs in
+  # modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
-# Static group name: push-to-main, the daily schedule, and a manual
-# dispatch all archive the same input set to the same cache.
+# Static group name: push-to-main, the daily scheduled dispatch, and a
+# manual one all archive the same input set to the same cache.
 # cancel-in-progress must stay false -- this pushes NARs to Attic, and a
 # cancelled push should not be interrupted mid-upload.
 concurrency:

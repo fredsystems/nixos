@@ -26,8 +26,8 @@ name: flake-input-watch
 # for this workflow feeds FlakeWatchStale.
 
 on:
-  schedule:
-    - cron: "17 * * * *"
+  # Dispatched hourly by github-ci-exporter's scheduler
+  # (nixos-flake-input-watch in modules/monitoring/master/github-ci-exporter.nix).
   workflow_dispatch:
 
 permissions:
