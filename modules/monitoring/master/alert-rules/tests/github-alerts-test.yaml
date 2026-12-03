@@ -766,6 +766,8 @@ tests:
       # Due 30000s (8h20m) before t=0.
       - series: 'github_scheduler_current_due_timestamp_seconds{scheduler_job="nixos-fleet-manifest", org="fredsystems", repo="nixos", workflow="fleet-manifest.yaml", job="github-ci"}'
         values: "-30000+0x10"
+      - series: 'github_scheduler_phase{scheduler_job="nixos-fleet-manifest", org="fredsystems", repo="nixos", workflow="fleet-manifest.yaml", value="tracking", job="github-ci"}'
+        values: "1+0x10"
       - series: 'github_scheduler_mode{mode="live", job="github-ci"}'
         values: "1+0x10"
     alert_rule_test:
@@ -791,6 +793,23 @@ tests:
       - series: 'github_scheduler_current_due_timestamp_seconds{scheduler_job="nixos-fleet-manifest", org="fredsystems", repo="nixos", workflow="fleet-manifest.yaml", job="github-ci"}'
         values: "-30000+0x10"
       - series: 'github_scheduler_mode{mode="dry-run", job="github-ci"}'
+        values: "1+0x10"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GitHubSchedulerOccurrenceStuck
+        exp_alerts: []
+
+  # An observation started in dry run carries over into live and runs to the
+  # next occurrence. The engine ends it itself, so it is not stuck -- this is
+  # the 2026-12-03 false alarm on the five daily nixos updaters.
+  - interval: 5m
+    name: GitHubSchedulerOccurrenceStuck stays silent while observing in live mode
+    input_series:
+      - series: 'github_scheduler_current_due_timestamp_seconds{scheduler_job="nixos-update-tmog", org="fredsystems", repo="nixos", workflow="update-tmog.yaml", job="github-ci"}'
+        values: "-54000+0x10"
+      - series: 'github_scheduler_phase{scheduler_job="nixos-update-tmog", org="fredsystems", repo="nixos", workflow="update-tmog.yaml", value="observing", job="github-ci"}'
+        values: "1+0x10"
+      - series: 'github_scheduler_mode{mode="live", job="github-ci"}'
         values: "1+0x10"
     alert_rule_test:
       - eval_time: 20m
