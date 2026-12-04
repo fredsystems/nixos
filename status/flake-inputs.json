@@ -13,21 +13,6 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
-    "github-ci-exporter": {
-      "bases": {
-        "darwin": "fc22f158fe2ef43ad479e1914c88bbbe56a0cd0eec454db02cb930481bacbefb",
-        "linux": "87877bd8a3a18c5e2032a302e1021a4fab2437d2c077e38f344d4394cdfbf923"
-      },
-      "classified_at": "2026-12-04T17:33:04Z",
-      "dispatched_at": "2026-12-04T17:33:04Z",
-      "dispatched_rev": "9fb47ddda89bc9c442f5f6909ae752a136521c52",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "136162f0524dc482a5871813b027d24f3bdf596b",
-      "upstream_rev": "9fb47ddda89bc9c442f5f6909ae752a136521c52"
-    },
     "home-manager": {
       "bases": {
         "darwin": "fc22f158fe2ef43ad479e1914c88bbbe56a0cd0eec454db02cb930481bacbefb",
@@ -94,6 +79,6 @@
       "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-04T17:17:36Z",
+  "planned_at": "2026-12-04T18:17:36Z",
   "version": 1
 }
