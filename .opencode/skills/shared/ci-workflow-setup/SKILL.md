@@ -82,11 +82,12 @@ An action is tested by running it, not only by unit tests:
   `@actions/core` I/O.
 - **`dist/` freshness:** rebuild (`npm run build && npm run package`), then
   fail on any change, including new files, with an `::error::` saying how
-  to fix it. `git diff --exit-code` alone misses untracked files:
+  to fix it. `git diff --exit-code` alone misses untracked files, so mark
+  them intent-to-add first:
 
   ```bash
-  if [ -n "$(git status --porcelain -- dist/)" ]; then
-    git status --short -- dist/
+  git add --intent-to-add -- dist/
+  if ! git diff --exit-code -- dist/; then
     echo "::error::dist/ is stale. Run npm run build and npm run package, then commit the result." >&2
     exit 1
   fi
