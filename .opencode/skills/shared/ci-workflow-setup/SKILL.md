@@ -39,9 +39,13 @@ flake side is `project-flake-setup`; where each tool comes from is
 
   ```yaml
   concurrency:
-    group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+    group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
   ```
+
+  Not `github.head_ref`: that is the source branch name, so two fork PRs
+  from same-named branches (`patch-1`) would cancel each other's runs.
+  `github.ref` is unique per PR and per merge queue entry.
 
 ## What CI runs
 
@@ -83,11 +87,13 @@ An action is tested by running it, not only by unit tests:
 - **`dist/` freshness:** rebuild (`npm run build && npm run package`), then
   fail on any change, including new files, with an `::error::` saying how
   to fix it. `git diff --exit-code` alone misses untracked files, so mark
-  them intent-to-add first:
+  them intent-to-add first, then diff against `HEAD` (intent-to-add
+  stages a deleted file's removal, which a diff against the index would
+  miss):
 
   ```bash
   git add --intent-to-add -- dist/
-  if ! git diff --exit-code -- dist/; then
+  if ! git diff --exit-code HEAD -- dist/; then
     echo "::error::dist/ is stale. Run npm run build and npm run package, then commit the result." >&2
     exit 1
   fi

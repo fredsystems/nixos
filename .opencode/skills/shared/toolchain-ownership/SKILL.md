@@ -97,7 +97,11 @@ To change a version, change the owner. Nothing else should need editing.
   Normally that is the root `node_modules/.bin/tsc`. npm nests a copy
   under the workspace (`acarshub-backend/node_modules/.bin/tsc`) only
   when the root slot is taken by another version, as in docker-acarshub,
-  where madge's hoisted TypeScript 5 holds the root. The hook then needs `node_modules`, so the dev shell (or CI) runs
+  where madge's hoisted TypeScript 5 holds the root. The hook runs
+  `<tscCommand> --build <tsConfig>` from the repo root, so `tsConfig` must
+  name a config that exists there: the root solution config if there is
+  one, otherwise the workspace's (`acarshub-backend/tsconfig.json`). The
+  hook then needs `node_modules`, so the dev shell (or CI) runs
   `npm ci` / `npm install` before the hooks; pcc skips it in the Nix
   sandbox. Drop nixpkgs `typescript` from the dev shell.
 - **Node:** one `nodejs_NN` in the dev shell, the same major as the
