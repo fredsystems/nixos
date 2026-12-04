@@ -1,7 +1,9 @@
 # Plan 12: Home Assistant in Celsius, otherwise US customary
 
-- **Status:** stub, written 2026-12-04. Decompose at activation.
+- **Status:** in progress (activated 2026-12-04), ahead of Plan 11 by
+  the owner's decision; see "Execution model".
 - **Depends on:** Plan 06 (Home Assistant on corehub).
+- **Branch:** `feat/ha-celsius`, one PR for 12.1-12.4.
 
 ## Goal
 
@@ -98,30 +100,106 @@ Risks to check at activation:
 - **The patch must apply on every Home Assistant bump.** A failing
   patch fails corehub's build in CI, which is the alarm needed.
 
-## Open questions
+## Decisions at activation
 
-1. **Tracking.** Home Assistant's two fixed systems are deliberate, so
-   upstream is unlikely to change. Register the patch in
-   `tracked-upstream-fixes.json` like noctalia's (it is not a bug, and
-   there may be nothing to track), or carry it as a permanent local
-   patch with a comment?
-2. **The ecobee itself.** The thermostat's own display has its own
-   unit setting, outside Home Assistant. Change it to Celsius too?
-3. **Noctalia.** Its patch is on `fix/noctalia-celsius-imperial`,
-   unmerged as of this writing. Merge order between the two does not
-   matter; they share nothing.
+By the owner, 2026-12-04:
 
-## Outline
+- **Option B**, as recommended.
+- **Tracking:** a permanent local patch with a comment, not an entry in
+  `tracked-upstream-fixes.json`. Upstream's two fixed systems are
+  deliberate, so there is no fix to wait for, and an entry that can
+  never resolve is noise.
+- **The check:** a small `runCommand` flake check,
+  `home-assistant-unit-system`, that imports `unit_system` from
+  corehub's patched package. It is not a VM test. A patch that no
+  longer applies already fails corehub's build; the check catches one
+  that applies but no longer does what it should.
+- **Room tiles:** the Home tab's room tiles round to one decimal rather
+  than a whole degree, since one degree Celsius is 1.8 °F.
+- **The ecobee's own display:** the owner changes it by hand, in the
+  ecobee app or on the thermostat. It is outside this repository.
+- **Noctalia:** unrelated. The two can merge in either order.
 
-1. The patch, as `home-automation/patches/unit-system-celsius.patch`,
-   added through `services.home-assistant.patches` with a comment
-   pointing here.
-2. Convert any literal °F values found by the grep above.
-3. A check that fails if the patched value is not Celsius at runtime:
-   extend the corehub template-parse check, or a NixOS VM test that
-   reads `hass.config.units` through the API (the reconciler's VM test
-   already runs Home Assistant).
-4. Verification: `scripts/impacted-hosts.sh --eval`, then the
-   thermostat card, the weather card and a room sensor read in °C, and
-   a distance (Sense, Ecovacs or the aviation sensors) still reads in
-   miles.
+## Findings at activation
+
+Against Home Assistant 2026.11.3, corehub's:
+
+- **Integrations that guess "imperial" from the temperature unit:**
+  none. Temperature is not in the unit system's `conversions` table,
+  so the patch moves nothing but temperatures. In the integrations
+  corehub loads, including `default_config` and the custom components
+  (myq, alarmdotcom, frigate), every reader of
+  `hass.config.units.temperature_unit` uses it only for temperatures.
+  Those are ecobee's vacation setpoints, tuya, mqtt, homekit and
+  prometheus. Prometheus converts °F to °C itself, so its metric names
+  (`*_celsius`) and Grafana are unchanged.
+- **Literal temperatures in the Nix config:** none. There are no
+  thresholds or setpoints in `hosts/linux/corehub/home-automation/`.
+  The one display effect is the room tiles' rounding, above.
+- **Long-term statistics:** still to check after the deploy (12.4).
+
+## Execution model
+
+In order, on `feat/ha-celsius`, one PR. 12.1-12.3 are repository
+changes. 12.4 deploys corehub, which needs the owner's go-ahead.
+
+**Completes ahead of Plan 11, as a documented exception** to
+`plan-sequencing-discipline`'s contiguous-prefix rule, like Plans 03-05,
+09 and 10. The owner decided (2026-12-04) that this plan goes ahead
+regardless of Plan 11. Neither depends on the other.
+
+## Subtasks
+
+### 12.1 -- The patch
+
+Scope: `hosts/linux/corehub/home-automation/patches/unit-system-celsius.patch`
+(new) and `hosts/linux/corehub/home-automation/home-assistant.nix`.
+
+What: `US_CUSTOMARY_SYSTEM`'s `temperature=` set to
+`UnitOfTemperature.CELSIUS`, through `services.home-assistant.patches`,
+with a comment pointing here.
+
+Verification: corehub's Home Assistant builds with the patch applied.
+
+Done.
+
+### 12.2 -- Literal temperatures
+
+Scope: `hosts/linux/corehub/home-automation/dashboard/default.nix`.
+
+What: no °F literals were found. The room tiles change from
+`round(0) | int` to `round(1)`.
+
+Verification: `.#checks.x86_64-linux.home-assistant-templates`.
+
+Done.
+
+### 12.3 -- The check
+
+Scope: `flake/dev/checks.nix` and `.github/workflows/lint.yaml`.
+
+What: `home-assistant-unit-system`. `us_customary` must resolve to
+`US_CUSTOMARY_SYSTEM`, which must be °C, mi, lb, psi, gal and mph, and
+68 °F must convert to 20. The check runs in `lint.yaml`'s list of flake
+checks that are not hooks.
+
+Verification: the check passes. It also fails with the patch removed,
+reporting `{'temperature_unit': '°F'}`.
+
+Done.
+
+### 12.4 -- Deploy and look
+
+Scope: none in the repository; this is corehub at runtime.
+
+What: with the owner's go-ahead, deploy corehub. Then check:
+
+- The thermostat card (setpoints included), the weather card and a
+  room sensor read in °C.
+- A distance still reads in miles (Sense, Ecovacs or the aviation
+  sensors).
+- Developer Tools, Statistics: resolve any "unit changed" issue for
+  the room sensors.
+
+Verification: `scripts/impacted-hosts.sh --os linux --eval` impacts
+corehub only, and its eval passes. The rest is the list above.
