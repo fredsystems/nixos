@@ -30,6 +30,16 @@ let
       area = "Master Bedroom";
     }
   ];
+
+  # Home Assistant kept the temperature sensors in °F when its unit system
+  # went to °C (./home-assistant.nix, `patches`): it pins a registered sensor
+  # to the unit it had when that unit changes. Only a unit set on the sensor
+  # overrides the pin.
+  celsius = uniqueId: entityId: {
+    domain = "sensor";
+    inherit uniqueId entityId;
+    unitOfMeasurement = "°C";
+  };
 in
 {
   services.home-assistant.extraComponents = [ "ecobee" ];
@@ -58,6 +68,7 @@ in
         ];
         name = "Main Floor";
         area = "Living Room";
+        entities = [ (celsius "311059639469-ei:0-temperature" "sensor.main_floor_temperature") ];
       }
     ]
     ++ map (s: {
@@ -67,11 +78,7 @@ in
       ];
       inherit (s) name area;
       entities = [
-        {
-          domain = "sensor";
-          uniqueId = "${s.code}-temperature";
-          entityId = "sensor.${s.id}_temperature";
-        }
+        (celsius "${s.code}-temperature" "sensor.${s.id}_temperature")
         {
           domain = "binary_sensor";
           uniqueId = "${s.code}-occupancy";
