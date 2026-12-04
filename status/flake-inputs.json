@@ -13,36 +13,6 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
-    "colmena": {
-      "bases": {
-        "darwin": "583e852b7f5bb5d0eb77885229ce9b86f5c8519a170a41de15ed39a96ecb4d89",
-        "linux": "d9e7b1a5a7c4fddc621a9e9b4174e4c2e6320a66c5241d129c0481610d34b5ae"
-      },
-      "classified_at": "2026-12-04T14:40:59Z",
-      "dispatched_at": "2026-12-04T14:32:39Z",
-      "dispatched_rev": "6ac77d1489641361b26edafd5a6022f4e275a048",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "858a26f2f3b2c410ea94563640e93113ef8f5629",
-      "upstream_rev": "6ac77d1489641361b26edafd5a6022f4e275a048"
-    },
-    "freminal": {
-      "bases": {
-        "darwin": "583e852b7f5bb5d0eb77885229ce9b86f5c8519a170a41de15ed39a96ecb4d89",
-        "linux": "d9e7b1a5a7c4fddc621a9e9b4174e4c2e6320a66c5241d129c0481610d34b5ae"
-      },
-      "classified_at": "2026-12-04T14:40:59Z",
-      "dispatched_at": "2026-12-04T14:32:39Z",
-      "dispatched_rev": "cf706d90c7005036359830b79e3ebde9e54491da",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "c4cbd6b240041ca85f9bee7ac546e795168fdc3a",
-      "upstream_rev": "cf706d90c7005036359830b79e3ebde9e54491da"
-    },
     "home-manager": {
       "bases": {
         "darwin": "583e852b7f5bb5d0eb77885229ce9b86f5c8519a170a41de15ed39a96ecb4d89",
@@ -82,19 +52,6 @@
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "54c086c09d2862907a1b90b4ca58e01923df8be4"
     },
-    "precommit-base": {
-      "bases": {
-        "darwin": "583e852b7f5bb5d0eb77885229ce9b86f5c8519a170a41de15ed39a96ecb4d89",
-        "linux": "d9e7b1a5a7c4fddc621a9e9b4174e4c2e6320a66c5241d129c0481610d34b5ae"
-      },
-      "classified_at": "2026-12-04T14:40:59Z",
-      "kinds": {
-        "darwin": "rebuild",
-        "linux": "rebuild"
-      },
-      "locked_rev": "dcdc6d932b89879162333125d8e95cfb5ef6b00c",
-      "upstream_rev": "f09b91a5cc53f738303cb55615eb4e57168f2ef1"
-    },
     "sops-nix": {
       "bases": {
         "darwin": "583e852b7f5bb5d0eb77885229ce9b86f5c8519a170a41de15ed39a96ecb4d89",
@@ -122,6 +79,6 @@
       "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-04T14:18:00Z",
+  "planned_at": "2026-12-04T15:18:00Z",
   "version": 1
 }
