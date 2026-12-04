@@ -53,6 +53,21 @@ let
     };
   };
 
+  # A temperature sensor whose display unit is declared, and that has
+  # another sensor option (its display precision) the declaration must keep.
+  thermometer = builtins.toJSON {
+    name = "Temperature";
+    unique_id = "thermo_temperature";
+    state_topic = "test/thermo/temperature";
+    device_class = "temperature";
+    unit_of_measurement = "°C";
+    suggested_display_precision = 1;
+    device = {
+      identifiers = [ "thermo" ];
+      name = "Thermometer";
+    };
+  };
+
   discovery = builtins.toJSON {
     name = "Relay";
     unique_id = "testdev_relay";
@@ -64,10 +79,11 @@ let
     };
   };
 
-  # Prints an entity's friendly name from Home Assistant's API, as the owner.
-  friendlyName =
+  # Prints one of an entity's state attributes from Home Assistant's API, as
+  # the owner, or with "state" its state.
+  entityAttribute =
     pkgs: ownerUsername:
-    pkgs.writers.writePython3Bin "ha-friendly-name"
+    pkgs.writers.writePython3Bin "ha-attribute"
       {
         libraries = [ pkgs.python3Packages.aiohttp ];
         flakeIgnore = [ "E501" ];
@@ -81,17 +97,17 @@ let
         URL = "http://127.0.0.1:8123"
 
 
-        async def main(entity):
+        async def main(entity, attribute):
             async with aiohttp.ClientSession() as s:
                 flow = await (await s.post(URL + "/auth/login_flow", json={"client_id": URL + "/", "handler": ["homeassistant", None], "redirect_uri": URL + "/"})).json()
                 result = await (await s.post(URL + "/auth/login_flow/" + flow["flow_id"], json={"client_id": URL + "/", "username": "${ownerUsername}", "password": "${ownerPassword}"})).json()
                 tokens = await (await s.post(URL + "/auth/token", data={"grant_type": "authorization_code", "code": result["result"], "client_id": URL + "/"})).json()
                 state = await (await s.get(URL + "/api/states/" + entity, headers={"Authorization": "Bearer " + tokens["access_token"]})).json()
-                print(state["attributes"].get("friendly_name"))
+                print(state["state"] if attribute == "state" else state["attributes"].get(attribute))
                 await s.post(URL + "/auth/revoke", data={"token": tokens["refresh_token"]})
 
 
-        asyncio.run(main(sys.argv[1]))
+        asyncio.run(main(sys.argv[1], sys.argv[2]))
       '';
 
   # A test-only integration with brother's race: its user step takes a while
@@ -316,12 +332,13 @@ in
           "test/meter-humidity.json".text = meterSensor "humidity";
           "test/meter-pressure.json".text = meterSensor "pressure";
           "test/gadget.json".text = gadget;
+          "test/thermometer.json".text = thermometer;
         };
         systemPackages = [
           pkgs.mosquitto
           pkgs.jq
           (registerPhone pkgs "owner")
-          (friendlyName pkgs "owner")
+          (entityAttribute pkgs "owner")
           (discoveredFlows pkgs "owner")
         ];
       };
@@ -508,6 +525,22 @@ in
               # (the second run must change nothing).
               keepEntities = [ "sensor.meter_pressure" ];
             }
+            # Fahrenheit on a metric system, as corehub declares Celsius on
+            # its US customary one.
+            {
+              identifier = [
+                "mqtt"
+                "thermo"
+              ];
+              entities = [
+                {
+                  domain = "sensor";
+                  uniqueId = "thermo_temperature";
+                  entityId = "sensor.thermometer_temperature";
+                  unitOfMeasurement = "°F";
+                }
+              ];
+            }
             {
               identifier = [
                 "mqtt"
@@ -658,6 +691,14 @@ in
     machine.succeed(
         "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
         "-t discovered/sensor/gadget_level/config -f /etc/test/gadget.json"
+    )
+    machine.succeed(
+        "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
+        "-t discovered/sensor/thermo_temperature/config -f /etc/test/thermometer.json"
+    )
+    machine.succeed(
+        "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
+        "-t test/thermo/temperature -m 20"
     )
     for kind in ("humidity", "pressure"):
         machine.succeed(
@@ -820,6 +861,19 @@ in
             timeout=30,
         )
 
+    with subtest("a declared unit is set on the sensor, keeping its other options"):
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"thermo_temperature\" "
+            "and .options.sensor.unit_of_measurement == \"°F\" "
+            "and .options.sensor.suggested_display_precision == 1)' "
+            "/var/lib/hass/.storage/core.entity_registry",
+            timeout=60,
+        )
+        unit = machine.succeed("ha-attribute sensor.thermometer_temperature unit_of_measurement").strip()
+        assert unit == "°F", unit
+        value = machine.succeed("ha-attribute sensor.thermometer_temperature state").strip()
+        assert float(value) == 68, value
+
     with subtest("the owner's person follows exactly the declared trackers"):
         machine.wait_until_succeeds(
             "jq -e '.data.items[] | select(.name == \"Test Owner\") "
@@ -958,7 +1012,7 @@ in
             "/var/lib/hass/.storage/core.entity_registry",
             timeout=60,
         )
-        shown = machine.succeed("ha-friendly-name sensor.meter_pressure").strip()
+        shown = machine.succeed("ha-attribute sensor.meter_pressure friendly_name").strip()
         assert shown == "Meter", shown
 
     with subtest("changed steps recreate the entry, and the names come back"):
