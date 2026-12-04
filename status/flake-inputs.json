@@ -84,11 +84,13 @@
     },
     "precommit-base": {
       "bases": {
-        "darwin": "2d6cf42010e184ea2669617349a68a6bea47eac2124ddd3d91400314335ef63b"
+        "darwin": "2d6cf42010e184ea2669617349a68a6bea47eac2124ddd3d91400314335ef63b",
+        "linux": "a93c1f456ce82b2b69c55bea8247964f9fcf343faa74d4bfdfc233e55d09f44c"
       },
-      "classified_at": "2026-12-04T06:20:54Z",
+      "classified_at": "2026-12-04T06:22:13Z",
       "kinds": {
-        "darwin": "rebuild"
+        "darwin": "rebuild",
+        "linux": "rebuild"
       },
       "locked_rev": "dcdc6d932b89879162333125d8e95cfb5ef6b00c",
       "upstream_rev": "f09b91a5cc53f738303cb55615eb4e57168f2ef1"
