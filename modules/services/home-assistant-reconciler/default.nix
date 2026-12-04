@@ -129,6 +129,16 @@ let
           changed; an integration's own hiding is never undone.
         '';
       };
+
+      unitOfMeasurement = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "°C";
+        description = ''
+          A sensor's display unit, as set in its settings dialog, overriding
+          the unit system's. Sensors only. Null leaves it alone.
+        '';
+      };
     };
   };
 
@@ -339,6 +349,7 @@ let
           nameFromDevice
           icon
           hidden
+          unitOfMeasurement
           ;
       }) d.entities;
     }) cfg.devices;

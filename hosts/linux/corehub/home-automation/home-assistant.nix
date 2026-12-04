@@ -38,6 +38,15 @@ in
       # From the same nixpkgs as Home Assistant itself (./unstable.nix).
       customComponents = [ hass.unstablePkgs.home-assistant-custom-components.frigate ];
 
+      # Celsius for every temperature, thermostat included, with every other
+      # unit left US customary (owner; agent-docs/plans/PLAN_12_HA_CELSIUS.md).
+      # Home Assistant has only two fixed unit systems and no key to mix them,
+      # so US_CUSTOMARY_SYSTEM's temperature is patched. Permanent, not
+      # tracked upstream: the two systems are deliberate there. The
+      # home-assistant-unit-system check (flake/dev/checks.nix) holds the
+      # patched package to it.
+      patches = [ ./patches/unit-system-celsius.patch ];
+
       config = {
         default_config = { };
 

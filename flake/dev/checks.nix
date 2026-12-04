@@ -1623,6 +1623,40 @@
           ${python}/bin/python3 ${./ha-templates-check.py} ${configuration} ${lib.escapeShellArgs dashboards}
           touch $out
         '';
+      # corehub's Home Assistant is US customary with temperatures in Celsius
+      # (hosts/linux/corehub/home-automation/home-assistant.nix): its patched
+      # US_CUSTOMARY_SYSTEM must say Celsius, and nothing else may move.
+      home-assistant-unit-system =
+        let
+          inherit (self.nixosConfigurations.corehub.config.services.home-assistant) package;
+          # Home Assistant is an application, which withPackages leaves out.
+          python = package.python3Packages.python.withPackages (_: package.dependencies);
+        in
+        pkgs.runCommand "home-assistant-unit-system" { } ''
+          PYTHONPATH=${package}/${python.sitePackages} ${python}/bin/python3 - <<'EOF'
+          from homeassistant.const import (
+              UnitOfLength, UnitOfMass, UnitOfPressure, UnitOfSpeed,
+              UnitOfTemperature, UnitOfVolume,
+          )
+          from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM, get_unit_system
+
+          units = get_unit_system("us_customary")
+          assert units is US_CUSTOMARY_SYSTEM, "us_customary is not US_CUSTOMARY_SYSTEM"
+          expected = {
+              "temperature_unit": UnitOfTemperature.CELSIUS,
+              "length_unit": UnitOfLength.MILES,
+              "mass_unit": UnitOfMass.POUNDS,
+              "pressure_unit": UnitOfPressure.PSI,
+              "volume_unit": UnitOfVolume.GALLONS,
+              "wind_speed_unit": UnitOfSpeed.MILES_PER_HOUR,
+          }
+          wrong = {k: getattr(units, k) for k, v in expected.items() if getattr(units, k) != v}
+          assert not wrong, f"us_customary units not as patched: {wrong}"
+          assert units.temperature(68, UnitOfTemperature.FAHRENHEIT) == 20
+          print("us_customary:", units.as_dict())
+          EOF
+          touch $out
+        '';
       # The planning and validation of modules/services/zwave-js-associations,
       # which decide every change it makes to a device.
       zwave-js-associations =

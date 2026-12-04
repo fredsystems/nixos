@@ -911,6 +911,18 @@ class Reconciler:
                 update["hidden_by"] = hidden_by
             elif not spec["hidden"] and entity.get("hidden_by") == "user":
                 update["hidden_by"] = hidden_by
+        if spec.get("unitOfMeasurement") is not None:
+            if entity["entity_id"].split(".", 1)[0] != "sensor":
+                raise ReconcileError(
+                    f"entity {spec['entityId']}: unitOfMeasurement is for sensors only"
+                )
+            # Home Assistant replaces a domain's options whole, so the rest
+            # (display precision) is sent back with it.
+            options = dict((entity.get("options") or {}).get("sensor") or {})
+            if options.get("unit_of_measurement") != spec["unitOfMeasurement"]:
+                options["unit_of_measurement"] = spec["unitOfMeasurement"]
+                update["options_domain"] = "sensor"
+                update["options"] = options
         if update:
             await self.ws.call(
                 "config/entity_registry/update",
