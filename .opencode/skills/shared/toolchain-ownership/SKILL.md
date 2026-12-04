@@ -1,6 +1,6 @@
 ---
 name: toolchain-ownership
-description: Use in any of fred's repos when choosing where a compiler, linter, formatter, runtime or system library comes from -- adding or changing `rust-toolchain.toml`, a Rust toolchain in `flake.nix`, `rustToolchain` for pre-commit-checks, biome, tsc / TypeScript, a Node.js version, `@types/node`, or a library a package links -- and when a pre-commit hook and a project script disagree, two versions of one tool are on PATH, or a dev shell prepends PATH to win. Codifies one owner per tool: who owns each one, and how the hooks, the dev shell, CI and the package build all use that single copy.
+description: 'Use in any of fred''s repos when choosing where a compiler, linter, formatter, runtime or system library comes from -- adding or changing `rust-toolchain.toml`, a Rust toolchain in `flake.nix`, `rustToolchain` for pre-commit-checks, biome, tsc / TypeScript, a Node.js version, `@types/node`, or a library a package links -- and when a pre-commit hook and a project script disagree, two versions of one tool are on PATH, or a dev shell prepends PATH to win. Codifies one owner per tool: who owns each one, and how the hooks, the dev shell, CI and the package build all use that single copy.'
 ---
 
 # Toolchain ownership: one owner per tool
@@ -20,15 +20,15 @@ Signs a tool has two owners:
 
 ## Who owns what
 
-| Tool                        | Owner                                             | Everything else                                                 |
-| --------------------------- | ------------------------------------------------- | --------------------------------------------------------------- |
-| Rust toolchain              | the repo's `rust-toolchain.toml`                  | built from it via `precommit.overlays.rust`; passed to pcc      |
-| biome                       | nixpkgs (through the pcc hook set)                | npm scripts call `biome` on PATH; no `@biomejs/biome` in npm   |
-| tsc / TypeScript            | the project's npm dependencies                    | the hook runs it via `tscCommand`; no nixpkgs `typescript`      |
-| Node.js                     | nixpkgs `nodejs_NN` in the dev shell              | one version, matching the runtime the code ships to            |
-| Libraries a package links   | the package's own `buildInputs`                   | the dev shell may add them too, but never instead               |
-| Hook tool (prek), hook set  | pre-commit-checks                                 | never `pkgs.pre-commit` in a shell                              |
-| pcc-built tools (hadolint)  | pre-commit-checks, cached on fredsystems.cachix   | use `precommit.packages.<system>.hadolint` outside the hooks    |
+| Tool                       | Owner                                           | Everything else                                              |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| Rust toolchain             | the repo's `rust-toolchain.toml`                | built from it via `precommit.overlays.rust`; passed to pcc   |
+| biome                      | nixpkgs (through the pcc hook set)              | npm scripts call `biome` on PATH; no `@biomejs/biome` in npm |
+| tsc / TypeScript           | the project's npm dependencies                  | the hook runs it via `tscCommand`; no nixpkgs `typescript`   |
+| Node.js                    | nixpkgs `nodejs_NN` in the dev shell            | one version, matching the runtime the code ships to          |
+| Libraries a package links  | the package's own `buildInputs`                 | the dev shell may add them too, but never instead            |
+| Hook tool (prek), hook set | pre-commit-checks                               | never `pkgs.pre-commit` in a shell                           |
+| pcc-built tools (hadolint) | pre-commit-checks, cached on fredsystems.cachix | use `precommit.packages.<system>.hadolint` outside the hooks |
 
 To change a version, change the owner. Nothing else should need editing.
 
@@ -83,15 +83,21 @@ To change a version, change the owner. Nothing else should need editing.
 
   ```nix
   javascript = {
+    # Give all four: this set replaces mkCheck's default rather than
+    # merging with it, and pcc reads every key.
+    enableBiome = true;
     enableTsc = true;
+    tsConfig = "tsconfig.json";
     tscCommand = "node_modules/.bin/tsc"; # relative to the repo root
   };
   ```
 
-  In a workspace, use the workspace that declares TypeScript
-  (`acarshub-backend/node_modules/.bin/tsc`): the root `.bin/tsc` can be
-  a hoisted copy that another dependency pulled in at a different major.
-  The hook then needs `node_modules`, so the dev shell (or CI) runs
+  In a workspace, point at the tsc npm actually installed for the
+  workspace that declares TypeScript; check with `npm ls typescript`.
+  Normally that is the root `node_modules/.bin/tsc`. npm nests a copy
+  under the workspace (`acarshub-backend/node_modules/.bin/tsc`) only
+  when the root slot is taken by another version, as in docker-acarshub,
+  where madge's hoisted TypeScript 5 holds the root. The hook then needs `node_modules`, so the dev shell (or CI) runs
   `npm ci` / `npm install` before the hooks; pcc skips it in the Nix
   sandbox. Drop nixpkgs `typescript` from the dev shell.
 - **Node:** one `nodejs_NN` in the dev shell, the same major as the

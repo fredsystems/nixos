@@ -35,8 +35,13 @@ flake side is `project-flake-setup`; where each tool comes from is
   ```
 
 - Trigger on `pull_request` **and** `merge_group` (merge queues run the
-  required check again), with
-  `concurrency: { group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}, cancel-in-progress: true }`.
+  required check again), and cancel superseded runs:
+
+  ```yaml
+  concurrency:
+    group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+    cancel-in-progress: true
+  ```
 
 ## What CI runs
 
@@ -65,12 +70,28 @@ flake side is `project-flake-setup`; where each tool comes from is
 An action is tested by running it, not only by unit tests:
 
 - **Unit tests** with `node:test` (`node --test src/*.test.ts`). Node runs
-  `.ts` directly, so there are no test dependencies. Move the logic out of
+  `.ts` directly, so there are no test dependencies. It only strips
+  types: modules the tests import must use erasable syntax (no `enum`, no
+  `namespace` with code, no constructor parameter properties, no
+  `import x = require()`), or they fail with
+  `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. Import with the `.ts` extension
+  and set `rewriteRelativeImportExtensions` in `tsconfig.json` so tsc's
+  output still works. Move the logic out of
   `main.ts` into plain functions that take their inputs (inject a minimal
   client interface instead of Octokit) and leave `main.ts` only the
   `@actions/core` I/O.
 - **`dist/` freshness:** rebuild (`npm run build && npm run package`), then
-  `git diff --exit-code -- dist/` with an `::error::` saying how to fix it.
+  fail on any change, including new files, with an `::error::` saying how
+  to fix it. `git diff --exit-code` alone misses untracked files:
+
+  ```bash
+  if [ -n "$(git status --porcelain -- dist/)" ]; then
+    git status --short -- dist/
+    echo "::error::dist/ is stale. Run npm run build and npm run package, then commit the result." >&2
+    exit 1
+  fi
+  ```
+
   The action runs the committed `dist/`, not the source.
 - **Run the action itself** with `uses: ./` on real data (the repo's own
   `flake.lock`, its own tag range, a fixture flake under `tests/`), then

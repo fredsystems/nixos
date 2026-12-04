@@ -89,10 +89,21 @@ jobs:
             echo "No release was made on this run; nothing to do."
             exit 0
           fi
-          major="v$(echo "${tag}" | sed -E 's/^v([0-9]+)\..*/\1/')"
+          major="${tag%%.*}"
+          target="$(git rev-parse "${tag}^{commit}")"
+          if current="$(git rev-parse -q --verify "refs/tags/${major}^{commit}")" &&
+            ! git merge-base --is-ancestor "${current}" "${target}"; then
+            echo "${major} is at ${current}, past ${tag}; leaving it."
+            exit 0
+          fi
           git tag -f "${major}" "${tag}"
           git push -f origin "refs/tags/${major}"
 ```
+
+The ancestor check matters. Re-running an old release run checks out
+that run's commit: semantic-release publishes nothing, but the commit
+still carries its old tag, and without the check `vN` would move back to
+it. Every caller on `@vN` would then get the older release.
 
 Node 26 is for semantic-release 26 (it needs Node 26.13 or later). The action's own
 runtime (`runs.using: node24`) and its dev shell's `nodejs_24` are
@@ -103,17 +114,30 @@ unaffected; see `toolchain-ownership`.
 PRs are squash-merged, so the PR title becomes the commit
 semantic-release reads:
 
-| Title                          | Release                |
-| ------------------------------ | ---------------------- |
-| `fix: ...`, `fix(deps): ...`   | patch                  |
-| `feat: ...`                    | minor                  |
-| `feat!: ...` / `BREAKING CHANGE` | major (a new `vN` line) |
-| `chore:`, `ci:`, `docs:`, ...  | none                   |
+| Squash commit                                    | Release |
+| ------------------------------------------------ | ------- |
+| title `fix: ...`, `fix(deps): ...`               | patch   |
+| title `feat: ...`                                | minor   |
+| any type, with a `BREAKING CHANGE: ...` footer   | major   |
+| title `chore:`, `ci:`, `docs:`, `refactor:`, ... | none    |
 
 Choose the title for the release you want, and say in the PR body which
 version merging it produces. A dependency bump that changes `dist/` is
 `fix(deps)`, so callers get it; a CI-only change is `ci:` and releases
 nothing.
+
+**Never use `feat!:`.** The analyzer runs its default (Angular) preset,
+whose header pattern does not match a `!`: a `feat!:` commit is not a
+breaking change, it is not parsed at all, and releases **nothing**. A
+major release needs the footer in the squash commit's body, which the PR
+title cannot carry. Pass it at merge time:
+
+```bash
+gh pr merge <n> --squash --body 'BREAKING CHANGE: <what callers must change>'
+```
+
+A major starts a new `vN` line, and every caller must change its pin, so
+only make one deliberately.
 
 ## Before merging a release-producing PR
 

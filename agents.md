@@ -149,33 +149,33 @@ written. See `adopt-orchestration-model`.
 These are loaded on demand by opencode when their description matches
 the task. The full bodies live under `.opencode/skills/`.
 
-| Skill                       | When it fires                                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `nixos-eval-impacted-hosts` | Before pushing any change. Runs scripts/impacted-hosts.sh (the same script CI calls) and evals.    |
-| `nixos-ci-pipeline-file-sync` | Adding/removing a script or local action that ci-linux.yaml / ci-darwin.yaml shells out to.      |
-| `nixos-add-host`            | When adding a new host (server or desktop).                                                        |
-| `nixos-add-flake-input`     | When adding (or removing) a flake input.                                                           |
-| `agent-orchestration-protocol` | Before spawning sub-agents. Action classes, scope, prohibitions, stop conditions.               |
-| `autonomy-boundaries`       | Executing a multi-step plan. Scope is the boundary, not a step count.                              |
-| `plan-decomposition`        | Turning a plan or epic into implementable subtasks.                                                |
-| `plan-sequencing-discipline` | Maintaining a numbered plan set: ordering, cross-plan deps, status at merge, index drift.         |
-| `parallel-work-isolation`   | Running more than one implementation agent at once. Worktrees, foundation-first, merge-back.       |
-| `adopt-orchestration-model` | Migrating another repo onto the shared orchestration model.                                        |
-| `module-cohesion`           | Adding a type to a file that names a different concept.                                            |
-| `state-representation`      | Adding a `bool` field or parameter, or crossing a boundary with one.                               |
-| `precommit-fix-loop`        | When a commit is rejected by pre-commit hooks.                                                     |
-| `commit-discipline`         | Before any commit / PR.                                                                            |
-| `testing-mandate`           | Before declaring any task done.                                                                    |
-| `no-summary-documents`      | Before creating any new markdown file.                                                             |
-| `markdown-lint-discipline`  | Before writing or editing any `.md` file. MD031, MD040, table widths, no emojis in tables.         |
-| `nix-best-practices`        | When editing any `.nix` file. Codifies the active strict lint stack (nixfmt + statix + deadnix).   |
-| `shebang-env-discipline`    | Writing/editing any script with a `#!` line. Must be `#!/usr/bin/env <exec>`, never a fixed path.  |
-| `project-flake-setup`       | New repo, or a project's `flake.nix` / pre-commit-checks wiring. `mkCheck`, `extraHooks`, no `git-hooks` `run`. |
-| `toolchain-ownership`       | Where a compiler, linter, runtime or linked library comes from. One owner per tool.                |
-| `ci-workflow-setup`         | Workflows, the required check, action pins, Renovate, `update-flakes.yaml` and its scheduler.      |
-| `action-release-workflow`   | Releasing one of fred's GitHub Actions: semantic-release, the `vN` tag, PR titles, confirming it. |
-| `nixos-track-upstream-fix`  | When adding/reverting a temporary workaround for an unfixed upstream bug (overlay, disabled feat). |
-| `nixos-stable-channel-bump` | Gating config on an option only one channel has, or moving the stable inputs to a new release.     |
+| Skill                          | When it fires                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `nixos-eval-impacted-hosts`    | Before pushing any change. Runs scripts/impacted-hosts.sh (the same script CI calls) and evals.    |
+| `nixos-ci-pipeline-file-sync`  | Adding/removing a script or local action that ci-linux.yaml / ci-darwin.yaml shells out to.        |
+| `nixos-add-host`               | When adding a new host (server or desktop).                                                        |
+| `nixos-add-flake-input`        | When adding (or removing) a flake input.                                                           |
+| `agent-orchestration-protocol` | Before spawning sub-agents. Action classes, scope, prohibitions, stop conditions.                  |
+| `autonomy-boundaries`          | Executing a multi-step plan. Scope is the boundary, not a step count.                              |
+| `plan-decomposition`           | Turning a plan or epic into implementable subtasks.                                                |
+| `plan-sequencing-discipline`   | Maintaining a numbered plan set: ordering, cross-plan deps, status at merge, index drift.          |
+| `parallel-work-isolation`      | Running more than one implementation agent at once. Worktrees, foundation-first, merge-back.       |
+| `adopt-orchestration-model`    | Migrating another repo onto the shared orchestration model.                                        |
+| `module-cohesion`              | Adding a type to a file that names a different concept.                                            |
+| `state-representation`         | Adding a `bool` field or parameter, or crossing a boundary with one.                               |
+| `precommit-fix-loop`           | When a commit is rejected by pre-commit hooks.                                                     |
+| `commit-discipline`            | Before any commit / PR.                                                                            |
+| `testing-mandate`              | Before declaring any task done.                                                                    |
+| `no-summary-documents`         | Before creating any new markdown file.                                                             |
+| `markdown-lint-discipline`     | Before writing or editing any `.md` file. MD031, MD040, table widths, no emojis in tables.         |
+| `nix-best-practices`           | When editing any `.nix` file. Codifies the active strict lint stack (nixfmt + statix + deadnix).   |
+| `shebang-env-discipline`       | Writing/editing any script with a `#!` line. Must be `#!/usr/bin/env <exec>`, never a fixed path.  |
+| `project-flake-setup`          | New repo, or a project's `flake.nix` / pre-commit-checks wiring: `mkCheck` and `extraHooks`.       |
+| `toolchain-ownership`          | Where a compiler, linter, runtime or linked library comes from. One owner per tool.                |
+| `ci-workflow-setup`            | Workflows, the required check, action pins, Renovate, `update-flakes.yaml` and its scheduler.      |
+| `action-release-workflow`      | Releasing one of fred's GitHub Actions: semantic-release, the `vN` tag, PR titles, confirming it.  |
+| `nixos-track-upstream-fix`     | When adding/reverting a temporary workaround for an unfixed upstream bug (overlay, disabled feat). |
+| `nixos-stable-channel-bump`    | Gating config on an option only one channel has, or moving the stable inputs to a new release.     |
 
 If the skill doesn't fire automatically and you think it should, that
 means the skill description needs a stronger trigger -- fix the skill,
