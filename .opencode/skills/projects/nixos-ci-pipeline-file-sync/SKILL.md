@@ -1,6 +1,6 @@
 ---
 name: nixos-ci-pipeline-file-sync
-description: Use ONLY when working in the fred/nixos flake repository AND adding, removing, or renaming a script/local composite-action that .github/workflows/ci-linux.yaml or ci-darwin.yaml shells out to directly (e.g. a new `./scripts/foo.sh` step, or a new `uses: ./.github/some-action`). Codifies the FORCE_ALL_FILES sync invariant in scripts/impacted-hosts.sh: any such file is invisible to a derivation diff, so it must be registered or a change to it can silently go unbuilt.
+description: 'Use ONLY when working in the fred/nixos flake repository AND adding, removing, or renaming a script/local composite-action that .github/workflows/ci-linux.yaml or ci-darwin.yaml shells out to directly (e.g. a new `./scripts/foo.sh` step, or a new `uses: ./.github/some-action`). Codifies the FORCE_ALL_FILES sync invariant in scripts/impacted-hosts.sh: any such file is invisible to a derivation diff, so it must be registered or a change to it can silently go unbuilt.'
 ---
 
 # NixOS: keep CI pipeline files registered in scripts/impacted-hosts.sh

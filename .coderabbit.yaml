@@ -401,6 +401,16 @@ knowledge_base:
       - files: ".opencode/skills/shared/flake-dev-shell-discipline/SKILL.md"
         applyTo: "**/*.nix,flake/dev/shell.nix"
 
+      # --- Shared skills: project setup, toolchains, CI and releases --------
+      - files: ".opencode/skills/shared/project-flake-setup/SKILL.md"
+        applyTo: "flake.nix,flake/dev/**"
+      - files: ".opencode/skills/shared/toolchain-ownership/SKILL.md"
+        applyTo: "flake.nix,flake/dev/**,overlays/**"
+      - files: ".opencode/skills/shared/ci-workflow-setup/SKILL.md"
+        applyTo: ".github/workflows/**,.github/renovate.json5,modules/monitoring/master/github-ci-exporter.nix"
+      - files: ".opencode/skills/shared/action-release-workflow/SKILL.md"
+        applyTo: ".github/workflows/**"
+
       # --- Shared skills: the orchestration model (opt-in, see agents.md) ---
       - files: ".opencode/skills/shared/autonomy-boundaries/SKILL.md"
         applyTo: "agent-docs/plans/**,agents.md"
