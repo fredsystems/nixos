@@ -206,7 +206,7 @@ let
       color = "{{ 'amber' if (${on}) > 0 else 'disabled' }}";
       secondary =
         lib.optionalString (temperature != null)
-          "{{ (states('${temperature}') | float(0) | round(0) | int ~ '° · ') if has_value('${temperature}') else '' }}"
+          "{{ (states('${temperature}') | float(0) | round(1) ~ '° · ') if has_value('${temperature}') else '' }}"
         + "{% set n = ${on} %}{{ (n ~ ' on') if n > 0 else 'All off' }}";
       tap_action = {
         action = "navigate";
