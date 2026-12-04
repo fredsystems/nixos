@@ -390,7 +390,7 @@ jobs:
       # For an input outside every release_sync group, the decide step does
       # not run, its outputs are empty, and the action gets exactly what it
       # always did.
-      - uses: fredsystems/flake-update-action@faf70d1ee4f5f5405a2d190a41d6be5989708743 # v3.1.0
+      - uses: fredsystems/flake-update-action@875a074d7d1822940dddd7c3b5518c662e623e95 # v3.2.1
         if: ${{ !inputs.dry_run }}
         with:
           dependency: ${{ steps.decide.outputs.primary || matrix.name }}
