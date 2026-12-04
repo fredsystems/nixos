@@ -77,10 +77,13 @@ biome / eslint config will flag them.
 Or, when iterating:
 
 ```sh
-npx biome check .
-npx tsc --noEmit
+biome check .        # nixpkgs' biome, on the dev shell's PATH
+npx tsc --noEmit     # the project's own TypeScript, from node_modules
 npx vitest run
 ```
+
+`npx biome` would run npm's copy, or download one, instead of the biome
+the hooks use; see `toolchain-ownership`.
 
 If any step fails, fix it before reporting done. New code that
 triggers a biome / eslint rule is a bug in the code — do not add

@@ -69,7 +69,9 @@ and HFDL decoders.
 │       │                  # testing, no-summary-documents, flaky tests,
 │       │                  # performance benchmarks, flake dev-shell,
 │       │                  # markdown-lint-discipline,
-│       │                  # shebang-env-discipline) plus the
+│       │                  # shebang-env-discipline, project-flake-
+│       │                  # setup, toolchain-ownership, ci-workflow-
+│       │                  # setup, action-release-workflow) plus the
 │       │                  # orchestration model: agent-orchestration-
 │       │                  # protocol, autonomy-boundaries, plan-
 │       │                  # decomposition, plan-sequencing-discipline,
@@ -168,6 +170,10 @@ the task. The full bodies live under `.opencode/skills/`.
 | `markdown-lint-discipline`  | Before writing or editing any `.md` file. MD031, MD040, table widths, no emojis in tables.         |
 | `nix-best-practices`        | When editing any `.nix` file. Codifies the active strict lint stack (nixfmt + statix + deadnix).   |
 | `shebang-env-discipline`    | Writing/editing any script with a `#!` line. Must be `#!/usr/bin/env <exec>`, never a fixed path.  |
+| `project-flake-setup`       | New repo, or a project's `flake.nix` / pre-commit-checks wiring. `mkCheck`, `extraHooks`, no `git-hooks` `run`. |
+| `toolchain-ownership`       | Where a compiler, linter, runtime or linked library comes from. One owner per tool.                |
+| `ci-workflow-setup`         | Workflows, the required check, action pins, Renovate, `update-flakes.yaml` and its scheduler.      |
+| `action-release-workflow`   | Releasing one of fred's GitHub Actions: semantic-release, the `vN` tag, PR titles, confirming it. |
 | `nixos-track-upstream-fix`  | When adding/reverting a temporary workaround for an unfixed upstream bug (overlay, disabled feat). |
 | `nixos-stable-channel-bump` | Gating config on an option only one channel has, or moving the stable inputs to a new release.     |
 
