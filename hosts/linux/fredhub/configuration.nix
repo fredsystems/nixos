@@ -81,11 +81,13 @@ in
   # Only maintainer-triggered code reaches it: the freminal workflow runs on
   # schedule / workflow_dispatch only, never pull_request (public repo).
   #
-  # Scheduling: the job runs inside a quiet window (01:07 UTC start, hard
-  # 07:30 UTC end, enforced by the workflow) chosen to avoid this fleet's CI
-  # load. As a second layer the unit runs at the lowest CPU and I/O priority,
-  # so the fleet's ci-linux builds (runner-1..8 above) win the CPU if anything
-  # still overlaps.
+  # Scheduling: github-ci-exporter's scheduler dispatches the job at 01:00
+  # UTC (freminal-fuzz-nightly in modules/monitoring/master/
+  # github-ci-exporter.nix), and the workflow makes it finish by 08:00 UTC.
+  # It overlaps this fleet's CI freely: the unit runs at the lowest CPU and
+  # I/O priority, so the ci-linux builds (runner-1..8 above) win the CPU. The
+  # 08:00 end only keeps MemoryMax below out of the afternoon CI peak. The
+  # measured load is in the workflow's SCHEDULING comment.
   services.github-runners.freminal-fuzz = {
     enable = true;
     name = "nixos-fredhub-freminal-fuzz";
