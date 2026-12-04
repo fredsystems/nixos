@@ -15,13 +15,15 @@
     },
     "darwin": {
       "bases": {
-        "darwin": "e6cad91a949e700c35c119c1d6b3271046dc769e639979cb187481cb345b5c09"
+        "darwin": "e6cad91a949e700c35c119c1d6b3271046dc769e639979cb187481cb345b5c09",
+        "linux": "a93c1f456ce82b2b69c55bea8247964f9fcf343faa74d4bfdfc233e55d09f44c"
       },
-      "classified_at": "2026-12-04T01:20:15Z",
+      "classified_at": "2026-12-04T01:21:08Z",
       "dispatched_at": "2026-12-04T01:20:15Z",
       "dispatched_rev": "3e707d0134fda13204074c6b7a2079c621d3c71a",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "none"
       },
       "locked_rev": "1722c669c27ac41528d73e4933f4bbede026f34b",
       "upstream_rev": "3e707d0134fda13204074c6b7a2079c621d3c71a"
