@@ -1,7 +1,8 @@
 # Plan 09: Release sync for nixpkgs and home-manager
 
-- **Status:** pending merge, to complete ahead of Plans 02, 06, 07 and 08
-  by the owner's decision; see "Execution model". Started 2026-11-30.
+- **Status:** complete (merged 2026-12-01, #3078), ahead of Plans 02,
+  06, 07 and 08 by the owner's decision; see "Execution model". Started
+  2026-11-30.
 - **Branches:** 9.1 in `fredsystems/flake-update-action` (#63, released
   as v3.1.0); 9.2-9.8 on one branch here, `plan09/release-sync`, and one
   PR.

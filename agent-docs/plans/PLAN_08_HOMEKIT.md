@@ -1,10 +1,12 @@
 # Plan 08: Apple Home and iOS integration
 
-- **Status:** in progress, started on 2026-11-26 by the owner's
-  decision while Plans 06 and 07 are on hold; see "Execution model".
+- **Status:** complete (declared by the owner 2026-12-04). Started on
+  2026-11-26 by the owner's decision while Plans 06 and 07 were on
+  hold; see "Execution model".
 - **Depends on:** Plan 06 (Home Assistant and its devices) and Plan 07
   (the garage door entity, if it is to be exposed).
-- **Branch:** `plan06/home-assistant`, shared with Plan 06 and one PR.
+- **Branches:** Plan 06's (`plan06/home-assistant` and its follow-ups,
+  #3021-#3036).
 
 ## Goal
 
@@ -97,17 +99,25 @@ then.
       `light.*` IDs and got their switches' areas, and all 13 areas are
       on a floor. The nine wrappers have new HomeKit accessory IDs, so
       Apple Home saw them as new accessories.
-- [ ] **8.2 Pair.** The owner adds the bridge in the Home app with the
+- [x] **8.2 Pair.** The owner adds the bridge in the Home app with the
       code from the notification. Home Assistant areas do not carry over
       to Apple Home rooms, so the owner assigns rooms there, once.
-- [ ] **8.3 Verify.** Each exposed accessory responds from the Home
+- [x] **8.3 Verify.** Each exposed accessory responds from the Home
       app, Siri ("turn off the kitchen lights") and away from home
       through the HomePod.
-- [ ] **8.4 Garage door.** Once Plan 07 provides the entity.
-- [ ] **8.5 Goodnight.** A Siri-triggered "Goodnight" scene as a
+- [x] **8.4 Garage door.** Once Plan 07 provides the entity.
+
+      Done 2026-11-27 (8e67be6b): MyQ's `cover.garage_door` is its own
+      accessory on port 21072 (`homekit.nix`).
+- [x] **8.5 Goodnight.** A Siri-triggered "Goodnight" scene as a
       deliberate trigger for `home_sleep`, once Plan 06 builds house
       mode.
-- [ ] **8.6 Cameras.** Frigate's seven cameras as live-view
+
+      Done as a switch rather than a HomeKit scene: `homekit.nix`
+      exposes every script in `automations.nix` as a switch, so "Hey
+      Siri, turn on Good Night" runs it. The owner accepted the switch
+      (2026-12-04).
+- [x] **8.6 Cameras.** Frigate's seven cameras as live-view
       accessories. nvrhub had no restream, so this adds go2rtc there,
       on :8554, login required except from loopback, opened only while
       someone watches, with Frigate still reading the cameras directly.

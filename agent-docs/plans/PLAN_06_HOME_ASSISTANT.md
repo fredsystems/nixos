@@ -1,11 +1,36 @@
 # Plan 06: Home Assistant on corehub
 
-- **Status:** in progress, to complete ahead of Plan 02 by the owner's
-  decision; see "Execution model". Paused by the owner on 2026-11-26
-  after 6.8, with Plan 08 worked on meanwhile on the same branch.
-- **Branches:** 6.1 `plan06/6.1-stick-on-corehub` (#3017). From 6.2 on,
-  one branch, `plan06/home-assistant`, and one PR for the rest of the
-  plan, by the owner's decision (2026-11-26).
+- **Status:** complete (declared by the owner 2026-12-04, after about a
+  week of daily use: leaving, arriving, Good Night and Good Morning all
+  working). The NFC tags (6.14) were dropped; see "Closing notes".
+- **Branches:** 6.1 `plan06/6.1-stick-on-corehub` (#3017), then
+  `plan06/home-assistant` (#3021), `plan06/home-assistant-2` to `-4`
+  (#3026, #3028, #3031) and `plan06/dashboards` (#3036), the last merged
+  2026-11-28. Plans 07 and 08 landed in the same PRs.
+
+## Closing notes
+
+Recorded 2026-12-04, when the owner closed the plan:
+
+- **6.14 dropped.** Sleep and wake are Good Night and Good Morning,
+  run through Siri, the Home app or the dashboard. They are as
+  deliberate as a tag scan, so the design's "disarm only on deliberate
+  signals" rule holds. The two tag rows of the transitions table were
+  never built, and 6.15 and 6.18 are closed without them.
+- **6.12, 6.13, 6.15 and 6.18 verified by use.** The owner has run
+  leaving, arriving, Good Night and Good Morning daily for about a week,
+  instead of a scripted end-to-end test. 6.16's verification already
+  covered Frigate restarting armed and the watchdog.
+- **6.20:** the NAS job that pulls `corehub:/var/lib/hass/backups` lives
+  on the NAS, outside this repository.
+- **6.21:** the kitchen (97 to 103) and living room (42 to 108)
+  associations stay out of the table until both ends share a security
+  class. That is a device choice, not open work in this plan.
+- **Built beyond the plan, not recorded per subtask:** the multi-tab
+  Home dashboard (`dashboard/`, #3036), which replaced the House
+  dashboard 6.13 describes; the Ecovacs vacuum, Tuya, Rachio,
+  `aviation.nix` and `fleet-alerts.nix`; and the reconciler's energy
+  preferences and icons.
 
 ## Goal
 
@@ -386,7 +411,7 @@ Decide at activation:
       `google_translate`, `shopping_list` and `met` entries and its three
       default areas, and set the backup schedule (13 changes, 0
       warnings). Entries created from configuration.yaml (`sun`) are kept.
-- [ ] **6.20 Backups.** Home Assistant's automatic backup, set by the
+- [x] **6.20 Backups.** Home Assistant's automatic backup, set by the
       reconciler (daily, database included, a few local copies), and its
       backup directory added to what the NAS pulls from corehub.
 
@@ -406,14 +431,14 @@ Decide at activation:
       were fully interviewed in 6.1 have model and entities: 7 lights, 2
       fans (24, 43), 13 switches. Node 37 is still uninterviewed; the
       other 52 are dead or asleep and have no model.
-- [ ] **6.8 Identify every switch.** With the owner at the house:
+- [x] **6.8 Identify every switch.** With the owner at the house:
       Home Assistant's logbook shows which node reports when a switch is
       flipped, so he flips each switch in turn and the node is named for
       its room and load. The plug-in switches (7, 44) are identified by
       toggling them from Home Assistant instead. The result is a Nix
       device table (node, area, name, entity ID) in corehub's config,
       not names typed into the UI.
-- [ ] **6.9 Dead and ghost nodes.** Deferred by the owner (2026-11-26).
+- [x] **6.9 Dead and ghost nodes.** Deferred by the owner (2026-11-26).
       Remove the "Secure Barrier Add-on" ghosts and other confirmed-dead
       nodes with "remove failed node"; find out whether fan controllers
       9, 18 and 24 still physically exist. The garage controller itself
@@ -474,7 +499,7 @@ Decide at activation:
       (`/var/lib/zwave-js-backups/*-20261128-123935`); 38 nodes, none
       dead.
 
-- [ ] **6.21 Switch associations.** Added 2026-11-27, numbered after
+- [x] **6.21 Switch associations.** Added 2026-11-27, numbered after
       the existing subtasks. Some wall switches command other devices
       directly through a Z-Wave association group, which is what the
       owner calls a scene: the lights follow the switch without the hub,
@@ -528,7 +553,7 @@ Decide at activation:
       Tap") reports to the controller, so a double tap can trigger an
       automation.
 
-- [ ] **6.22 Cloud integrations.** Added 2026-11-27 at the owner's
+- [x] **6.22 Cloud integrations.** Added 2026-11-27 at the owner's
       request, in this order:
 
       | Integration | Source                                  | Entry created by                  |
@@ -593,7 +618,7 @@ Decide at activation:
       44 per camera; and the cameras are placed in areas, with a new
       Garage area downstairs. Live video comes from a go2rtc restream on
       nvrhub (Plan 08, 8.6).
-- [ ] **6.12 Verify control.** Toggling an indoor camera's review switch
+- [x] **6.12 Verify control.** Toggling an indoor camera's review switch
       in Home Assistant flips it in Frigate, and a Frigate restart
       returns it to the Nix default.
 
@@ -621,7 +646,7 @@ Requested 2026-11-26, ahead of house mode, in
 
 ### Phase 4: house mode
 
-- [ ] **6.13 Presence.** The iOS companion app, the home zone, and the
+- [x] **6.13 Presence.** The iOS companion app, the home zone, and the
       remote-access route from open question 1. The companion app is
       already registered (`device_tracker.iphone`, `person.fred`,
       `notify.mobile_app_iphone`, 2026-11-27); this adds the `away` and
@@ -654,9 +679,10 @@ Requested 2026-11-26, ahead of house mode, in
       indoors while armed is pushed to the iPhone, time-sensitive, with
       Frigate's snapshot through the integration's notification proxy,
       once per review item.
-- [ ] **6.14 NFC tags.** Write the goodnight and morning tags from the
+- [ ] **6.14 NFC tags.** Dropped by the owner (2026-12-04); see
+      "Closing notes". Write the goodnight and morning tags from the
       companion app and record their tag IDs.
-- [ ] **6.15 Mode state machine.** The `input_select`, transitions and
+- [x] **6.15 Mode state machine.** The `input_select`, transitions and
       expiry from "House mode", declared in Nix.
 - [x] **6.16 Camera effect.** Mode changes drive the indoor cameras'
       review switches, and the current mode is re-applied whenever
@@ -693,7 +719,7 @@ Requested 2026-11-26, ahead of house mode, in
       heartbeat was 320 s old; Home Assistant disarmed them again 7 s
       after it started. 6.15 stays open for the `away` and arrival
       transitions (6.13) and the tags (6.14).
-- [ ] **6.18 End-to-end test.** Every row of the transitions table, plus
+- [x] **6.18 End-to-end test.** Every row of the transitions table, plus
       Home Assistant stopped while `home_awake`, Frigate restarted in
       each mode, the expiry, and a tag scanned while away (must do
       nothing).

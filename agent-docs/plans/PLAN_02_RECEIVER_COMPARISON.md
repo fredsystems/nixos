@@ -1,6 +1,8 @@
 # Plan 02: ADS-B receiver comparison
 
-- **Status:** in progress
+- **Status:** complete (closed by the owner's decision, 2026-12-04).
+  Not carried further: 2.3 merged, and the remaining subtasks are not
+  being pursued. A future comparison starts as a new plan.
 - **Branches:** this repo `feat/receiver-comparison` (2.3, the dry run
   and the baseline run config), merged ahead of the rest so that sdrhub's
   deployed state is managed; the plan stays in progress. Tool:

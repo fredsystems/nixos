@@ -1,11 +1,39 @@
 # Plan 07: Garage door control
 
-- **Status:** stub, on hold by the owner's decision (2026-11-26).
+- **Status:** complete (declared by the owner 2026-12-04). Built through
+  Plan 06's PRs rather than as a plan of its own; see "Outcome".
 - **2026-11-27:** the owner chose the cloud route for now: the
   `bvdcode/home-assistant-myq` integration, packaged in Nix rather than
   installed through HACS (Plan 06, 6.22), which removes the objection
   below. The local ratgdo / blaQ route stays the alternative if the
   cloud route breaks or remote closing needs better door state.
+
+## Outcome
+
+Recorded 2026-12-04. "Background" and "Open questions" below are as
+written before the work and are kept for history.
+
+- **The door:** `cover.garage_door` from MyQ
+  (`hosts/linux/corehub/home-automation/myq/`, packaged by
+  `custom-component.nix`, re-pinned by `update-ha-components.yaml`),
+  with MyQ's own door-position sensor
+  (`binary_sensor.garage_door_door_open`), work light and fault
+  entities. Placed 2026-11-27 (8e67be6b). MyQ asks for a one-time code
+  at sign-in, so its entry is made by hand and kept by `keepDomains`.
+- **Decisions held:** nothing opens the door. The only automated
+  command is Good Night's `cover.close_cover`, which the owner runs
+  deliberately; the opener's safety beam still stops it, and Good Night
+  notifies if the door is not closed after 3 minutes. No camera drives
+  it.
+- **Real door state** comes from MyQ's door sensor. No separate contact
+  sensor was added.
+- **Open question 1 (hardware):** answered by the cloud route; the old
+  Z-Wave controller's ghost nodes were removed in Plan 06, 6.9.
+- **Open question 4 (exposure):** Apple Home, as its own accessory
+  (Plan 08, 8.4).
+- **Not done, by the owner's choice when closing:** auto-close (open
+  question 2) and restoring the `garage_door` camera (open question 3,
+  still commented out in `frigate.nix`). Either would be a new plan.
 - **Depends on:** Plan 06 (Home Assistant, the adopted Z-Wave network
   and its fresh security keys). Not started until Plan 06's core works:
   switches and dimmers controllable, and the cameras arming as designed.
