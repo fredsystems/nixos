@@ -22,29 +22,6 @@
         "tsconfig.json"
       ];
 
-      # Binary files that the content-rewriting hooks must not touch.
-      #
-      # Those hooks are configured with `types: [file]` rather than `[text]`,
-      # so they do not skip binaries on their own: `mixed-line-ending`
-      # rewrites any CRLF byte pair it finds inside a brotli-compressed font,
-      # silently producing a file that no longer decodes (verified -- it grew
-      # a subsetted Font Awesome face by one byte and broke `TTFont()`).
-      #
-      # Applied per-hook rather than being appended to `excludes` above,
-      # which applies to EVERY base hook. That would also take `.woff2` out of
-      # `check-added-large-files`, whose 600 kB ceiling is precisely what
-      # should stop someone committing a non-subsetted 1.5 MB face. Only the
-      # hooks that rewrite file contents need to skip these.
-      binaryExcludes = [ "\\.woff2$" ];
-
-      excludeBinaries =
-        hooks:
-        lib.genAttrs [
-          "trailing-whitespace"
-          "mixed-line-ending"
-          "end-of-file-fixer"
-        ] (name: hooks.${name} // { excludes = (hooks.${name}.excludes or [ ]) ++ binaryExcludes; });
-
       # Validates the Prometheus alerting rules: `check rules` for syntax and
       # templates, `test rules` for behaviour.
       #
@@ -562,27 +539,11 @@
       };
     in
     {
-      # precommit-base exposes composable modules (`{ hooks, excludes,
-      # passthru }`) as well as the `mkCheck` convenience wrapper. mkCheck
-      # takes no extra-hooks argument, so this merges the base hook set with a
-      # repo-local hook and calls git-hooks' `run` directly.
-      #
-      # git-hooks is reached through precommit-base's own inputs rather than
-      # being added as a new input to this flake. A new input would have to be
-      # classified in four places (the `# CI:` comment, ci-linux.yaml,
-      # ci-darwin.yaml and the impacted-hosts script) per the input-category
-      # sync invariant, which is a lot of ceremony for a build-time-only tool.
+      # pre-commit-checks' mkCheck: its base hook set plus this repo's own
+      # hooks (`extraHooks`). Never git-hooks' `run` directly: mkCheck pins
+      # the hook tool (prek) and repairs clones a tool switch broke.
       pre-commit-check =
         let
-          base = inputs.precommit-base.lib.mkBaseCheck {
-            inherit system;
-            extraExcludes = excludes;
-          };
-
-          gitHooks = inputs.precommit-base.inputs.git-hooks;
-
-          baseHooks = base.hooks // excludeBinaries base.hooks;
-
           # Repo-local hooks, named so checks-in-ci can tell which flake
           # checks already run in CI through pre-commit-check.
           localHooks = {
@@ -886,18 +847,14 @@
               pass_filenames = false;
             };
 
-          run = gitHooks.lib.${system}.run {
-            src = self;
-            inherit (base) excludes;
-
-            hooks = baseHooks // localHooks // { inherit checks-in-ci; };
-          };
         in
-        run
-        // {
-          inherit (base) passthru;
-          shellHook = run.shellHook or "";
-          enabledPackages = run.enabledPackages or [ ];
+        inputs.precommit-base.lib.mkCheck {
+          inherit system;
+          src = self;
+          extraExcludes = excludes;
+          extraHooks = localHooks // {
+            inherit checks-in-ci;
+          };
         };
 
       # Standalone check, so CI and `nix flake check` can validate the rules

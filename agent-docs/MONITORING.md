@@ -769,14 +769,13 @@ The notification path was a single unmonitored point of failure: if Alertmanager
       hours, and 0 in the last 6 hours. It now reports "Receiver is OK" as often
       as "appears stale" (6 vs 6 in 6 hours) against 1 vs 334 beforehand. No
       container config change is needed; the underlying fault is gone.
-- [x] `promtool check rules` + `test rules` as a pre-commit hook. `mkCheck`
-      exposes no `extraHooks` argument, but it is only a wrapper: `mkBaseCheck`
-      returns a composable `{ hooks, excludes, passthru }` module and
-      git-hooks' `run` consumes the merge, so a repo-local hook can be merged in
-      without touching `precommit-base`. `git-hooks` is reached through
-      `precommit-base`'s own inputs, avoiding a new flake input and the
-      four-place input-category sync. Verified with teeth: reintroducing the
-      sum()/count() bug fails the `pre-commit-check` build.
+- [x] `promtool check rules` + `test rules` as a pre-commit hook, a
+      repo-local hook passed to `mkCheck` as `extraHooks`
+      (flake/dev/checks.nix). It was first merged into `mkBaseCheck`'s module
+      with git-hooks' `run` called directly, which let the hook tool drift
+      to prek on a git-hooks bump (pre-commit-checks#110, #111). Verified
+      with teeth: reintroducing the sum()/count() bug fails the
+      `pre-commit-check` build.
 - [ ] `runbook_url` annotations. Partially delivered by other means: Pushover
       notifications carry a tappable link to the alert's `GeneratorURL`, which
       was the concrete payoff wanted from `runbook_url` (open the graph rather
