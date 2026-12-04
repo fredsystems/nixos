@@ -3,7 +3,7 @@
 - **Status:** in progress (activated 2026-12-04), ahead of Plan 11 by
   the owner's decision; see "Execution model".
 - **Depends on:** Plan 06 (Home Assistant on corehub).
-- **Branch:** `feat/ha-celsius`, one PR for 12.1-12.4.
+- **Branch:** `feat/ha-celsius`, one PR for 12.1-12.5.
 
 ## Goal
 
@@ -138,10 +138,30 @@ Against Home Assistant 2026.11.3, corehub's:
   The one display effect is the room tiles' rounding, above.
 - **Long-term statistics:** still to check after the deploy (12.4).
 
+Found at 12.4, once deployed: the thermostat and weather entities went
+to °C, but the four ecobee temperature sensors stayed in °F. When a
+registered sensor comes up in a unit different from its registry's, Home
+Assistant assumes the integration changed and pins the old unit
+(`sensor.private.suggested_unit_of_measurement`, in
+`SensorEntity.async_prepare_to_add_to_hass`). Clearing the pin does not
+last: the registry's unit is only rewritten when the entity is added
+again, so the next restart pins it again. Only a unit set on the sensor
+(`options.sensor.unit_of_measurement`) overrides it, so the reconciler
+sets one (12.5). Temperature sensors registered after the switch start
+in °C and need nothing.
+
+History, for the owner's question: long-term statistics stay in °F
+internally and are converted for display, so they show no step. Raw
+recorded readings are not converted, so graphs drawn from them show a
+step at the switch until the readings age out. corehub keeps them for
+the recorder's default of 10 days.
+
 ## Execution model
 
-In order, on `feat/ha-celsius`, one PR. 12.1-12.3 are repository
-changes. 12.4 deploys corehub, which needs the owner's go-ahead.
+In order, on `feat/ha-celsius`, one PR. 12.1-12.3 and 12.5 are
+repository changes. 12.4 deploys corehub, which needs the owner's
+go-ahead. 12.5 came out of 12.4's first deploy, so corehub is deployed
+again after it.
 
 **Completes ahead of Plan 11, as a documented exception** to
 `plan-sequencing-discipline`'s contiguous-prefix rule, like Plans 03-05,
@@ -203,3 +223,27 @@ What: with the owner's go-ahead, deploy corehub. Then check:
 
 Verification: `scripts/impacted-hosts.sh --os linux --eval` impacts
 corehub only, and its eval passes. The rest is the list above.
+
+First deploy (owner, 2026-12-04): the thermostat and weather card are
+in °C, but the room sensors are not; see "Findings at activation" and
+12.5.
+
+### 12.5 -- The room sensors' unit
+
+Scope: `modules/services/home-assistant-reconciler` and
+`hosts/linux/corehub/home-automation/climate.nix`. This is a reconciler
+extension (Option A's machinery), approved by the owner on 2026-12-04
+after 12.4 found the pin.
+
+What: a `unitOfMeasurement` option on a device's entity. It sets the
+registry option `sensor.unit_of_measurement` and sends the sensor's
+other options back with it, because Home Assistant replaces a domain's
+options whole. It is for sensors only. `climate.nix` declares °C on the
+four ecobee temperature sensors (`sensor.main_floor_temperature` and
+the three room sensors).
+
+Verification: the reconciler's VM test declares °F on a metric system
+and checks the registry option, the kept display precision, and the
+state (20 °C read as 68 °F). Its zero-change second run still passes.
+`impacted-hosts.sh --os linux --eval` impacts corehub only. Then,
+deployed: the four sensors read in °C.
