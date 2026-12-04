@@ -223,8 +223,8 @@
     # A workflow listed here must not also have a `schedule:` trigger: no job
     # sets adopt_scheduled_runs, so GitHub's own run would be a second run of
     # the same occurrence rather than standing in for the dispatch. nixos'
-    # own workflows have none. GitHubScheduleStillPresent fires on any that
-    # does.
+    # and freminal's workflows have none. GitHubScheduleStillPresent fires on
+    # any that does.
     #
     # Setting mode = "dry-run" stops all dispatching without losing state; the
     # workflows then run only when dispatched by hand until it is set back.
@@ -240,6 +240,10 @@
         nixosJob = name: workflow: cron: {
           inherit name workflow cron;
           repos = [ "fredsystems/nixos" ];
+        };
+        freminalJob = name: workflow: cron: {
+          inherit name workflow cron;
+          repos = [ "fredsystems/freminal" ];
         };
         # The weekly fleet-wide flake run.
         sunday = "0 5 * * 0";
@@ -347,6 +351,28 @@
           (nixosJob "nixos-update-multiviewer" "update-multiviewer.yaml" "50 4 * * *")
           (nixosJob "nixos-update-syncclipboard" "update-syncclipboard.yaml" "40 4 * * *")
           (nixosJob "nixos-update-tmog" "update-tmog.yaml" "55 4 * * *")
+
+          # --- freminal -----------------------------------------------------
+
+          # The only freminal job on a self-hosted runner (fredhub, shared
+          # with nixos' CI, at the lowest CPU and I/O priority). `window =
+          # "nightly"` makes the workflow finish by 08:00 UTC, scaling down
+          # or skipping a late dispatch, which keeps its memory (up to
+          # 40 GiB) out of the afternoon CI peak. Measured load on fredhub is
+          # in the workflow's SCHEDULING comment. A manual dispatch defaults
+          # to `none` and is not limited.
+          (
+            (freminalJob "freminal-fuzz-nightly" "fuzz-nightly.yml" "0 1 * * *")
+            // {
+              inputs.window = "nightly";
+            }
+          )
+          (freminalJob "freminal-nightly" "nightly.yml" "0 6 * * *")
+          (freminalJob "freminal-security-audit" "security-audit.yml" "30 7 * * *")
+          # An hour apart, so the two noise-sensitive jobs do not contend for
+          # GitHub's hosted runners.
+          (freminalJob "freminal-bench" "bench.yml" "0 6 * * 1")
+          (freminalJob "freminal-gl-pixel" "gl-pixel.yml" "0 7 * * 1")
         ];
       };
   };
