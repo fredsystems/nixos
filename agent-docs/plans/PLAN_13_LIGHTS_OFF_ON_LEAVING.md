@@ -155,10 +155,11 @@ What: with the owner's go-ahead, deploy corehub. Then:
   and the Server Room Light on. Expected: the set and the fan go off,
   the notification lists them, and the evening light and the Server
   Room Light stay on.
-- While away over a sunset, the evening pair comes on. Or, sooner,
-  trigger `away_evening_lights_on` by hand from the automation's page
-  while Away.
-- Trigger `away_evening_lights_off` the same way: it only acts between
-  midnight and sunrise, so outside that window nothing should happen.
+- While away over a sunset, the evening pair comes on, and after
+  midnight it goes off. Both show in the automations' traces.
+- Sooner, while Away: "Run actions" on either automation's page skips
+  its conditions (not the Away check after the jitter), so it tests the
+  action only, within 15 minutes. The midnight-to-sunrise window is
+  only tested by a real night.
 
 Verification: the list above.
