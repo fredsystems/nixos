@@ -1,0 +1,11 @@
+--- a/homeassistant/util/unit_system.py
++++ b/homeassistant/util/unit_system.py
+@@ -471,7 +471,7 @@
+     length=UnitOfLength.MILES,
+     mass=UnitOfMass.POUNDS,
+     pressure=UnitOfPressure.PSI,
+-    temperature=UnitOfTemperature.FAHRENHEIT,
++    temperature=UnitOfTemperature.CELSIUS,
+     volume=UnitOfVolume.GALLONS,
+     wind_speed=UnitOfSpeed.MILES_PER_HOUR,
+ )
