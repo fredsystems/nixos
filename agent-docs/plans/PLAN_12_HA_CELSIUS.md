@@ -1,6 +1,6 @@
 # Plan 12: Home Assistant in Celsius, otherwise US customary
 
-- **Status:** in progress (activated 2026-12-04), ahead of Plan 11 by
+- **Status:** pending merge (activated 2026-12-04), ahead of Plan 11 by
   the owner's decision; see "Execution model".
 - **Depends on:** Plan 06 (Home Assistant on corehub).
 - **Branch:** `feat/ha-celsius`, one PR for 12.1-12.5.
@@ -228,6 +228,9 @@ First deploy (owner, 2026-12-04): the thermostat and weather card are
 in °C, but the room sensors are not; see "Findings at activation" and
 12.5.
 
+Done: after 12.5 was deployed, the owner confirmed the result on
+2026-12-04.
+
 ### 12.5 -- The room sensors' unit
 
 Scope: `modules/services/home-assistant-reconciler` and
@@ -247,3 +250,5 @@ and checks the registry option, the kept display precision, and the
 state (20 °C read as 68 °F). Its zero-change second run still passes.
 `impacted-hosts.sh --os linux --eval` impacts corehub only. Then,
 deployed: the four sensors read in °C.
+
+Done.
