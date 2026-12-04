@@ -13,6 +13,17 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "0a5b8d17532c17b5fad342bd2834584ed46889fc"
     },
+    "darwin": {
+      "bases": {
+        "linux": "a93c1f456ce82b2b69c55bea8247964f9fcf343faa74d4bfdfc233e55d09f44c"
+      },
+      "classified_at": "2026-12-04T03:23:45Z",
+      "kinds": {
+        "linux": "none"
+      },
+      "locked_rev": "5ae14dd2e75d7db3415eb9744d4d48b97f842573",
+      "upstream_rev": "577bc862f3874459327c8b4cdf40c276c7e3f496"
+    },
     "home-manager": {
       "bases": {
         "darwin": "2c02057aca6ab4dd74f8c1e3de8e0d0928faf4b86b4f00a302d843cc75ff5c04",
@@ -51,6 +62,19 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "f3fa71b172ffefdc789974de944f3fdf255cce80"
+    },
+    "nixpkgs-stable": {
+      "bases": {
+        "linux": "a93c1f456ce82b2b69c55bea8247964f9fcf343faa74d4bfdfc233e55d09f44c"
+      },
+      "classified_at": "2026-12-04T03:23:45Z",
+      "dispatched_at": "2026-12-04T03:23:45Z",
+      "dispatched_rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+      "kinds": {
+        "linux": "source"
+      },
+      "locked_rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+      "upstream_rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade"
     },
     "precommit-base": {
       "bases": {
