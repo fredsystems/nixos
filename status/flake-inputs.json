@@ -13,19 +13,6 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
-    "home-manager": {
-      "bases": {
-        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4",
-        "linux": "d19813cdc1d0804b957e07ed0db231fe3877f7d268b5444bbb6e916984b3e312"
-      },
-      "classified_at": "2026-12-05T01:33:32Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "2804134ce5809d705ea299e4f98ad4552b065788",
-      "upstream_rev": "d1cf0f656eb69a0d2806b8ca8c58eeaabb71de7c"
-    },
     "niri": {
       "bases": {
         "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4",
@@ -79,6 +66,6 @@
       "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-05T03:17:56Z",
+  "planned_at": "2026-12-05T04:17:56Z",
   "version": 1
 }
