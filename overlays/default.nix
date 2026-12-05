@@ -94,6 +94,38 @@ final: prev: {
     else
       prev.toybox;
 
+  # FIXME(nixpkgs-590129-bluebubbles-2.1.6): WORKAROUND, not a fix.
+  #
+  # bluebubbles 2.1.6, vendored from https://github.com/NixOS/nixpkgs/pull/590129
+  # (head caa3070a1e, files under overlays/bluebubbles/; unchanged except
+  # that pre-commit stripped the trailing space from two blank context
+  # lines in CMakeLists.patch, which still applies) because
+  # our pin's 2.1.1 is four desktop hotfixes behind and does not build or
+  # run as packaged:
+  #
+  #   - upstream re-uploaded the ffmpeg-kit release asset it bundles on
+  #     2026-11-17, so 2.1.1's pinned hash fails;
+  #   - since nixpkgs 3650b5b0e867, extraWrapProgramArgs is not evaluated,
+  #     so 2.1.1's wrapper set LD_LIBRARY_PATH to the literal text $out and
+  #     the app exited at startup unable to load libobjectbox.so (fixed
+  #     upstream in 244096e7dc).
+  #
+  # The PR's package carries both fixes. It builds with nixpkgs' Flutter
+  # 3.47.4, not the 3.47.8 upstream ships with; 3.47.8's security fix
+  # (GHSA-frr6-h895-5pxp, the eMudhra intermediates) does not reach these
+  # desktops, because on Linux dart:io trusts the system bundle and our
+  # cacert no longer carries emSign ECC Root CA - G3.
+  #
+  # Only used while nixpkgs' own bluebubbles is older than 2.1.6.
+  #
+  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete this block and
+  # overlays/bluebubbles/. See .github/workflows/track-upstream-fixes.yaml.
+  bluebubbles =
+    if prev.lib.versionOlder prev.bluebubbles.version "2.1.6" then
+      final.callPackage ./bluebubbles/package.nix { }
+    else
+      prev.bluebubbles;
+
   # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
   #
   # Noctalia only exposes `[weather] unit = "metric" | "imperial"`, which

@@ -634,11 +634,18 @@ let
   # its own login, so proxying it through this host would put those credentials
   # on the wire in the clear on the second hop. See
   # hosts/linux/nvrhub/nginx.nix.
+  #
+  # bluebubbles is the iMessage bridge on the Mac Studio (Plan 17), with its
+  # own password and its own certificate: hosts/darwin/Freds-Mac-Studio/
+  # bluebubbles.nix. It listens on :1234, so clients use
+  # https://bluebubbles.int.fredsystems.org:1234. The address is the Mac
+  # Studio's DHCP reservation on the router, not anything in this flake.
   externalTlsHosts = {
     attic = "192.168.31.14";
     ai = "192.168.31.14";
     jellyfin = "192.168.31.14";
     nvr = "192.168.31.179";
+    bluebubbles = "192.168.31.42";
   };
 
   externalTlsRewrites = lib.mapAttrsToList (name: ip: {

@@ -225,6 +225,21 @@ let
     "https://ha.int.fredsystems.org/" # -> 127.0.0.1:8123
   ];
 
+  # TLS endpoints on other hosts with a certificate of their own, which no
+  # other probe covers, so they are primary targets: their certificate's
+  # expiry alerting rides on them.
+  #
+  # bluebubbles is the iMessage bridge on the Mac Studio (Plan 17), which
+  # renews its certificate itself from a launchd agent
+  # (hosts/darwin/Freds-Mac-Studio/bluebubbles.nix) -- a renewal path nothing
+  # else here exercises. `/` is the server's own landing page, 200 without a
+  # password (the API answers 401), verified from corehub. It also fails
+  # while the Mac waits at the FileVault unlock screen after a reboot, which
+  # is the case worth hearing about.
+  ownCertInternalEndpoints = [
+    "https://bluebubbles.int.fredsystems.org:1234/" # -> Mac Studio 192.168.31.42
+  ];
+
   # The legacy `.lan` / `.local` names. They no longer proxy anything -- each
   # is now a 308 to its TLS counterpart, kept so existing links and bookmarks
   # continue to work.
@@ -570,6 +585,15 @@ in
       # that carries that certificate's expiry alerting, satisfying the
       # one-target-per-certificate invariant those rules need.
       (mkProbeJob "blackbox-https-internal-authed" "https_401" internalTlsAuthedEndpoints)
+
+      # No `-secondary` suffix, for the same reason: each target here is the
+      # only probe of its certificate. See ownCertInternalEndpoints.
+      #
+      # https_2xx, not https_2xx_internal: a primary job must not follow
+      # redirects, or the expiry metric would describe whatever certificate
+      # the redirect lands on rather than this host's. The targets answer 200
+      # directly.
+      (mkProbeJob "blackbox-https-internal-owncert" "https_2xx" ownCertInternalEndpoints)
 
       # The plaintext -> TLS compatibility layer. No certificate involved, so
       # the `-secondary` question does not arise; probe_ssl_earliest_cert_expiry

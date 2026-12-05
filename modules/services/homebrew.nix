@@ -3,19 +3,21 @@
   homebrew = {
     enable = true;
     caskArgs.no_quarantine = true;
-    taps = [
-      "pothosware/pothos"
-      #"mas-cli/tap/mas"
-    ];
 
+    # This list is the whole of Homebrew on the Macs: anything installed by
+    # hand is removed at the next switch, and everything is upgraded then,
+    # including the Mac App Store apps in masApps (brew bundle runs
+    # `mas upgrade` on the outdated ones).
+    onActivation = {
+      cleanup = "uninstall";
+      autoUpdate = true;
+      upgrade = true;
+    };
+
+    # Command-line tools come from nixpkgs (profiles/darwin.nix); only what
+    # nixpkgs cannot sensibly provide on macOS stays here.
     brews = [
       "gcc"
-      "telnet"
-      "vttest"
-      "trunk"
-      "cargo-make"
-      "diesel"
-      "openssh"
     ];
 
     casks = [
@@ -27,7 +29,6 @@
       "hiddenbar"
       "sublime-text"
       "tradingview"
-      "macupdater"
       "istat-menus"
       "github"
       "discord"
@@ -38,7 +39,6 @@
       "ledger-wallet"
       "elgato-stream-deck"
       "db-browser-for-sqlite"
-      "angry-ip-scanner"
       "font-fira-code"
       "font-hack-nerd-font"
       "font-meslo-lg-nerd-font"

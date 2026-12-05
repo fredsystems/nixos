@@ -648,6 +648,34 @@
       ],
       "workaround": "overlays/default.nix -- Linux-only, makeOverridable `discord` override that passes an overrideAttrs'd `unwrappedDiscord` mirroring PR #596428 (commit 786030c5e0): adds jq, strips the disable-breaking-updates / stage-modules / stdout-redirect wrapper flags from installPhase, and sets `disableUpdater` + `localModulesRoot` in resources/build_info.json in postInstall (see FIXME(nixpkgs-596428-discord-new-updater)). Unlike the PR it keeps `--add-flags commandLineArgs`. Self-disables once upstream's postInstall mentions `disableUpdater`; asserts if the stripped flags change shape.",
       "revert_action": "min_version is null (BLOCKED) until #596428 merges; the checker nudges when it does. Then set min_version to the discord version carrying it, or confirm the fix commit is in our unstable pin. The overlay's gate should already have self-disabled (Daytona's discord drvPath equals the un-overlaid one). Delete the `discord` override and FIXME from overlays/default.nix, build `.#nixosConfigurations.Daytona.pkgs.discord`, confirm Discord launches on a desktop, then set `done: true`. If #596428 is closed unmerged, retarget this entry at whatever replaces it."
+    },
+    {
+      "id": "nixpkgs-590129-bluebubbles-2.1.6",
+      "done": false,
+      "summary": "Our pin's bluebubbles 2.1.1 neither builds (upstream re-uploaded the bundled ffmpeg-kit-linux-x86_64-min-8.1.2 asset on 2026-11-17, so the pinned hash fails) nor runs (its wrapper's LD_LIBRARY_PATH holds a literal $out, so libobjectbox.so cannot load), and is four desktop hotfixes behind. 2.1.6 is vendored from NixOS/nixpkgs#590129, which fixes all three.",
+      "repo": "NixOS/nixpkgs",
+      "check": "pkgs-min-version",
+      "package": "bluebubbles",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": 590129,
+      "tracking": ["https://github.com/NixOS/nixpkgs/pull/590129"],
+      "workaround": "overlays/default.nix -- `bluebubbles` calls overlays/bluebubbles/package.nix (the PR's files at caa3070a1e; only whitespace in CMakeLists.patch differs) while nixpkgs' version is older than 2.1.6 (search FIXME(nixpkgs-590129-bluebubbles-2.1.6)).",
+      "revert_action": "BLOCKED by design (min_version null): `pkgs.bluebubbles` on eval_host is the overlay's 2.1.6, so a version gate would resolve at once. When the checker reports #590129 merged, change this entry to `nixpkgs-pin-contains-commit` with that PR's merge commit and pin_node `nixpkgs`. Once that resolves, delete the `bluebubbles` block and its FIXME from overlays/default.nix and the overlays/bluebubbles/ directory, build `.#nixosConfigurations.Daytona.config.system.build.toplevel`, confirm the app starts, and set `done: true`. If #590129 closes unmerged, retarget at whatever replaces it."
+    },
+    {
+      "id": "nixpkgs-244096e-flutter-wrapper-out",
+      "done": true,
+      "summary": "bluebubbles exited at startup with \"Failed to load ObjectBox library\": since nixpkgs 3650b5b0e867, extraWrapProgramArgs reaches wrapProgram without eval, so the wrapper's LD_LIBRARY_PATH held the literal text $out/app/bluebubbles/lib.",
+      "repo": "NixOS/nixpkgs",
+      "check": "nixpkgs-pin-contains-commit",
+      "fix_commit": "244096e7dcba70c3a2e98fd12ab493b1ad88764e",
+      "pin_node": "nixpkgs",
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/commit/244096e7dcba70c3a2e98fd12ab493b1ad88764e"
+      ],
+      "workaround": "Removed. Was an `extraWrapProgramArgs` override with `placeholder \"out\"` in overlays/default.nix.",
+      "revert_action": "DONE. Superseded on 2026-12-05, before it ever merged, by the vendored bluebubbles 2.1.6 (entry nixpkgs-590129-bluebubbles-2.1.6), whose package.nix already uses `placeholder \"out\"`. The override was deleted rather than the fix landing in our pin."
     }
   ]
 }

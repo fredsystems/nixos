@@ -126,11 +126,16 @@ in
       };
     };
 
+    # The key text itself, not paths: this option takes keys. These are the
+    # same keys as the ssh/authorized_keys secret. That secret is a symlink
+    # into /run/secrets, which macOS's sshd refuses ("bad ownership or modes
+    # for directory /private/var/run"), so on the Macs this list is the only
+    # one sshd reads.
     users.users.${username} = {
       openssh.authorizedKeys.keys = [
-        config.sops.secrets."ssh/id_rsa.pub".path
-        config.sops.secrets."ssh/id_ed25519.pub".path
-        config.sops.secrets."ssh/yubi_github_pub".path
+        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDZ1KTI7CgLDh2fr0v/H9Dv+Trgqd8O+HqAJvg3h6UELfm4shD0qwx9mGRcR+CTXfNZD0VYhFhaIhjVBSQl2I0Zv2sGsn8xYHSSi/Sp16j63FxILTBZ5UOs5IRZENtZQMXhNQohShiqZKomkmy2W2VcmmreEHYiCbjW4fq88ZIVXKmA3Phqo3D3nR/E2e/eEYl8QrrLgKJhToB/7QOS8488qgPLIkBcHnFYgoPsvJTKebBsuGHSiRuAVC2HyBCqe8pC7ibnBX9wlLaIukHmsFmho+wYcZWcH7txVfhPzmPbVaDOl9dK0T7qvzflAjINgK42hRwXZ3yDXvbgJmaUhMPzeTHsDOHS8VNsPaKQgpTEuua7mQRaYg28E//pSQKGQmSmQlhyAU6AyfC088DPu6mb2yVUfFBUM0hMZtlf10Q9QCgInUiU7bYPWazD2ZGIhI3bw3Xnc1ek50f2XeNNO4l/x2p31+sekaHfeOTn2yMompvWQrhwnhRzuZWpcKU2ATk= fred@iMac-Pro.local"
+        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDf4ZFpEet+dIofZKF5eABBwB+potk08gRAQiAXGSFWu10vJlUw5DRq62TcTsXWm0Wq8uAET5U6dW0fUVG7AbACXmzyQp4Jy1tx5USFQHxoMGxCp490PiAZ3W713Pgvj8jD7rOoUdxnPRMIFVUML2bUkWfiX+QZbJeZtgpCyOErvHRr8HM8KtGMNvKNRbSuB0MdVaTy2oBgEAXdWguy2Mi1ryJSCN7jVLHBWUQ3UFinENuTSCbnp4790CmDVYPunNs5s1R0mGCUeXToti/jKz+XbrwiRuAAQNrNjqFI3hHqVQ7DTAnZIp2Ooz3YlUDnSAp39TbWSru4EDCW8c10nH+N fredclausen@Rackstation"
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIPHxSJKwLvCORgGpJK0PttCCDsCp9tjepORbFmij/MtaAAAABHNzaDo= 43556888+fredclausen@users.noreply.github.com"
       ];
     };
   };

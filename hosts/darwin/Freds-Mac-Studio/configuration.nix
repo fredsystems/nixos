@@ -12,6 +12,8 @@
     # only Mac on the desk maranello sits at. Freds-MacBook-Pro is portable
     # and has no fixed edge to be reached across.
     ../../../features/desktop/lan-mouse
+
+    ./bluebubbles.nix
   ];
 
   # Receiving end only: this machine accepts input forwarded from maranello

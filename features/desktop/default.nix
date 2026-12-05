@@ -26,6 +26,7 @@ in
     ./alacritty
     ./appimage
     ./audio
+    ./bluebubbles
     ./brave
     ./chatgpt
     ./clipboard
@@ -76,6 +77,7 @@ in
       alacritty.enable = lib.mkDefault true;
       appimage.enable = lib.mkDefault cfg.enable_extra;
       audio.enable = lib.mkDefault true;
+      bluebubbles.enable = lib.mkDefault true;
       brave.enable = lib.mkDefault true;
       chatgpt.enable = lib.mkDefault true;
       clipboard.enable = lib.mkDefault true;
