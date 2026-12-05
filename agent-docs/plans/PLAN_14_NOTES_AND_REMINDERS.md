@@ -28,6 +28,15 @@ Findings from 2026-12-05 that any reactivation starts from:
   for it and Apple Notes does not speak it. Notes stay a separate
   choice, from the candidates below.
 
+The Goal, Background and Recommendation below are the 2026-12-04 stub,
+written before these findings, and are superseded where they differ:
+their "web interface for the desktops" requirement, and the
+Nextcloud-for-reminders recommendation that follows from it, are not
+confirmed. Whether a desktop web interface is still wanted is the first
+question at reactivation. It decides the reminders server: without one,
+Radicale (Thunderbird as the desktop client); with one, Nextcloud Tasks
+or Vikunja as below.
+
 ## Goal
 
 Notes and reminders that work from the owner's iPhone and from his Linux
