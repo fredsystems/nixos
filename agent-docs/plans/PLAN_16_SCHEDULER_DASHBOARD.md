@@ -1,6 +1,6 @@
 # Plan 16: Scheduler dashboard for live mode
 
-- **Status:** pending merge (activated 2026-12-05), ahead of Plans 11,
+- **Status:** complete (merged 2026-12-05, #3142), ahead of Plans 11,
   14 and 15 by the owner's decision; see "Execution model".
 - **Depends on:** nothing.
 - **Branch:** `feat/scheduler-ops-dashboard`, one PR.
