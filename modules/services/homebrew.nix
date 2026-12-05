@@ -5,8 +5,9 @@
     caskArgs.no_quarantine = true;
 
     # This list is the whole of Homebrew on the Macs: anything installed by
-    # hand is removed at the next switch, and everything is upgraded then.
-    # Mac App Store apps are not upgraded by brew bundle; use `mas upgrade`.
+    # hand is removed at the next switch, and everything is upgraded then,
+    # including the Mac App Store apps in masApps (brew bundle runs
+    # `mas upgrade` on the outdated ones).
     onActivation = {
       cleanup = "uninstall";
       autoUpdate = true;

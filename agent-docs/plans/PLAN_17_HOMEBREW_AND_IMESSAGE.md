@@ -53,8 +53,9 @@ Part 1 as done: `onActivation` cleanup `uninstall`, `autoUpdate` and
 removed; `telnet`, `vttest`, `trunk`, `cargo-make`, `diesel` and
 `openssh` moved to nixpkgs in `profiles/darwin.nix` (telnet alone out of
 `inetutils`, whose `ping`, `ifconfig` and others would shadow macOS's),
-plus `mas` so `mas upgrade` still works. `gcc` stays in Homebrew. Mac
-App Store apps are still only upgraded by `mas upgrade`.
+plus `mas` so `mas upgrade` still works. `gcc` stays in Homebrew. With
+`upgrade` on, `brew bundle` also runs `mas upgrade` on outdated
+`masApps` at activation (Homebrew's `bundle/extensions/mac_app_store.rb`).
 
 ### BlueBubbles
 
@@ -114,6 +115,16 @@ App Store apps are still only upgraded by `mas upgrade`.
   set Proxy Service to Dynamic DNS with the URL above, turn on start at
   login and the Private API, and skip Firebase if setup allows it.
   Done when the Private API status shows connected.
+  - The setup wizard defaults to a Cloudflare tunnel: on 2026-12-05 it
+    ran `cloudflared` from 10:15 to 10:28, until Proxy Service was set
+    to Dynamic DNS. On a reinstall, set Dynamic DNS first.
+  - On macOS 27.3 with server 1.9.12 the helper injects and connects,
+    but marking a chat read and fetching an attachment that Messages in
+    iCloud has not downloaded to the Mac both fail with "Selector not
+    found": the bundled helper calls Messages methods 27.3 no longer
+    has. Upstream; similar to BlueBubblesApp/bluebubbles-server#898.
+    Untested workaround: open the conversation in Messages on the Mac,
+    which should download its attachments.
 - **17.2 Certificate (agent).** `hosts/darwin/Freds-Mac-Studio/
   bluebubbles.nix`: a launchd user agent runs lego daily (DNS-01,
   Cloudflare token from sops, resolver 1.1.1.1), copies a changed
