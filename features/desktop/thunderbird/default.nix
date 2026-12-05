@@ -189,6 +189,9 @@ in
             realName = "Fred Clausen";
             address = "clausen.fred@gmail.com";
             userName = "clausen.fred@gmail.com";
+            # Google rejects account passwords from mail clients; with no
+            # explicit authentication, this flavor makes Thunderbird use OAuth2.
+            flavor = "gmail.com";
 
             imap = {
               host = "imap.gmail.com";
@@ -199,7 +202,6 @@ in
             smtp = {
               host = "smtp.gmail.com";
               port = 587;
-              authentication = "login";
               tls = {
                 enable = true;
                 useStartTls = true;
