@@ -94,6 +94,37 @@ final: prev: {
     else
       prev.toybox;
 
+  # FIXME(nixpkgs-590129-bluebubbles-ffmpeg-kit): WORKAROUND, not a fix.
+  #
+  # bluebubbles 2.1.1 bundles ffmpeg-kit from a GitHub release asset that
+  # upstream re-uploaded on 2026-11-17, so nixpkgs' pinned hash no longer
+  # matches and the build fails with a hash mismatch. This points the build
+  # at the re-uploaded archive, with the hash from
+  # https://github.com/NixOS/nixpkgs/pull/590129 (bluebubbles 2.1.1 -> 2.1.6),
+  # which carries the same fix.
+  #
+  # Only applied to exactly 2.1.1 on x86_64 (the only platform nixpkgs uses
+  # the archive on), so a nixpkgs bump falls through to nixpkgs' own package.
+  #
+  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete this override
+  # and FIXME. See .github/workflows/track-upstream-fixes.yaml.
+  bluebubbles =
+    if prev.bluebubbles.version == "2.1.1" && prev.stdenv.hostPlatform.isx86_64 then
+      prev.bluebubbles.overrideAttrs (old: {
+        env = old.env // {
+          FFMPEGKIT_LOCAL_DIR = "${
+            prev.fetchzip {
+              name = "ffmpeg-kit-linux-x86_64-min-8.1.2";
+              url = "https://github.com/sk3llo/ffmpeg_kit_flutter/releases/download/8.1.2-min/ffmpeg-kit-linux-x86_64-min-8.1.2.tar.gz";
+              hash = "sha256-O5hDf12HfUzKxemp1IIuWTYd48rdPYEIIbUSP0gVRcU=";
+              stripRoot = false;
+            }
+          }/ffmpeg-kit";
+        };
+      })
+    else
+      prev.bluebubbles;
+
   # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
   #
   # Noctalia only exposes `[weather] unit = "metric" | "imperial"`, which
