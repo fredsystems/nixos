@@ -65,21 +65,6 @@
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "54c086c09d2862907a1b90b4ca58e01923df8be4"
     },
-    "nixvim": {
-      "bases": {
-        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4",
-        "linux": "d19813cdc1d0804b957e07ed0db231fe3877f7d268b5444bbb6e916984b3e312"
-      },
-      "classified_at": "2026-12-05T04:26:49Z",
-      "dispatched_at": "2026-12-05T04:26:49Z",
-      "dispatched_rev": "070b345db450ac19f7da2c2782c4af59740d5872",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "7d41d2cb455a3f1426e36339832b032731ef7d8b",
-      "upstream_rev": "070b345db450ac19f7da2c2782c4af59740d5872"
-    },
     "sops-nix": {
       "bases": {
         "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4",
@@ -107,6 +92,6 @@
       "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-05T04:17:56Z",
+  "planned_at": "2026-12-05T05:17:58Z",
   "version": 1
 }
