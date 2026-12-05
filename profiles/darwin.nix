@@ -6,6 +6,14 @@
 }:
 let
   user = config.shared.user.name;
+
+  # Only telnet from inetutils: the rest of it (ping, ifconfig, hostname,
+  # traceroute, ...) would shadow macOS's own tools, and its ping has no
+  # setuid bit here.
+  telnet = pkgs.runCommand "telnet-${pkgs.inetutils.version}" { } ''
+    mkdir -p $out/bin
+    ln -s ${pkgs.inetutils}/bin/telnet $out/bin/telnet
+  '';
 in
 {
   imports = [
@@ -26,7 +34,16 @@ in
   ];
 
   environment = {
-    systemPackages = [ pkgs.coreutils ];
+    systemPackages = with pkgs; [
+      cargo-make
+      coreutils
+      diesel-cli
+      mas
+      openssh # Apple's ssh lacks built-in FIDO support for the YubiKey sk- keys
+      telnet
+      trunk
+      vttest
+    ];
     systemPath = [ "/opt/homebrew/bin" ];
     pathsToLink = [ "/Applications" ];
     variables.EDITOR = "nvim";

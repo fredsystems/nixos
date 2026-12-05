@@ -1,8 +1,10 @@
 # Plan 17: Homebrew audit, then iMessage on Linux
 
-- **Status:** stub, written 2026-12-05. Part 1 is next; part 2 is
+- **Status:** in progress (part 1 activated 2026-12-05). Part 2 is
   decomposed once part 1 is merged. Completes ahead of Plans 11, 14 and
   15 by the owner's decision (14 is tabled, 11 and 15 not started).
+- **Branch:** `docs/plan-16-complete` for part 1, alongside that day's
+  Thunderbird and SSH fixes.
 - **Depends on:** nothing.
 
 ## Goal
@@ -28,9 +30,27 @@ installed with `brew install` by hand stays installed and undeclared,
 and nothing is upgraded at activation. That is the likely source of
 drift.
 
-Not yet gathered (needs a shell on each Mac): `brew doctor`,
-`brew list --installed-on-request`, `brew list --cask`, `brew outdated`,
-`mas list`, and the warnings the owner sees.
+Audit of 2026-12-05 (Homebrew 7.0.19):
+
+- **Mac Studio** matched the list exactly, plus the `mas` formula.
+- **MacBook Pro** also had the `prometheus` formula, the casks `docker`
+  and `ledger-live` (old names of `docker-desktop` and `ledger-wallet`,
+  both also installed), `visual-studio` and
+  `mono-mdk-for-visual-studio` (Visual Studio for Mac, retired 2024),
+  and the taps `homebrew/bundle` (deprecated) and `mas-cli/tap`.
+- **`brew doctor`, both:** `angry-ip-scanner` disabled (fails
+  Gatekeeper), `macupdater` deprecated (discontinued), the
+  `pothosware/pothos` tap untrusted with nothing from it installed,
+  `openssl@4` unlinked, `/opt/homebrew/sbin` not on PATH (it held only
+  Homebrew openssh's `sshd`), and on the Mac Studio Xcode 26.6 too old.
+
+Part 1 as done: `onActivation` cleanup `uninstall`, `autoUpdate` and
+`upgrade` on; the pothos tap, `angry-ip-scanner` and `macupdater`
+removed; `telnet`, `vttest`, `trunk`, `cargo-make`, `diesel` and
+`openssh` moved to nixpkgs in `profiles/darwin.nix` (telnet alone out of
+`inetutils`, whose `ping`, `ifconfig` and others would shadow macOS's),
+plus `mas` so `mas upgrade` still works. `gcc` stays in Homebrew. Mac
+App Store apps are still only upgraded by `mas upgrade`.
 
 ### BlueBubbles
 
@@ -51,23 +71,17 @@ Not yet gathered (needs a shell on each Mac): `brew doctor`,
 
 ## Decisions
 
-Proposed, confirmed at activation:
-
-- Part 1 sets `homebrew.onActivation.cleanup` so undeclared formulae
-  and casks are removed (`uninstall` or `zap`), after the audit has put
-  everything wanted into the list. Without it the audit decays.
+- **Part 1 (confirmed 2026-12-05):** cleanup `uninstall`, with
+  `autoUpdate` and `upgrade` at activation; one shared list for both
+  Macs; `openssh` leaves Homebrew; `gcc` stays.
 - Anything available and working from nixpkgs moves out of Homebrew,
   with the reason recorded where it stays in Homebrew.
-- Part 2 publishes the BlueBubbles server on the LAN and the tailnet
-  only, no public tunnel.
+- **Part 2 (proposed):** the BlueBubbles server is published on the LAN
+  and the tailnet only, no public tunnel.
 
 ## Open questions
 
-1. **Per-Mac lists.** Should the two Macs keep one shared list, or does
-   either need its own extras?
-2. **Server Mac.** The Mac Studio is the natural always-on host. Does it
+1. **Server Mac.** The Mac Studio is the natural always-on host. Does it
    stay on and logged in, and is it signed in to the same Apple ID?
-3. **Private API.** Accept disabling parts of SIP on the server Mac for
+2. **Private API.** Accept disabling parts of SIP on the server Mac for
    tapbacks and typing, or live without them?
-4. **Agent access.** A shell on each Mac (an SSH key for the agent) to
-   gather part 1's evidence, or the owner pastes the output?
