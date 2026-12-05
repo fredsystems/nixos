@@ -1,21 +1,97 @@
 {
   "uid": "github-scheduler",
   "title": "GitHub Workflow Scheduler",
-  "description": "github-ci-exporter's workflow scheduler: what it watches, when it last fired (in dry run: would have fired), and when each job runs next.",
+  "description": "github-ci-exporter's workflow scheduler: what is wrong, what is running, and what runs next.",
   "tags": ["github", "ci", "scheduler"],
   "schemaVersion": 38,
-  "version": 1,
+  "version": 2,
   "refresh": "1m",
   "timezone": "browser",
   "time": {
-    "from": "now-24h",
+    "from": "now-7d",
     "to": "now"
   },
   "annotations": {
     "list": []
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "owner",
+        "label": "Owner",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "PBFA97CFB590B2093"
+        },
+        "query": {
+          "query": "label_values(github_scheduler_task_validation, org)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(github_scheduler_task_validation, org)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "options": []
+      },
+      {
+        "name": "repo",
+        "label": "Repository",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "PBFA97CFB590B2093"
+        },
+        "query": {
+          "query": "label_values(github_scheduler_task_validation{org=~\"$owner\"}, repo)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "definition": "label_values(github_scheduler_task_validation{org=~\"$owner\"}, repo)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "options": []
+      },
+      {
+        "name": "problems",
+        "label": "Show",
+        "type": "custom",
+        "query": "All tasks : 0,Problems only : 1",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": "All tasks",
+          "value": "0"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "All tasks",
+            "value": "0"
+          },
+          {
+            "selected": false,
+            "text": "Problems only",
+            "value": "1"
+          }
+        ]
+      }
+    ]
   },
   "panels": [
     {
@@ -32,10 +108,10 @@
       "panels": []
     },
     {
-      "id": 2,
+      "id": 6,
       "type": "stat",
-      "title": "Mode",
-      "description": "dry-run decides and records, and watches GitHub's own scheduled run in place of dispatching. live dispatches.",
+      "title": "Last scheduler tick",
+      "description": "Time since the scheduler last completed a pass. It ticks every minute; GitHubSchedulerNotTicking fires past 10 minutes. Whenever the scheduler is not live this shows its mode instead, on red: in dry run it decides but does not dispatch, and off it does nothing.",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -53,7 +129,7 @@
           "values": false
         },
         "orientation": "auto",
-        "textMode": "name",
+        "textMode": "auto",
         "colorMode": "background",
         "graphMode": "none",
         "justifyMode": "center"
@@ -61,11 +137,43 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
+            "mode": "thresholds"
           },
-          "mappings": [],
-          "unit": "none"
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 180
+              },
+              {
+                "color": "red",
+                "value": 600
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "DRY RUN",
+                  "color": "red"
+                },
+                "-2": {
+                  "index": 1,
+                  "text": "OFF",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "unit": "s"
         },
         "overrides": []
       },
@@ -75,10 +183,9 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (mode) (github_scheduler_mode == 1)",
-          "legendFormat": "{{mode}}",
-          "instant": true,
-          "refId": "A"
+          "expr": "(time() - max(github_scheduler_last_tick_timestamp_seconds)) and on () (max(github_scheduler_mode{mode=\"live\"}) == 1) or on () (-1 * max(github_scheduler_mode{mode=\"dry-run\"} == 1)) or on () (-2 * max(github_scheduler_mode{mode=\"off\"} == 1))",
+          "refId": "A",
+          "instant": true
         }
       ]
     },
@@ -126,9 +233,9 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "count(github_scheduler_task_validation{value=\"valid\"} == 1) or vector(0)",
-          "instant": true,
-          "refId": "A"
+          "expr": "count(github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\", value=\"valid\"} == 1) or vector(0)",
+          "refId": "A",
+          "instant": true
         }
       ]
     },
@@ -188,9 +295,71 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "count(github_scheduler_task_validation{value!~\"valid|pending\"} == 1) or vector(0)",
-          "instant": true,
-          "refId": "A"
+          "expr": "count(github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\", value!~\"valid|pending\"} == 1) or vector(0)",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Problems",
+      "description": "Tasks whose most recent occurrence did not succeed: failure, cancelled, gave_up, rejected, missed, run_missing or unresolved. They sort to the top of the table; set Show to 'Problems only' to list just them.",
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "count(github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) or vector(0)",
+          "refId": "A",
+          "instant": true
         }
       ]
     },
@@ -198,11 +367,11 @@
       "id": 5,
       "type": "stat",
       "title": "In progress",
-      "description": "Occurrences being worked on now: waiting on dependencies or a slot, dispatched and being followed, or (dry run) waiting for GitHub's own run.",
+      "description": "Occurrences being worked on now: waiting on an upstream job or a free slot, backing off between retries, or dispatched and being followed.",
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 12,
+        "x": 16,
         "y": 1
       },
       "datasource": {
@@ -238,83 +407,17 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "count(github_scheduler_phase == 1) or vector(0)",
-          "instant": true,
-          "refId": "A"
+          "expr": "count(github_scheduler_phase{org=~\"$owner\", repo=~\"$repo\"} == 1) or vector(0)",
+          "refId": "A",
+          "instant": true
         }
       ]
     },
     {
-      "id": 6,
+      "id": 2,
       "type": "stat",
-      "title": "Last scheduler tick",
-      "description": "Time since the scheduler last completed a pass. It ticks every minute; GitHubSchedulerNotTicking fires past 10 minutes.",
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 1
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "PBFA97CFB590B2093"
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "auto",
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 180
-              },
-              {
-                "color": "red",
-                "value": 600
-              }
-            ]
-          },
-          "mappings": [],
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "PBFA97CFB590B2093"
-          },
-          "expr": "time() - max(github_scheduler_last_tick_timestamp_seconds)",
-          "instant": true,
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "id": 7,
-      "type": "stat",
-      "title": "GitHub skipped (24h)",
-      "description": "Dry run: tasks for which GitHub's own schedule produced no run at all for an occurrence in the last 24 hours. This is what the scheduler exists to fix.",
+      "title": "Next occurrence",
+      "description": "When the next task comes due.",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -340,23 +443,11 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "mappings": [],
-          "unit": "none"
+          "unit": "dateTimeFromNow"
         },
         "overrides": []
       },
@@ -366,9 +457,121 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "count(max_over_time(github_scheduler_last_outcome{value=\"observed_nothing\"}[24h]) == 1) or vector(0)",
-          "instant": true,
-          "refId": "A"
+          "expr": "min(github_scheduler_next_due_timestamp_seconds{org=~\"$owner\", repo=~\"$repo\"}) * 1000",
+          "refId": "A",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Firing scheduler alerts",
+      "description": "Scheduler alerts firing now (GitHubScheduler* and GitHubScheduleStillPresent), from Prometheus. Empty when none are. Active since is when the alert's condition first held, before its for: delay.",
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Active since",
+            "desc": false
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "noValue": "-"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Active since"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Alert"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "max by (alertname, scheduler_job, org, repo, workflow) (ALERTS_FOR_STATE{alertname=~\"GitHubScheduler.*|GitHubScheduleStillPresent\"}) * 1000 and on (alertname, scheduler_job, org, repo, workflow) (ALERTS{alertstate=\"firing\"} == 1)",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "alertname": 0,
+              "scheduler_job": 1,
+              "org": 2,
+              "repo": 3,
+              "workflow": 4,
+              "Value": 5
+            },
+            "renameByName": {
+              "alertname": "Alert",
+              "scheduler_job": "Job",
+              "org": "Owner",
+              "repo": "Repository",
+              "workflow": "Workflow",
+              "Value": "Active since"
+            }
+          }
         }
       ]
     },
@@ -376,12 +579,12 @@
       "id": 8,
       "type": "table",
       "title": "Scheduled jobs",
-      "description": "One row per task (a job applied to one repository). Last fire is when the scheduler last dispatched the job -- in dry run, when it would have. Last outcome is how that occurrence ended; in dry run, observed_github_run means GitHub's own scheduled run was seen, and observed_nothing that GitHub never ran it. GitHub lag is how late GitHub's own run was, in dry run. GitHub schedule shows whether the workflow file still has its own schedule: block.",
+      "description": "One row per task (a job applied to one repository), problems first, then occurrences in progress, then by next run. Job and Workflow link to the workflow's runs on GitHub. Last fire is when the scheduler last dispatched the job; Started late by is how long after its due time that was (dependency and slot waits count). Duration is from dispatch to finish of the last finished occurrence, blank while a newer one is in progress. Attempts above 1 means GitHub-side failures were retried. Hover Next run for the absolute time.",
       "gridPos": {
         "h": 22,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -397,7 +600,7 @@
         },
         "sortBy": [
           {
-            "displayName": "Next run",
+            "displayName": "Status",
             "desc": false
           }
         ]
@@ -428,55 +631,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Next run"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocalNoDateIfToday"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Next in"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeFromNow"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Last fire"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocalNoDateIfToday"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "GitHub lag"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Last outcome"
+              "options": "Status"
             },
             "properties": [
               {
@@ -489,49 +644,76 @@
                 "id": "mappings",
                 "value": [
                   {
-                    "type": "value",
+                    "type": "range",
                     "options": {
-                      "success": {
-                        "color": "green",
+                      "from": 0,
+                      "to": 9999999999,
+                      "result": {
+                        "text": "problem",
+                        "color": "red",
                         "index": 0
-                      },
-                      "observed_github_run": {
-                        "color": "green",
-                        "index": 1
-                      },
-                      "observed_nothing": {
-                        "color": "orange",
-                        "index": 2
-                      },
-                      "missed": {
-                        "color": "orange",
-                        "index": 3
-                      },
-                      "cancelled": {
-                        "color": "orange",
-                        "index": 4
-                      },
-                      "failure": {
-                        "color": "red",
-                        "index": 5
-                      },
-                      "gave_up": {
-                        "color": "red",
-                        "index": 6
-                      },
-                      "rejected": {
-                        "color": "red",
-                        "index": 7
-                      },
-                      "unresolved": {
-                        "color": "red",
-                        "index": 8
-                      },
-                      "run_missing": {
-                        "color": "red",
-                        "index": 9
                       }
                     }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 10000000000,
+                      "to": 19999999999,
+                      "result": {
+                        "text": "running",
+                        "color": "blue",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 20000000000,
+                      "to": 29999999999,
+                      "result": {
+                        "text": "ok",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Job"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workflow runs on GitHub",
+                    "url": "https://github.com/${__data.fields.Owner}/${__data.fields.Repository}/actions/workflows/${__data.fields.Workflow}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Workflow"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Workflow runs on GitHub",
+                    "url": "https://github.com/${__data.fields.Owner}/${__data.fields.Repository}/actions/workflows/${__data.fields.Workflow}",
+                    "targetBlank": true
                   }
                 ]
               }
@@ -582,26 +764,203 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "GitHub schedule"
+              "options": "Last outcome"
             },
             "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
               {
                 "id": "mappings",
                 "value": [
                   {
                     "type": "value",
                     "options": {
-                      "0": {
-                        "text": "removed",
-                        "index": 0
+                      "success": {
+                        "index": 0,
+                        "color": "green"
                       },
-                      "1": {
-                        "text": "still present",
-                        "index": 1
+                      "cancelled": {
+                        "index": 1,
+                        "color": "orange"
+                      },
+                      "missed": {
+                        "index": 2,
+                        "color": "orange"
+                      },
+                      "failure": {
+                        "index": 3,
+                        "color": "red"
+                      },
+                      "gave_up": {
+                        "index": 4,
+                        "color": "red"
+                      },
+                      "rejected": {
+                        "index": 5,
+                        "color": "red"
+                      },
+                      "run_missing": {
+                        "index": 6,
+                        "color": "red"
+                      },
+                      "unresolved": {
+                        "index": 7,
+                        "color": "red"
+                      },
+                      "observed_github_run": {
+                        "index": 8,
+                        "color": "text"
+                      },
+                      "observed_nothing": {
+                        "index": 9,
+                        "color": "text"
                       }
                     }
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last fire"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocalNoDateIfToday"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started late by"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 3600
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Attempts"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Next run"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "custom.tooltip",
+                "value": {
+                  "field": "Next run at",
+                  "placement": "auto"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Next run at"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              },
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
               }
             ]
           },
@@ -644,6 +1003,18 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Workflow"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Validation"
             },
             "properties": [
@@ -668,19 +1039,19 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Last fire"
+              "options": "Last outcome"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 185
+                "value": 150
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Last outcome"
+              "options": "Last fire"
             },
             "properties": [
               {
@@ -692,7 +1063,19 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "GitHub lag"
+              "options": "Started late by"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
             },
             "properties": [
               {
@@ -704,36 +1087,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Next run"
+              "options": "Attempts"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 185
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Next in"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 110
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "GitHub schedule"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 140
+                "value": 90
               }
             ]
           }
@@ -745,80 +1104,100 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow, validation) (label_replace(github_scheduler_task_validation == 1, \"validation\", \"$1\", \"value\", \"(.*)\"))",
+          "expr": "(((0 * (max by (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) or on (scheduler_job, org, repo, workflow) max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1))) or on (scheduler_job, org, repo, workflow) max by (scheduler_job, org, repo, workflow) (github_scheduler_phase == 1) or on (scheduler_job, org, repo, workflow) (2 * max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1))) * 1e10 + (max by (scheduler_job, org, repo, workflow) (github_scheduler_next_due_timestamp_seconds) or on (scheduler_job, org, repo, workflow) (0 * max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1)))) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "S",
           "format": "table",
-          "instant": true,
-          "refId": "A"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow, state) (label_replace(github_scheduler_phase == 1, \"state\", \"$1\", \"value\", \"(.*)\")) or on (scheduler_job, org, repo, workflow) max by (scheduler_job, org, repo, workflow, state) (label_replace(github_scheduler_task_validation == 1, \"state\", \"idle\", \"value\", \".*\"))",
+          "expr": "(max by (scheduler_job, org, repo, workflow, validation) (label_replace(github_scheduler_task_validation == 1, \"validation\", \"$1\", \"value\", \"(.*)\"))) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "A",
           "format": "table",
-          "instant": true,
-          "refId": "B"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow) (github_scheduler_last_start_timestamp_seconds) * 1000",
+          "expr": "(max by (scheduler_job, org, repo, workflow, state) (label_replace(github_scheduler_phase == 1, \"state\", \"$1\", \"value\", \"(.*)\")) or on (scheduler_job, org, repo, workflow) max by (scheduler_job, org, repo, workflow, state) (label_replace(github_scheduler_task_validation == 1, \"state\", \"idle\", \"value\", \".*\"))) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "B",
           "format": "table",
-          "instant": true,
-          "refId": "C"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow, outcome) (label_replace(github_scheduler_last_outcome == 1, \"outcome\", \"$1\", \"value\", \"(.*)\")) or on (scheduler_job, org, repo, workflow) max by (scheduler_job, org, repo, workflow, outcome) (label_replace(github_scheduler_task_validation == 1, \"outcome\", \"none yet\", \"value\", \".*\"))",
+          "expr": "(max by (scheduler_job, org, repo, workflow, outcome) (label_replace(github_scheduler_last_outcome == 1, \"outcome\", \"$1\", \"value\", \"(.*)\")) or on (scheduler_job, org, repo, workflow) max by (scheduler_job, org, repo, workflow, outcome) (label_replace(github_scheduler_task_validation == 1, \"outcome\", \"none yet\", \"value\", \".*\"))) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "E",
           "format": "table",
-          "instant": true,
-          "refId": "E"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow) (github_scheduler_github_lag_seconds)",
+          "expr": "(max by (scheduler_job, org, repo, workflow) (github_scheduler_last_start_timestamp_seconds) * 1000) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "C",
           "format": "table",
-          "instant": true,
-          "refId": "F"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow) (github_scheduler_next_due_timestamp_seconds) * 1000",
+          "expr": "(max by (scheduler_job, org, repo, workflow) (github_scheduler_last_lateness_seconds)) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "L",
           "format": "table",
-          "instant": true,
-          "refId": "G"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow) (github_scheduler_next_due_timestamp_seconds) * 1000",
+          "expr": "(max by (scheduler_job, org, repo, workflow) (github_scheduler_last_finish_timestamp_seconds - github_scheduler_last_start_timestamp_seconds) >= 0) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "D",
           "format": "table",
-          "instant": true,
-          "refId": "H"
+          "instant": true
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "max by (scheduler_job, org, repo, workflow) (github_scheduler_github_schedule_present)",
+          "expr": "(max by (scheduler_job, org, repo, workflow) (github_scheduler_last_attempts)) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "T",
           "format": "table",
-          "instant": true,
-          "refId": "I"
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "(max by (scheduler_job, org, repo, workflow) (github_scheduler_next_due_timestamp_seconds) * 1000) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "G",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "(max by (scheduler_job, org, repo, workflow) (github_scheduler_next_due_timestamp_seconds) * 1000) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{org=~\"$owner\", repo=~\"$repo\"} == 1) unless on (scheduler_job, org, repo, workflow) ((max by (scheduler_job, org, repo, workflow) (github_scheduler_task_validation == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_last_outcome{value=~\"failure|cancelled|gave_up|rejected|missed|run_missing|unresolved\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_task_validation{value!~\"valid|pending\"} == 1)) and on () (vector($problems) == 1)))",
+          "refId": "H",
+          "format": "table",
+          "instant": true
         }
       ],
       "transformations": [
@@ -833,66 +1212,80 @@
               "Time": true,
               "Value #A": true,
               "Value #B": true,
-              "Value #E": true,
-              "workflow": true
+              "Value #E": true
             },
             "indexByName": {
-              "scheduler_job": 0,
-              "org": 1,
-              "repo": 2,
-              "validation": 3,
-              "state": 4,
-              "Value #C": 5,
-              "outcome": 6,
-              "Value #F": 7,
-              "Value #G": 8,
-              "Value #H": 9,
-              "Value #I": 10
+              "Value #S": 0,
+              "scheduler_job": 1,
+              "org": 2,
+              "repo": 3,
+              "workflow": 4,
+              "validation": 5,
+              "state": 6,
+              "outcome": 7,
+              "Value #C": 8,
+              "Value #L": 9,
+              "Value #D": 10,
+              "Value #T": 11,
+              "Value #G": 12,
+              "Value #H": 13
             },
             "renameByName": {
+              "Value #S": "Status",
               "scheduler_job": "Job",
               "org": "Owner",
               "repo": "Repository",
+              "workflow": "Workflow",
               "validation": "Validation",
               "state": "State",
-              "Value #C": "Last fire",
               "outcome": "Last outcome",
-              "Value #F": "GitHub lag",
+              "Value #C": "Last fire",
+              "Value #L": "Started late by",
+              "Value #D": "Duration",
+              "Value #T": "Attempts",
               "Value #G": "Next run",
-              "Value #H": "Next in",
-              "Value #I": "GitHub schedule"
+              "Value #H": "Next run at"
             }
           }
         }
       ]
     },
     {
-      "id": 9,
-      "type": "bargauge",
-      "title": "How late GitHub's own scheduled run was (dry run)",
-      "description": "For each task, the delay between the due time and GitHub's own scheduled run for its most recent observed occurrence. Occurrences GitHub never ran at all are counted in 'GitHub skipped (24h)', not here.",
+      "id": 12,
+      "type": "state-timeline",
+      "title": "Outcome history: tasks with a problem in range",
+      "description": "The last outcome over time for every task that ended anything but success at some point in the dashboard's range, so a job that failed and has since recovered stays visible until it ages out. Empty means every occurrence in range succeeded. observed_* outcomes are from dry run.",
       "gridPos": {
-        "h": 10,
-        "w": 12,
+        "h": 8,
+        "w": 24,
         "x": 0,
-        "y": 27
+        "y": 32
       },
       "datasource": {
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
         }
       },
       "fieldConfig": {
         "defaults": {
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 80
+          },
           "color": {
             "mode": "thresholds"
           },
@@ -900,22 +1293,68 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 900
-              },
-              {
-                "color": "red",
-                "value": 3600
               }
             ]
           },
-          "mappings": [],
-          "unit": "s",
-          "min": 0
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "index": 0,
+                  "text": "success",
+                  "color": "green"
+                },
+                "2": {
+                  "index": 1,
+                  "text": "cancelled",
+                  "color": "orange"
+                },
+                "3": {
+                  "index": 2,
+                  "text": "missed",
+                  "color": "orange"
+                },
+                "4": {
+                  "index": 3,
+                  "text": "failure",
+                  "color": "red"
+                },
+                "5": {
+                  "index": 4,
+                  "text": "gave_up",
+                  "color": "red"
+                },
+                "6": {
+                  "index": 5,
+                  "text": "rejected",
+                  "color": "red"
+                },
+                "7": {
+                  "index": 6,
+                  "text": "run_missing",
+                  "color": "red"
+                },
+                "8": {
+                  "index": 7,
+                  "text": "unresolved",
+                  "color": "red"
+                },
+                "9": {
+                  "index": 8,
+                  "text": "observed_github_run",
+                  "color": "text"
+                },
+                "10": {
+                  "index": 9,
+                  "text": "observed_nothing",
+                  "color": "text"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -925,23 +1364,22 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "sort_desc(max by (scheduler_job, repo) (github_scheduler_github_lag_seconds))",
-          "legendFormat": "{{scheduler_job}} ({{repo}})",
-          "instant": true,
-          "refId": "A"
+          "expr": "sum by (scheduler_job, org, repo, workflow) ((github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"success\"} == 1) * 1 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"cancelled\"} == 1) * 2 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"missed\"} == 1) * 3 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"failure\"} == 1) * 4 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"gave_up\"} == 1) * 5 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"rejected\"} == 1) * 6 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"run_missing\"} == 1) * 7 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"unresolved\"} == 1) * 8 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"observed_github_run\"} == 1) * 9 or (github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value=\"observed_nothing\"} == 1) * 10) and on (scheduler_job, org, repo, workflow) (max by (scheduler_job, org, repo, workflow) (max_over_time(github_scheduler_last_outcome{org=~\"$owner\", repo=~\"$repo\", value!~\"success|observed_github_run|observed_nothing\"}[$__range] @ end())) == 1)",
+          "refId": "A",
+          "legendFormat": "{{org}}/{{repo}} {{scheduler_job}}"
         }
       ]
     },
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Occurrences in progress, by state",
-      "description": "waiting: on dependencies or a slot. backoff: between retries. locating / tracking / cancelling / confirming_rerun: a dispatched run being followed. observing: dry run, waiting for or following GitHub's own run.",
+      "title": "Concurrency",
+      "description": "Dispatched runs not yet finished, per owner, against the per-owner cap. An occurrence that is due but not dispatched is waiting either for an upstream job (after) or for a slot under the cap; the two waiting lines tell which one is holding up a fan-out.",
       "gridPos": {
-        "h": 10,
-        "w": 12,
-        "x": 12,
-        "y": 27
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -963,11 +1401,7 @@
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "stepAfter",
-            "fillOpacity": 20,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
+            "fillOpacity": 10,
             "showPoints": "never"
           },
           "color": {
@@ -977,7 +1411,34 @@
           "decimals": 0,
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cap per owner"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [10, 10]
+                }
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
@@ -985,9 +1446,36 @@
             "type": "prometheus",
             "uid": "PBFA97CFB590B2093"
           },
-          "expr": "count by (value) (github_scheduler_phase == 1)",
-          "legendFormat": "{{value}}",
-          "refId": "A"
+          "expr": "max by (org) (github_scheduler_in_flight{org=~\"$owner\"}) or max by (org) (0 * github_scheduler_task_validation{org=~\"$owner\"})",
+          "refId": "A",
+          "legendFormat": "{{org}} in flight"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "max(github_scheduler_max_in_flight_per_owner)",
+          "refId": "B",
+          "legendFormat": "cap per owner"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "count(github_scheduler_waiting_on_dependency{org=~\"$owner\", repo=~\"$repo\"} == 1) or vector(0)",
+          "refId": "C",
+          "legendFormat": "waiting on an upstream job"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "expr": "count((github_scheduler_phase{org=~\"$owner\", repo=~\"$repo\", value=\"waiting\"} == 1) unless on (scheduler_job, org, repo, workflow) (github_scheduler_waiting_on_dependency == 1)) or vector(0)",
+          "refId": "D",
+          "legendFormat": "waiting for a slot"
         }
       ]
     }
