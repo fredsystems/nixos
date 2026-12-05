@@ -1,6 +1,6 @@
 # Plan 13: Some lights off when leaving
 
-- **Status:** in progress (activated 2026-12-04), ahead of Plan 11 by
+- **Status:** complete (merged 2026-12-05, #3138), ahead of Plan 11 by
   the owner's decision; see "Execution model".
 - **Depends on:** Plan 06 (the device table and house mode).
 - **Branch:** `feat/lights-off-on-leaving`, one PR for 13.1-13.4.
