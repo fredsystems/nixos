@@ -222,9 +222,9 @@
     #
     # A workflow listed here must not also have a `schedule:` trigger: no job
     # sets adopt_scheduled_runs, so GitHub's own run would be a second run of
-    # the same occurrence rather than standing in for the dispatch. nixos'
-    # and freminal's workflows have none. GitHubScheduleStillPresent fires on
-    # any that does.
+    # the same occurrence rather than standing in for the dispatch. None of
+    # the workflows below has one; GitHubScheduleStillPresent fires on any
+    # that does.
     #
     # Setting mode = "dry-run" stops all dispatching without losing state; the
     # workflows then run only when dispatched by hand until it is set back.
@@ -244,6 +244,10 @@
         freminalJob = name: workflow: cron: {
           inherit name workflow cron;
           repos = [ "fredsystems/freminal" ];
+        };
+        acarshubJob = name: workflow: cron: {
+          inherit name workflow cron;
+          repos = [ "sdr-enthusiasts/docker-acarshub" ];
         };
         # The weekly fleet-wide flake run.
         sunday = "0 5 * * 0";
@@ -278,11 +282,12 @@
           # from the collector's repository discovery, which runs on
           # github_pat_public_ro and so never sees a private repository; an
           # explicit entry is validated with the dispatch token, which does.
-          # zabnatca-site is the one private flake repository today.
+          # zabnatca-site and oxide1090 are the private flake repositories today.
           (updateFlakes "fredsystems-weekly"
             [
               "fredsystems/*"
               "fredsystems/zabnatca-site"
+              "fredsystems/oxide1090"
             ]
             sunday
             {
@@ -373,6 +378,33 @@
           # GitHub's hosted runners.
           (freminalJob "freminal-bench" "bench.yml" "0 6 * * 1")
           (freminalJob "freminal-gl-pixel" "gl-pixel.yml" "0 7 * * 1")
+
+          # --- Rust security audits -----------------------------------------
+
+          # The same cargo-deny advisory check as freminal-security-audit, at
+          # the same time.
+          {
+            name = "oxide1090-security-audit";
+            repos = [ "fredsystems/oxide1090" ];
+            workflow = "security-audit.yml";
+            cron = "30 7 * * *";
+          }
+          {
+            name = "cubeccino-security-audit";
+            repos = [ "fredsystems/cubeccino" ];
+            workflow = "security-audit.yml";
+            cron = "30 7 * * *";
+          }
+
+          # --- docker-acarshub data updaters --------------------------------
+
+          # Each opens a PR when its upstream data has changed. The times are
+          # the ones their old `schedule:` triggers had; the most that runs at
+          # once is two, at 03:00 on Mondays.
+          (acarshubJob "acarshub-update-sprites" "update-sprites.yaml" "0 2 * * *")
+          (acarshubJob "acarshub-update-tracon-boundaries" "update-tracon-boundaries.yaml" "0 3 * * *")
+          (acarshubJob "acarshub-update-fir-boundaries" "update-fir-boundaries.yaml" "0 4 * * *")
+          (acarshubJob "acarshub-update-airframes-data" "update-airframes-data.yaml" "0 3 * * 1")
         ];
       };
   };
