@@ -39,6 +39,19 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
+    "colmena": {
+      "bases": {
+        "darwin": "74c915c69a2ab6591e1de6f9c2e10308fe551bdf6782183e3ce1c92044d53935"
+      },
+      "classified_at": "2026-12-05T17:20:53Z",
+      "dispatched_at": "2026-12-05T17:20:53Z",
+      "dispatched_rev": "f691f3eb3bff03237661503f790501c24e4ccdd1",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "044036dd3a6e6d39909bdff9b1494d60e6bc4992",
+      "upstream_rev": "f691f3eb3bff03237661503f790501c24e4ccdd1"
+    },
     "home-manager": {
       "bases": {
         "darwin": "74c915c69a2ab6591e1de6f9c2e10308fe551bdf6782183e3ce1c92044d53935",
@@ -64,6 +77,17 @@
       },
       "locked_rev": "475da2fb56cd614867ca5609822d0423463df245",
       "upstream_rev": "945015d13ccc171a2d58cc5dff9c0ed4331549e1"
+    },
+    "niri": {
+      "bases": {
+        "darwin": "74c915c69a2ab6591e1de6f9c2e10308fe551bdf6782183e3ce1c92044d53935"
+      },
+      "classified_at": "2026-12-05T17:20:53Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "155c82341c41b817e95435c7f3471007a52ce279",
+      "upstream_rev": "f8053dcb51c6f16ba315c34054fbd508a8c25433"
     },
     "nixpkgs-kernel": {
       "bases": {
