@@ -588,7 +588,12 @@ in
 
       # No `-secondary` suffix, for the same reason: each target here is the
       # only probe of its certificate. See ownCertInternalEndpoints.
-      (mkProbeJob "blackbox-https-internal-owncert" "https_2xx_internal" ownCertInternalEndpoints)
+      #
+      # https_2xx, not https_2xx_internal: a primary job must not follow
+      # redirects, or the expiry metric would describe whatever certificate
+      # the redirect lands on rather than this host's. The targets answer 200
+      # directly.
+      (mkProbeJob "blackbox-https-internal-owncert" "https_2xx" ownCertInternalEndpoints)
 
       # The plaintext -> TLS compatibility layer. No certificate involved, so
       # the `-secondary` question does not arise; probe_ssl_earliest_cert_expiry
