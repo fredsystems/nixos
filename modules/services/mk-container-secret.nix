@@ -5,7 +5,7 @@
 #
 # A container's systemd unit is generated from its Nix definition, and its env
 # file is referenced by a path (/run/secrets/docker/<host>/<name>.env) that
-# stays the same across secret rotations. Editing a value inside secrets.yaml
+# stays the same across secret rotations. Editing a value in its sops file
 # therefore produces a byte-identical unit: systemd sees no change, does not
 # restart, and the container keeps running with the OLD environment until some
 # unrelated change happens to restart it.
@@ -19,9 +19,9 @@
 #
 # `restartTriggers` needs a value that changes with the secret's CONTENT. The
 # only hash sops-nix exposes is `sopsFileHash`, which covers the entire sops
-# file -- and every secret in this repo lives in one shared secrets.yaml. Using
-# it would restart every container on the host whenever any unrelated secret
-# changed.
+# file. A host's container secrets share one file (sdr/<host>.yaml, see
+# agent-docs/plans/PLAN_11_SECRETS_SPLIT.md), so using it would restart every
+# container on the host whenever any one of their secrets changed.
 #
 # `restartUnits` is resolved at activation time by sops-install-secrets, which
 # compares the decrypted bytes of the old and new secret (`bytes.Equal` in

@@ -44,7 +44,7 @@ let
 in
 {
   # Same token corehub and fredhub use, scoped to Zone:Read + DNS:Edit on
-  # fredsystems.org. nvrhub is already an age recipient for secrets.yaml.
+  # fredsystems.org, from network/acme-cloudflare.yaml.
   sops.secrets.cloudflare_acme_token = {
     sopsFile = ../../../modules/secrets/network/acme-cloudflare.yaml;
     # Without this, rotating the shared token and redeploying leaves lego

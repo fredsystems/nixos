@@ -45,7 +45,7 @@ let
   # tailscaled exists to resolve anything.
   #
   # Everything that resolves at RUNTIME deliberately does not use this. The
-  # feed targets in secrets.yaml and Prometheus's scrapeAddress all use
+  # feed targets in the sops env files and Prometheus's scrapeAddress all use
   # fredvps.tailc21fc7.ts.net, so they follow a re-IP with no edit at all.
   #
   # Tailscale addresses are stable while a node stays registered, but they do

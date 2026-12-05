@@ -120,12 +120,12 @@ in
 ## This is the flow for adding a new system:
 # 1. Clone this repository to the new system.
 # 2. Run `add_new_system_sop.sh` to generate new age keys and SSH keys ON THE NEW SYSTEM. This is safe for a new system.
-# 3. Add the new age public key to `.sops.yaml`. This needs to be done on a system that already has access to the secrets.
-# 4. Re-encrypt the secrets with the updated keys `sops updatekeys secrets.yaml`
-# 5. Commit the updated `.sops.yaml` and `secrets.yaml` files.
+# 3. Add the new age public key to `.sops.yaml`, named after the configuration, and to the rule of every file the host uses. This needs to be done on a desktop, which can decrypt every file.
+# 4. Re-encrypt each of those files with the updated keys: `sops updatekeys <file>`
+# 5. Commit the updated `.sops.yaml` and the re-encrypted files together.
 # 6. Push the changes to the repository.
 # 7. On the new system, pull the latest changes from the repository.
-# 8. On the new system pamu2fcfg -u fred | tee ~/test.txt, copy the key to sops secrets.yaml....this is if you want yubikey
+# 8. On the new system pamu2fcfg -u fred | tee ~/test.txt, copy the key to sops desktop/pam-u2f.yaml....this is if you want yubikey
 # 8. Rebuild the NixOS configuration to apply the changes and decrypt the secrets.
 #
 # For the full runbook -- adding a recipient, revoking a compromised one

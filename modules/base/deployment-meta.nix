@@ -198,7 +198,7 @@ in
 
         Everything that RESOLVES a name at runtime should use the MagicDNS
         name instead of this option -- see scrapeAddress, and the feed
-        targets in secrets.yaml, which all use `<host>.<tailnet>.ts.net` and
+        targets in the sops env files, which all use `<host>.<tailnet>.ts.net` and
         therefore survive a re-IP with no config change at all.
 
         This option exists for the cases that cannot do that, all of which

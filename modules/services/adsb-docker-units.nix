@@ -281,7 +281,7 @@ in
 
         NOTE: a secret referenced here is referenced by PATH, and that path
         does not change when the secret's contents do. Editing the value in
-        secrets.yaml therefore produces an identical unit and systemd will
+        its sops file therefore produces an identical unit and systemd will
         NOT restart the container -- it keeps running with the old
         environment. Declare the secret with `mkContainerSecret` from
         modules/services/mk-container-secret.nix so the restart is wired up;
