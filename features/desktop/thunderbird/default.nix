@@ -70,6 +70,19 @@ in
             };
           };
 
+          iCloud = {
+            remote = {
+              url = "https://p162-contacts.icloud.com/1011807819/carddavhome/card/";
+              type = "carddav";
+              userName = "clausen.fred@icloud.com";
+            };
+
+            thunderbird = {
+              enable = true;
+              profiles = [ "default" ];
+            };
+          };
+
           "NATCA Directory" = {
             remote = {
               url = "https://mail.natca.org/SOGo/dav/fclausen@natca.org/Contacts/natca.org/";
@@ -85,6 +98,36 @@ in
         };
 
         calendar.accounts = {
+          Fred = {
+            primary = true;
+
+            remote = {
+              url = "https://p46-caldav.icloud.com/1011807819/calendars/065BEDFB-A42E-4927-9D2B-ECF01504A979/";
+              type = "caldav";
+              userName = "clausen.fred@icloud.com";
+            };
+
+            thunderbird = {
+              enable = true;
+              profiles = [ "default" ];
+              color = "#000000";
+            };
+          };
+
+          "Random Data" = {
+            remote = {
+              url = "https://p46-caldav.icloud.com/1011807819/calendars/01C49603-6F90-4404-838F-DF74491A3AF0/";
+              type = "caldav";
+              userName = "clausen.fred@icloud.com";
+            };
+
+            thunderbird = {
+              enable = true;
+              profiles = [ "default" ];
+              color = "#804000";
+            };
+          };
+
           NATCA = {
             remote = {
               url = "https://mail.natca.org/SOGo/dav/fclausen@natca.org/Calendar/personal/";
