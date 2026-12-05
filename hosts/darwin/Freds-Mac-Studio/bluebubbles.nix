@@ -1,0 +1,91 @@
+# TLS for the BlueBubbles server on this Mac (Plan 17, 17.2).
+#
+# BlueBubbles has its own password, so it terminates TLS here rather than
+# behind corehub's nginx: proxying would put that password on the LAN in the
+# clear on the second hop, the defect that moved ai, jellyfin and nvr off
+# corehub (see externalTlsHosts in hosts/linux/corehub/configuration.nix).
+#
+# Like corehub, fredhub and nvrhub, this host issues its own certificate by
+# DNS-01 at Cloudflare. nix-darwin has no security.acme, so a launchd agent
+# runs lego daily. When the certificate changes it is copied to the two paths
+# BlueBubbles reads with "Use Custom Certificate" on, and the app is restarted
+# to load it.
+#
+# The BlueBubbles app itself is not declared: its Homebrew cask is disabled
+# (fails Gatekeeper), and it needs Full Disk Access, Accessibility and
+# Automation granted by hand, which TCC ties to the installed app. It is
+# installed from GitHub releases and updates itself.
+{
+  config,
+  pkgs,
+  ...
+}:
+let
+  user = config.shared.user.name;
+  domain = "bluebubbles.int.fredsystems.org";
+
+  renew = pkgs.writeShellApplication {
+    name = "bluebubbles-cert";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.lego
+    ];
+    text = ''
+      state="$HOME/Library/Application Support/bluebubbles-cert"
+      certs="$HOME/Library/Application Support/bluebubbles-server/Certs"
+      mkdir -p "$state" "$certs"
+
+      # run obtains on first use and renews only when due, so a daily call
+      # is cheap. Resolver 1.1.1.1 for the propagation check, as in
+      # hosts/linux/corehub/acme.nix: the LAN resolver is AdGuard, whose
+      # caching can fail the check.
+      CF_DNS_API_TOKEN_FILE="${config.sops.secrets.cloudflare_acme_token.path}" \
+        lego run \
+          --accept-tos \
+          --email clausen.fred@me.com \
+          --path "$state" \
+          --dns cloudflare \
+          --dns.resolvers 1.1.1.1:53 \
+          --domains "${domain}"
+
+      crt="$state/certificates/${domain}.crt"
+      key="$state/certificates/${domain}.key"
+      if cmp -s "$crt" "$certs/server.pem" && cmp -s "$key" "$certs/server.key"; then
+        exit 0
+      fi
+
+      install -m 0644 "$crt" "$certs/server.pem"
+      install -m 0600 "$key" "$certs/server.key"
+      echo "installed a new certificate for ${domain}"
+
+      if /usr/bin/pgrep -xq BlueBubbles; then
+        /usr/bin/osascript -e 'quit app "BlueBubbles"'
+        for _ in $(seq 30); do
+          /usr/bin/pgrep -xq BlueBubbles || break
+          sleep 1
+        done
+        /usr/bin/open -a BlueBubbles
+        echo "restarted BlueBubbles"
+      fi
+    '';
+  };
+in
+{
+  # Scoped to Zone:Read + DNS:Edit on fredsystems.org; see
+  # hosts/linux/corehub/acme.nix. Owned by the user because the agent below
+  # runs in the user's session, where BlueBubbles and its Certs directory are.
+  sops.secrets.cloudflare_acme_token.owner = user;
+
+  launchd.user.agents.bluebubbles-cert.serviceConfig = {
+    ProgramArguments = [ "${renew}/bin/bluebubbles-cert" ];
+    RunAtLoad = true;
+    StartCalendarInterval = [
+      {
+        Hour = 4;
+        Minute = 23;
+      }
+    ];
+    StandardOutPath = "/Users/${user}/Library/Logs/bluebubbles-cert.log";
+    StandardErrorPath = "/Users/${user}/Library/Logs/bluebubbles-cert.log";
+  };
+}

@@ -1,10 +1,11 @@
 # Plan 17: Homebrew audit, then iMessage on Linux
 
-- **Status:** in progress (part 1 activated 2026-12-05). Part 2 is
-  decomposed once part 1 is merged. Completes ahead of Plans 11, 14 and
-  15 by the owner's decision (14 is tabled, 11 and 15 not started).
-- **Branch:** `docs/plan-16-complete` for part 1, alongside that day's
-  Thunderbird and SSH fixes.
+- **Status:** in progress (activated 2026-12-05). Part 1 is done and
+  deployed to both Macs; part 2 is subtasks 17.1-17.6. Completes ahead
+  of Plans 11, 14 and 15 by the owner's decision (14 is tabled, 11 and
+  15 not started).
+- **Branch:** `docs/plan-16-complete`, alongside that day's Thunderbird
+  and SSH fixes.
 - **Depends on:** nothing.
 
 ## Goal
@@ -59,10 +60,20 @@ App Store apps are still only upgraded by `mas upgrade`.
   iMessage, with Full Disk Access. Default port 1234, REST plus
   WebSocket.
 - **Private API (optional):** typing indicators, tapbacks, inline
-  replies, edit and unsend. Needs SIP and library validation partly
-  disabled on the server Mac. Without it: send and receive, read
-  receipts, attachments. Reports in 2026 have edit broken on macOS 26.
-- **Desktop client:** `pkgs.bluebubbles` 2.1.1 in nixpkgs, Linux only.
+  replies, edit and unsend. Needs SIP disabled (`csrutil disable`) and
+  library validation off on the server Mac
+  (<https://docs.bluebubbles.app/private-api/installation>). Without it:
+  send and receive, read receipts, attachments. Reports in 2026 have
+  edit broken on macOS 26.
+- **Install:** the `bluebubbles` Homebrew cask is disabled (fails
+  Gatekeeper, 2026-09-01). Releases are on GitHub
+  (`BlueBubblesApp/bluebubbles-server`, 1.9.12 on 2026-10-27).
+- **TLS:** with "Use Custom Certificate" the server reads
+  `~/Library/Application Support/bluebubbles-server/Certs/server.pem`
+  and `server.key`.
+- **Desktop client:** `pkgs.bluebubbles` 2.1.1 in nixpkgs (upstream is
+  at 2.1.6), Linux only. Unfree in nixpkgs because of its bundled
+  ObjectBox library (`objectbox-linux`).
 - **Notifications:** desktop clients hold the WebSocket open, so
   Firebase (FCM) matters only for the mobile clients. Whether the
   server can run without a Firebase project is to be confirmed.
@@ -76,12 +87,48 @@ App Store apps are still only upgraded by `mas upgrade`.
   Macs; `openssh` leaves Homebrew; `gcc` stays.
 - Anything available and working from nixpkgs moves out of Homebrew,
   with the reason recorded where it stays in Homebrew.
-- **Part 2 (proposed):** the BlueBubbles server is published on the LAN
-  and the tailnet only, no public tunnel.
+- **Part 2 (confirmed 2026-12-05):** the server is the Mac Studio,
+  which stays on and logged in to the owner's Apple ID. Private API on;
+  SIP and library validation disabled by the owner on 2026-12-05,
+  accepting that the Mac also runs the GitHub Actions runners. Reached
+  on the LAN and the tailnet only, no public tunnel.
+- **TLS on the Mac, not through corehub.** BlueBubbles has its own
+  password, so proxying it through corehub's nginx would put the
+  password on the LAN in the clear on the second hop (the reason ai,
+  jellyfin and nvr serve TLS themselves). The Mac issues its own
+  certificate by DNS-01, like corehub, fredhub and nvrhub, and corehub
+  only answers DNS for the name (`externalTlsHosts`). Clients use
+  `https://bluebubbles.int.fredsystems.org:1234`.
+- **The server app is installed by hand**, not declared: the cask is
+  disabled, and TCC's grants are tied to the installed app. It updates
+  itself.
 
-## Open questions
+## Part 2 subtasks
 
-1. **Server Mac.** The Mac Studio is the natural always-on host. Does it
-   stay on and logged in, and is it signed in to the same Apple ID?
-2. **Private API.** Accept disabling parts of SIP on the server Mac for
-   tapbacks and typing, or live without them?
+- **17.1 Install and set up the server (owner, by hand).** Install
+  BlueBubbles Server from GitHub releases, sign it in to Messages, grant
+  Full Disk Access, Accessibility and Automation, set a server password,
+  set Proxy Service to Dynamic DNS with the URL above, turn on start at
+  login and the Private API, and skip Firebase if setup allows it.
+  Done when the Private API status shows connected.
+- **17.2 Certificate (agent).** `hosts/darwin/Freds-Mac-Studio/
+  bluebubbles.nix`: a launchd user agent runs lego daily (DNS-01,
+  Cloudflare token from sops, resolver 1.1.1.1), copies a changed
+  certificate to the two paths above and restarts the app. Owner then
+  turns on "Use Custom Certificate". Done when
+  `openssl s_client -connect bluebubbles.int.fredsystems.org:1234`
+  shows a Let's Encrypt certificate for that name.
+- **17.3 Name (agent).** `bluebubbles` in corehub's `externalTlsHosts`,
+  pointing at 192.168.31.42, which must be a DHCP reservation on the
+  router. Done when the name resolves to it on the LAN and the tailnet.
+- **17.4 Desktop clients (agent).** `features/desktop/bluebubbles`,
+  enabled by default on the desktops. Done when the client on Daytona
+  and maranello connects with the URL and password and sends a message.
+- **17.5 Monitoring (agent).** A blackbox probe of the server URL,
+  added only after its unauthenticated answer is verified (the probe
+  file's rule), so certificate expiry and the server being down alert.
+- **17.6 Restarts (owner).** FileVault is on, so after any reboot the
+  Mac waits at the disk-unlock screen and BlueBubbles stays down until
+  someone types the password. Planned reboots use
+  `sudo fdesetup authrestart`; an unplanned one (power cut) needs a
+  person. Accepted, or FileVault off: owner's call.
