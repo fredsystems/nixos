@@ -39,21 +39,6 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
-    "colmena": {
-      "bases": {
-        "darwin": "edc7430c59573309e76fb998ea71e32a066185e204563c441b08b97649534084",
-        "linux": "fd4cea3af7c4f7e60208737e8375bdf88e7a6d20b9f12839a0044ed7f529f8ea"
-      },
-      "classified_at": "2026-12-05T21:22:25Z",
-      "dispatched_at": "2026-12-05T21:19:55Z",
-      "dispatched_rev": "75afae47e7effb1724f27cb4b71553be162536de",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "f691f3eb3bff03237661503f790501c24e4ccdd1",
-      "upstream_rev": "75afae47e7effb1724f27cb4b71553be162536de"
-    },
     "home-manager": {
       "bases": {
         "darwin": "edc7430c59573309e76fb998ea71e32a066185e204563c441b08b97649534084",
@@ -133,6 +118,6 @@
       "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-05T21:18:02Z",
+  "planned_at": "2026-12-05T22:18:06Z",
   "version": 1
 }
