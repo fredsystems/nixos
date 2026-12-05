@@ -1,8 +1,32 @@
 # Plan 14: Self-hosted notes and reminders
 
-- **Status:** stub, written 2026-12-04. The choice of software is open
-  question 1; decompose once it is made.
+- **Status:** tabled (owner's decision, 2026-12-05) while he weighs
+  the options; see "Tabled". Not complete, so the plans after it that
+  complete do so ahead of it by that decision.
 - **Depends on:** nothing.
+
+## Tabled
+
+Findings from 2026-12-05 that any reactivation starts from:
+
+- **Reminders over CalDAV.** The desktop client would be Thunderbird's
+  Tasks, declared through home-manager like the NATCA calendar in
+  `features/desktop/thunderbird/default.nix`, so the server needs no
+  web interface and Radicale becomes the lightest fit. iCloud's own
+  CalDAV is no route: since iOS 13 the Reminders app keeps its lists
+  outside it, and Thunderbird's old iCloud task lists were frozen
+  copies (removed from both desktops on 2026-12-05).
+- **What a non-iCloud list loses** in Apple's Reminders app, whatever
+  the server: location alerts (arriving, leaving, getting in the car),
+  subtasks, tags, flags, sections, custom smart lists, attachments,
+  sharing with other iCloud users and "when messaging". Location alerts
+  are the blocker. Splitting lists into "iCloud for location, the
+  server for the rest" was rejected. Home Assistant (presence, plus its
+  CalDAV integration exposing task lists) could cover arrival at known
+  zones only.
+- **Notes are not CalDAV.** VJOURNAL exists, but Thunderbird has no UI
+  for it and Apple Notes does not speak it. Notes stay a separate
+  choice, from the candidates below.
 
 ## Goal
 
