@@ -200,6 +200,7 @@ let
         "brave-browser"
         "freminal"
         "discord"
+        "bluebubbles"
       ];
     };
 
