@@ -1160,6 +1160,9 @@ in
       };
 
       discord-bot = {
+        # Disabled 2026-12-05: the bot is broken and was emergency-stopped.
+        # Kept declared so re-enabling is deleting this line.
+        enable = false;
         path = "/home/nik/discord-bot";
         user = "nik";
         # The live 729 MB database, with 22 write sites in main-discord.py.
