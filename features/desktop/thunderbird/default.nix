@@ -9,25 +9,23 @@ let
   allUsers = config.shared.allUsers;
   cfg = config.desktop.thunderbird;
 
+  # Signature name -> sops secret holding its text. The secrets are copied
+  # into ~/.thunderbird/signatures at activation; the text cannot go into
+  # user.js because that file lives in the Nix store.
   tbSignatures = {
-    natca = {
-      email = "fclausen@natca.org";
-      secret = config.sops.secrets."email/natca/signature".path;
-    };
-    iCloud = {
-      email = "clausen.fred@icloud.com";
-      secret = config.sops.secrets."email/icloud/signature".path;
-    };
+    natca = config.sops.secrets."email/natca/signature".path;
+    iCloud = config.sops.secrets."email/icloud/signature".path;
+    gMail = config.sops.secrets."email/icloud/signature".path;
+    ZABNATCATech = config.sops.secrets."email/icloud/signature".path;
+  };
 
-    gMail = {
-      email = "clausen.fred@gmail.com";
-      secret = config.sops.secrets."email/icloud/signature".path;
-    };
-
-    ZABNATCATech = {
-      email = "zabnatca.tech@gmail.com";
-      secret = config.sops.secrets."email/icloud/signature".path;
-    };
+  # Thunderbird prefs pointing an account's identity at a signature file.
+  signatureSettings = user: name: id: {
+    "mail.identity.id_${id}.attach_signature" = true;
+    "mail.identity.id_${id}.sig_file" = "${
+      config.users.users.${user}.home
+    }/.thunderbird/signatures/${name}.txt";
+    "mail.identity.id_${id}.sig_file-rel" = "[ProfD]../signatures/${name}.txt";
   };
 in
 {
@@ -36,7 +34,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home-manager.users = lib.genAttrs allUsers (_: {
+    home-manager.users = lib.genAttrs allUsers (user: {
       programs.thunderbird = {
         enable = true;
 
@@ -132,11 +130,14 @@ in
               enable = true; # generate thunderbird config for this account
               profiles = [ "default" ]; # attach to that profile
               # Junk moves to this account's own Junk folder, not the pre-migration server's.
-              settings = id: {
-                "mail.server.server_${id}.spamActionTargetAccount" = "imap://fclausen%40natca.org@mail.natca.org";
-                "mail.server.server_${id}.spamActionTargetFolder" =
-                  "imap://fclausen%40natca.org@mail.natca.org/Junk";
-              };
+              settings =
+                id:
+                {
+                  "mail.server.server_${id}.spamActionTargetAccount" = "imap://fclausen%40natca.org@mail.natca.org";
+                  "mail.server.server_${id}.spamActionTargetFolder" =
+                    "imap://fclausen%40natca.org@mail.natca.org/Junk";
+                }
+                // signatureSettings user "natca" id;
             };
           };
 
@@ -169,6 +170,7 @@ in
             thunderbird = {
               enable = true; # generate thunderbird config for this account
               profiles = [ "default" ]; # attach to that profile
+              settings = signatureSettings user "gMail";
             };
           };
 
@@ -231,6 +233,7 @@ in
             thunderbird = {
               enable = true; # generate thunderbird config for this account
               profiles = [ "default" ]; # attach to that profile
+              settings = signatureSettings user "iCloud";
             };
           };
         };
@@ -250,50 +253,9 @@ in
             mkdir -p "$sigdir"
 
             ${lib.concatStringsSep "\n" (
-              lib.mapAttrsToList (name: v: ''
-                cp ${v.secret} "$sigdir/${name}.txt"
+              lib.mapAttrsToList (name: secret: ''
+                cp ${secret} "$sigdir/${name}.txt"
                 chmod 600 "$sigdir/${name}.txt"
-              '') tbSignatures
-            )}
-          '';
-
-          thunderbirdSignaturePrefs = lib.mkAfter ''
-            profile="$HOME/.thunderbird/default"
-            sig_path="$HOME/.thunderbird/signatures"
-            prefs="$profile/prefs.js"
-
-            # If Thunderbird has never been run, bail safely
-            [ -f "$prefs" ] || exit 0
-
-            ${lib.concatStringsSep "\n" (
-              lib.mapAttrsToList (name: v: ''
-                id="$(
-                  ${pkgs.ripgrep}/bin/rg -m1 \
-                    "user_pref\\(\"mail.identity.id_[^.]+\\.useremail\", \"${v.email}\"" \
-                    "$prefs" 2>/dev/null || true \
-                  | sed -E 's/.*mail.identity.id_([^.]+)\.useremail.*/\1/' \
-                  | tr -d '\n'
-                )"
-
-                if [ -n "$id" ]; then
-                  tmp="$(mktemp)"
-
-                  ${pkgs.gawk}/bin/awk -v id="$id" '
-                    $0 ~ "^user_pref\\(\"mail.identity.id_" id "\\.(sig_|htmlSigText|attach_signature)" {
-                      next
-                    }
-                    { print }
-                  ' "$prefs" > "$tmp"
-
-                  mv "$tmp" "$prefs"
-
-                  printf '%s\n' \
-                    "user_pref(\"mail.identity.id_$id.attach_signature\", true);" \
-                    "user_pref(\"mail.identity.id_$id.sig_file\", \"$sig_path/${name}.txt\");" \
-                    "user_pref(\"mail.identity.id_$id.sig_file-rel\", \"[ProfD]../signatures/${name}.txt\");" \
-                    >> "$prefs"
-                fi
-
               '') tbSignatures
             )}
           '';
