@@ -1,6 +1,7 @@
 # Plan 17: Homebrew audit, then iMessage on Linux
 
-- **Status:** pending merge (activated 2026-12-05). Part 1 is done and
+- **Status:** complete (merged 2026-12-05, #3145; activated the same
+  day). Part 1 is done and
   deployed to both Macs. Part 2: 17.1-17.5 done and deployed on
   2026-12-05 (Mac Studio, corehub, maranello, Daytona; a message sent
   from the desktop client); 17.6 taken out of the plan, the owner
