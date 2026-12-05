@@ -78,6 +78,17 @@
       "locked_rev": "155c82341c41b817e95435c7f3471007a52ce279",
       "upstream_rev": "37f7ee71b652507a74e7e5640bc757781b59f724"
     },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "74c915c69a2ab6591e1de6f9c2e10308fe551bdf6782183e3ce1c92044d53935"
+      },
+      "classified_at": "2026-12-05T15:23:16Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
+      "upstream_rev": "2e93810985011acb3ac23494bbc9689bf63333a3"
+    },
     "sops-nix": {
       "bases": {
         "darwin": "74c915c69a2ab6591e1de6f9c2e10308fe551bdf6782183e3ce1c92044d53935",
