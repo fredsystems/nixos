@@ -106,24 +106,50 @@ final: prev: {
   # Only applied to exactly 2.1.1 on x86_64 (the only platform nixpkgs uses
   # the archive on), so a nixpkgs bump falls through to nixpkgs' own package.
   #
-  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete this override
-  # and FIXME. See .github/workflows/track-upstream-fixes.yaml.
+  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete the
+  # `withFfmpegKit` override and this FIXME. See
+  # .github/workflows/track-upstream-fixes.yaml.
+  #
+  # FIXME(nixpkgs-244096e-flutter-wrapper-out): WORKAROUND, not a fix.
+  #
+  # Since nixpkgs 3650b5b0e867, extraWrapProgramArgs reaches wrapProgram
+  # without eval, so bluebubbles' "$out/app/bluebubbles/lib" lands in the
+  # wrapper as the literal text $out. LD_LIBRARY_PATH then points nowhere,
+  # the Dart code cannot dlopen libobjectbox.so, and the app exits at startup
+  # with "Failed to load ObjectBox library". Same change as
+  # https://github.com/NixOS/nixpkgs/commit/244096e7dcba70c3a2e98fd12ab493b1ad88764e
+  # (placeholder "out"), which our pin does not have yet. Applied whatever the
+  # version: once the pin has that commit, it sets the same value.
+  #
+  # Revert: once our nixpkgs pin contains 244096e7dc, delete the
+  # extraWrapProgramArgs override and this FIXME.
   bluebubbles =
-    if prev.bluebubbles.version == "2.1.1" && prev.stdenv.hostPlatform.isx86_64 then
-      prev.bluebubbles.overrideAttrs (old: {
-        env = old.env // {
-          FFMPEGKIT_LOCAL_DIR = "${
-            prev.fetchzip {
-              name = "ffmpeg-kit-linux-x86_64-min-8.1.2";
-              url = "https://github.com/sk3llo/ffmpeg_kit_flutter/releases/download/8.1.2-min/ffmpeg-kit-linux-x86_64-min-8.1.2.tar.gz";
-              hash = "sha256-O5hDf12HfUzKxemp1IIuWTYd48rdPYEIIbUSP0gVRcU=";
-              stripRoot = false;
-            }
-          }/ffmpeg-kit";
-        };
-      })
-    else
-      prev.bluebubbles;
+    let
+      withFfmpegKit =
+        if prev.bluebubbles.version == "2.1.1" && prev.stdenv.hostPlatform.isx86_64 then
+          prev.bluebubbles.overrideAttrs (old: {
+            env = old.env // {
+              FFMPEGKIT_LOCAL_DIR = "${
+                prev.fetchzip {
+                  name = "ffmpeg-kit-linux-x86_64-min-8.1.2";
+                  url = "https://github.com/sk3llo/ffmpeg_kit_flutter/releases/download/8.1.2-min/ffmpeg-kit-linux-x86_64-min-8.1.2.tar.gz";
+                  hash = "sha256-O5hDf12HfUzKxemp1IIuWTYd48rdPYEIIbUSP0gVRcU=";
+                  stripRoot = false;
+                }
+              }/ffmpeg-kit";
+            };
+          })
+        else
+          prev.bluebubbles;
+    in
+    withFfmpegKit.overrideAttrs (_: {
+      extraWrapProgramArgs = [
+        "--prefix"
+        "LD_LIBRARY_PATH"
+        ":"
+        "${placeholder "out"}/app/bluebubbles/lib"
+      ];
+    });
 
   # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
   #

@@ -661,7 +661,21 @@
       "upstream_pr": 590129,
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/590129"],
       "workaround": "overlays/default.nix -- `bluebubbles` overrideAttrs pointing FFMPEGKIT_LOCAL_DIR at the re-uploaded archive, applied only to version 2.1.1 on x86_64 (search FIXME(nixpkgs-590129-bluebubbles-ffmpeg-kit)).",
-      "revert_action": "Once nixpkgs ships bluebubbles >= 2.1.6 the override already falls through (it matches only 2.1.1). Delete the `bluebubbles` block and its FIXME from overlays/default.nix, build `.#nixosConfigurations.Daytona.config.system.build.toplevel`, then set `done: true`. If #590129 is closed unmerged, retarget this entry at whatever replaces it."
+      "revert_action": "Once nixpkgs ships bluebubbles >= 2.1.6 the override already falls through (it matches only 2.1.1). Delete the `withFfmpegKit` override and its FIXME from the `bluebubbles` block in overlays/default.nix, build `.#nixosConfigurations.Daytona.config.system.build.toplevel`, then set `done: true`. If #590129 is closed unmerged, retarget this entry at whatever replaces it."
+    },
+    {
+      "id": "nixpkgs-244096e-flutter-wrapper-out",
+      "done": false,
+      "summary": "bluebubbles exits at startup with \"Failed to load ObjectBox library\": since nixpkgs 3650b5b0e867, extraWrapProgramArgs reaches wrapProgram without eval, so the wrapper's LD_LIBRARY_PATH holds the literal text $out/app/bluebubbles/lib.",
+      "repo": "NixOS/nixpkgs",
+      "check": "nixpkgs-pin-contains-commit",
+      "fix_commit": "244096e7dcba70c3a2e98fd12ab493b1ad88764e",
+      "pin_node": "nixpkgs",
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/commit/244096e7dcba70c3a2e98fd12ab493b1ad88764e"
+      ],
+      "workaround": "overlays/default.nix -- the outer `overrideAttrs` in the `bluebubbles` block setting `extraWrapProgramArgs` with `placeholder \"out\"` (search FIXME(nixpkgs-244096e-flutter-wrapper-out)).",
+      "revert_action": "Once the unstable pin contains 244096e7dc, delete the `extraWrapProgramArgs` override and its FIXME (leaving `withFfmpegKit`, or nothing if that entry is done too). Build `.#nixosConfigurations.Daytona.pkgs.bluebubbles`, confirm `bin/bluebubbles` sets LD_LIBRARY_PATH to a /nix/store path rather than $out, then set `done: true`."
     }
   ]
 }
