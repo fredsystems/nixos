@@ -121,7 +121,10 @@ Scope: `away.nix`.
 What: `away_loads_off`. Triggered by `input_select.house_mode` becoming
 Away. Targets the set, plus the evening pair before sunrise, and turns
 off those that are on with `continue_on_error`. If any were on, it
-notifies `mobile_app_iphone` with their names. Widening `targets`
+waits up to a minute for them to report off, then notifies
+`mobile_app_iphone` with what turned off and what is still on. It
+judges by the loads' states, so a failed command is never reported as
+done (PR review). Widening `targets`
 inside the `if` relies on the variables action updating an outer
 variable (Home Assistant 2025.4 and later).
 
@@ -137,9 +140,12 @@ Scope: `away.nix`.
 What: `away_evening_lights_on` runs at sunset minus 30 minutes and
 `away_evening_lights_off` at midnight and at Home Assistant start, the
 start trigger so a restart over midnight does not leave them on all
-night. The off automation only runs between midnight and sunrise with
-either light on. Both wait out the jitter and check that the mode is
-still Away before acting.
+night. It also runs when either light reports on after being unknown or
+unavailable: Z-Wave may not have reported them yet at start. The off
+automation only runs between midnight and sunrise with either light on.
+Both wait out the jitter and check that the mode is still Away before
+acting. The off automation also checks again that it is before sunrise,
+because the delay can run past it (PR review).
 
 Verification: as 13.2.
 

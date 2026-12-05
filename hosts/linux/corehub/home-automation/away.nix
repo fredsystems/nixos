@@ -113,11 +113,25 @@ in
               target.entity_id = "{{ were_on }}";
               continue_on_error = true;
             }
+            # Judged by the loads' states, not the commands' replies: a
+            # failed command must not be reported as done.
+            {
+              wait_template = "{{ were_on | select('is_state', 'on') | list | length == 0 }}";
+              timeout.minutes = 1;
+              continue_on_timeout = true;
+            }
+            {
+              variables.still_on = "{{ were_on | select('is_state', 'on') | list }}";
+            }
             {
               action = "notify.mobile_app_iphone";
               data = {
-                title = "Turned off on leaving";
-                message = "{{ were_on | map('state_attr', 'friendly_name') | join(', ') }}.";
+                title = "{{ 'Turned off on leaving' if still_on | length == 0 else 'Not all turned off on leaving' }}";
+                message = ''
+                  {%- set done = were_on | reject('in', still_on) | list -%}
+                  {%- if done %}Turned off: {{ done | map('state_attr', 'friendly_name') | join(', ') }}.{% endif -%}
+                  {%- if done and still_on %} {% endif -%}
+                  {%- if still_on %}Still on: {{ still_on | map('state_attr', 'friendly_name') | join(', ') }}.{% endif -%}'';
               };
               continue_on_error = true;
             }
@@ -161,6 +175,17 @@ in
           trigger = "homeassistant";
           event = "start";
         }
+        # Not yet reported at start (Z-Wave is still connecting), so the
+        # start trigger found neither on: checked again once one reports on.
+        {
+          trigger = "state";
+          entity_id = evening;
+          from = [
+            "unavailable"
+            "unknown"
+          ];
+          to = "on";
+        }
       ];
       conditions = [
         stillAway
@@ -172,7 +197,9 @@ in
       ];
       actions = [
         jitter
+        # Checked again: the delay can run past arriving, or past sunrise.
         stillAway
+        afterMidnight
         {
           action = "light.turn_off";
           target.entity_id = evening;
