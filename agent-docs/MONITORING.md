@@ -115,6 +115,7 @@ their own modules rather than here: `scrapeConfigs` and `ruleFiles` are both
 | blackbox-https-redirect | 11 apex domains, must be 3xx            | instance, job            |
 | blackbox-https-internal-secondary | 10 internal TLS vhosts via nginx | instance, job        |
 | blackbox-https-internal-authed | 1 internal TLS vhost, must be 401 | instance, job         |
+| blackbox-https-internal-owncert | 1 internal TLS endpoint with its own cert (BlueBubbles) | instance, job |
 | blackbox-http-internal-redirect | 9 legacy .lan names, must be 308 | instance, job         |
 | blackbox-dns-chain      | external name via AdGuard :53           | instance, job            |
 | blackbox-dns-upstream   | external name via unbound :5335         | instance, job            |

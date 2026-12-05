@@ -3,7 +3,7 @@
 #
 # SCOPE
 #
-# Ten probe jobs feed these rules. Seven are HTTP(S):
+# Eleven probe jobs feed these rules. Eight are HTTP(S):
 #
 #   blackbox-https                     public HTTPS vhosts on fredvps that
 #                                      must answer 2xx -- one per certificate
@@ -17,6 +17,9 @@
 #                                      sharing the int.fredsystems.org wildcard
 #   blackbox-https-internal-authed     the LAN vhost that answers 401
 #                                      unauthenticated, on that same wildcard
+#   blackbox-https-internal-owncert    LAN TLS endpoints on other hosts with
+#                                      their own certificate (BlueBubbles on
+#                                      the Mac Studio) -- one per certificate
 #   blackbox-http-internal-redirect    the legacy .lan / .local names, which
 #                                      now only 308 to their TLS counterpart
 #
