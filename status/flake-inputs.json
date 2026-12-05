@@ -15,13 +15,15 @@
     },
     "colmena": {
       "bases": {
-        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4"
+        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4",
+        "linux": "188fdd52c11675467f17fe3759f4fccb71784479406e38b069c5a1ab52961733"
       },
-      "classified_at": "2026-12-05T12:21:01Z",
+      "classified_at": "2026-12-05T12:22:18Z",
       "dispatched_at": "2026-12-05T12:21:01Z",
       "dispatched_rev": "044036dd3a6e6d39909bdff9b1494d60e6bc4992",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "6ac77d1489641361b26edafd5a6022f4e275a048",
       "upstream_rev": "044036dd3a6e6d39909bdff9b1494d60e6bc4992"
