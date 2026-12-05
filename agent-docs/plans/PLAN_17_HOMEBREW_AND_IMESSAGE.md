@@ -1,9 +1,10 @@
 # Plan 17: Homebrew audit, then iMessage on Linux
 
-- **Status:** in progress (activated 2026-12-05). Part 1 is done and
+- **Status:** pending merge (activated 2026-12-05). Part 1 is done and
   deployed to both Macs. Part 2: 17.1-17.5 done and deployed on
   2026-12-05 (Mac Studio, corehub, maranello, Daytona; a message sent
-  from the desktop client); 17.6 awaits the owner's call. Completes ahead
+  from the desktop client); 17.6 taken out of the plan, the owner
+  handling FileVault separately. Completes ahead
   of Plans 11, 14 and 15 by the owner's decision (14 is tabled, 11 and
   15 not started).
 - **Branch:** `docs/plan-16-complete`, alongside that day's Thunderbird
@@ -138,7 +139,8 @@ App Store apps are still only upgraded by `mas upgrade`.
   file's rule), so certificate expiry and the server being down alert.
   Job `blackbox-https-internal-owncert`, primary so the certificate's
   expiry rules select it.
-- **17.6 Restarts (owner).** FileVault is on, so after any reboot the
+- **17.6 Restarts (owner; out of this plan since 2026-12-05, handled
+  separately).** FileVault is on, so after any reboot the
   Mac waits at the disk-unlock screen and BlueBubbles stays down until
   someone types the password. Planned reboots use
   `sudo fdesetup authrestart`; an unplanned one (power cut) needs a
