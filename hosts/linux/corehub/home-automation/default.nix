@@ -9,6 +9,7 @@
     ./homekit.nix
     ./automations.nix
     ./house-mode.nix
+    ./away.nix
     ./dashboard
     ./cameras.nix
     ./monitoring.nix

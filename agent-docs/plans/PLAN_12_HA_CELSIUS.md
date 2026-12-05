@@ -1,6 +1,6 @@
 # Plan 12: Home Assistant in Celsius, otherwise US customary
 
-- **Status:** pending merge (activated 2026-12-04), ahead of Plan 11 by
+- **Status:** complete (merged 2026-12-04, #3137), ahead of Plan 11 by
   the owner's decision; see "Execution model".
 - **Depends on:** Plan 06 (Home Assistant on corehub).
 - **Branch:** `feat/ha-celsius`, one PR for 12.1-12.5.
