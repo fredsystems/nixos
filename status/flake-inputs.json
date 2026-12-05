@@ -13,6 +13,28 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4"
+      },
+      "classified_at": "2026-12-05T04:22:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "2804134ce5809d705ea299e4f98ad4552b065788",
+      "upstream_rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064"
+    },
+    "home-manager-stable": {
+      "bases": {
+        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4"
+      },
+      "classified_at": "2026-12-05T04:22:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "475da2fb56cd614867ca5609822d0423463df245",
+      "upstream_rev": "945015d13ccc171a2d58cc5dff9c0ed4331549e1"
+    },
     "niri": {
       "bases": {
         "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4",
@@ -38,6 +60,17 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "54c086c09d2862907a1b90b4ca58e01923df8be4"
+    },
+    "nixvim": {
+      "bases": {
+        "darwin": "6eb88bc54b7e553818965ba2815d9e424a5e7f87b204ba974ab57b0c4f65b3e4"
+      },
+      "classified_at": "2026-12-05T04:22:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "7d41d2cb455a3f1426e36339832b032731ef7d8b",
+      "upstream_rev": "070b345db450ac19f7da2c2782c4af59740d5872"
     },
     "sops-nix": {
       "bases": {
