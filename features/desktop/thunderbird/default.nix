@@ -11,7 +11,7 @@ let
 
   tbSignatures = {
     natca = {
-      email = "fclausen@natca.net";
+      email = "fclausen@natca.org";
       secret = config.sops.secrets."email/natca/signature".path;
     };
     iCloud = {
@@ -58,38 +58,48 @@ in
       };
 
       accounts = {
-        # contact.accounts = {
-        #   iCloud = {
-        #     remote = {
-        #       url = "https://carddav.icloud.com";
-        #       type = "carddav";
-        #       userName = "clausen.fred@icloud.com";
-        #     };
+        contact.accounts = {
+          "NATCA Personal" = {
+            remote = {
+              url = "https://mail.natca.org/SOGo/dav/fclausen@natca.org/Contacts/personal/";
+              type = "carddav";
+              userName = "fclausen@natca.org";
+            };
 
-        #     thunderbird = {
-        #       enable = true; # generate thunderbird config for this account
-        #       profiles = [ "default" ]; # attach to that profile
-        #     };
-        #   };
-        # };
+            thunderbird = {
+              enable = true;
+              profiles = [ "default" ];
+            };
+          };
 
-        #https://contacts.icloud.com/contacts/
-        # calendar.accounts = {
-        #   iCloud = {
-        #     primary = true;
+          "NATCA Directory" = {
+            remote = {
+              url = "https://mail.natca.org/SOGo/dav/fclausen@natca.org/Contacts/natca.org/";
+              type = "carddav";
+              userName = "fclausen@natca.org";
+            };
 
-        #     remote = {
-        #       url = "https://caldav.icloud.com";
-        #       type = "caldav";
-        #       userName = "clausen.fred@icloud.com";
-        #     };
+            thunderbird = {
+              enable = true;
+              profiles = [ "default" ];
+            };
+          };
+        };
 
-        #     thunderbird = {
-        #       enable = true; # generate thunderbird config for this account
-        #       profiles = [ "default" ]; # attach to that profile
-        #     };
-        #   };
-        # };
+        calendar.accounts = {
+          NATCA = {
+            remote = {
+              url = "https://mail.natca.org/SOGo/dav/fclausen@natca.org/Calendar/personal/";
+              type = "caldav";
+              userName = "fclausen@natca.org";
+            };
+
+            thunderbird = {
+              enable = true;
+              profiles = [ "default" ];
+            };
+          };
+        };
 
         email.accounts = {
           NATCA = {
@@ -121,6 +131,12 @@ in
             thunderbird = {
               enable = true; # generate thunderbird config for this account
               profiles = [ "default" ]; # attach to that profile
+              # Junk moves to this account's own Junk folder, not the pre-migration server's.
+              settings = id: {
+                "mail.server.server_${id}.spamActionTargetAccount" = "imap://fclausen%40natca.org@mail.natca.org";
+                "mail.server.server_${id}.spamActionTargetFolder" =
+                  "imap://fclausen%40natca.org@mail.natca.org/Junk";
+              };
             };
           };
 
@@ -273,7 +289,7 @@ in
 
                   printf '%s\n' \
                     "user_pref(\"mail.identity.id_$id.attach_signature\", true);" \
-                    "user_pref(\"mail.identity.id_$id.sig_file\", \"$sig_path/signatures/${name}.txt\");" \
+                    "user_pref(\"mail.identity.id_$id.sig_file\", \"$sig_path/${name}.txt\");" \
                     "user_pref(\"mail.identity.id_$id.sig_file-rel\", \"[ProfD]../signatures/${name}.txt\");" \
                     >> "$prefs"
                 fi
