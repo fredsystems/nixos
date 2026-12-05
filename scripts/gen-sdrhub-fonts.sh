@@ -27,7 +27,7 @@
 # WHY SUBSETTED
 #
 # The upstream faces total ~1.5 MB (Font Awesome Solid alone is 414 KB) and
-# the page uses 25 icons and ASCII text. Subsetting to the codepoints
+# the page uses 26 icons and ASCII text. Subsetting to the codepoints
 # actually referenced takes that to ~52 KB, which also keeps each file well
 # under the `check-added-large-files --maxkb=600` pre-commit hook.
 #
@@ -72,6 +72,7 @@ command -v nix >/dev/null 2>&1 || {
 #   f002 magnifying-glass          (search)
 #   f008 film                      (jellyfin / nav: media)
 #   f012 signal                    (dump978)
+#   f015 house                     (home assistant)
 #   f03d video                     (frigate nvr)
 #   f0a0 hard-drive                (rackstation)
 #   f0a2 bell                      (karma)
@@ -89,7 +90,7 @@ command -v nix >/dev/null 2>&1 || {
 #   f625 gauge-high                (nav: monitoring)
 #   f658 envelope-open-text        (acars hub)
 #   f689 magnifying-glass-location (plane finder)
-FA_SOLID_CP="e22d,e4e2,f002,f008,f012,f03d,f0a0,f0a2,f0ac,f1c0,f1fe,f201,f233,f3ed,f519,f544,f57d,f5a0,f5dc,f625,f658,f689"
+FA_SOLID_CP="e22d,e4e2,f002,f008,f012,f015,f03d,f0a0,f0a2,f0ac,f1c0,f1fe,f201,f233,f3ed,f519,f544,f57d,f5a0,f5dc,f625,f658,f689"
 
 # Brand marks, from the Brands face rather than Solid.
 #   f09b github       (repo jump button and its overlay)
