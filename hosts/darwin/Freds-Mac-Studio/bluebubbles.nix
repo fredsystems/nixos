@@ -67,16 +67,26 @@ let
           --dns.resolvers 1.1.1.1:53 \
           --domains "${domain}"
 
+      # Set while a restart is owed, and cleared only once BlueBubbles is
+      # running again. Without it, a run that installed the files but failed
+      # to restart the app would leave every later run seeing matching files
+      # and exiting, with BlueBubbles stopped or still on the old certificate.
+      pending="$state/restart-pending"
+
       # BlueBubbles also replaces the files with a self-signed certificate
       # when its password changes. Comparing rather than trusting lego's
       # "renewed" signal puts the real one back on the next run.
-      if cmp -s "$crt" "$certs/server.pem" && cmp -s "$key" "$certs/server.key"; then
-        exit 0
+      if ! cmp -s "$crt" "$certs/server.pem" || ! cmp -s "$key" "$certs/server.key"; then
+        install -m 0644 "$crt" "$certs/server.pem"
+        install -m 0600 "$key" "$certs/server.key"
+        echo "installed a new certificate for ${domain}"
+        # A stopped app reads the new files when it next starts.
+        if /usr/bin/pgrep -xq BlueBubbles; then
+          touch "$pending"
+        fi
       fi
 
-      install -m 0644 "$crt" "$certs/server.pem"
-      install -m 0600 "$key" "$certs/server.key"
-      echo "installed a new certificate for ${domain}"
+      [ -f "$pending" ] || exit 0
 
       if /usr/bin/pgrep -xq BlueBubbles; then
         /usr/bin/osascript -e 'quit app "BlueBubbles"'
@@ -84,9 +94,14 @@ let
           /usr/bin/pgrep -xq BlueBubbles || break
           sleep 1
         done
-        /usr/bin/open -a BlueBubbles
-        echo "restarted BlueBubbles"
+        if /usr/bin/pgrep -xq BlueBubbles; then
+          echo "BlueBubbles did not quit; restart left pending" >&2
+          exit 1
+        fi
       fi
+      /usr/bin/open -a BlueBubbles
+      rm -f "$pending"
+      echo "restarted BlueBubbles"
     '';
   };
 in
