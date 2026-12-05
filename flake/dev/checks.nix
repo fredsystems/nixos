@@ -101,26 +101,28 @@
         '';
       };
 
-      # Verifies the sops age-recipient set is consistent across
-      # modules/secrets/.sops.yaml's `keys:` anchors, its creation_rules
-      # entry for secrets.yaml, and the recipients actually embedded in
-      # secrets.yaml's own (unencrypted) sops metadata.
+      # Verifies every sops-encrypted file under modules/secrets/ is
+      # encrypted for exactly the recipients its creation rule in
+      # modules/secrets/.sops.yaml lists, that every declared key is used by
+      # a rule, and that every rule matches a file.
       #
-      # Adding a recipient (new host, key rotation) requires a manual
-      # follow-up step -- `sops updatekeys secrets.yaml` -- documented only
-      # as a comment in modules/secrets/sops.nix. Nothing enforced it. Miss
-      # it and the new/rotated host fails to decrypt at deploy time, on
-      # real hardware, instead of at review time. No decryption key is
-      # needed: sops embeds who it encrypted for in the clear, so this
-      # check runs anywhere, including CI runners with none of the 12
-      # private keys.
+      # Changing a rule's recipients (new host, key rotation, a secret moved
+      # to another file) requires `sops updatekeys <file>` on every file it
+      # matches. Nothing enforced it. Miss it and a host fails to decrypt at
+      # deploy time, on real hardware, instead of at review time. No
+      # decryption key is needed: sops embeds who it encrypted for in the
+      # clear, so this check runs anywhere, including CI runners with none
+      # of the private keys. Runs the script's hermetic tests first.
       sopsRecipientsCheck = pkgs.writeShellApplication {
         name = "check-sops-recipients";
         runtimeInputs = [
           pkgs.yq-go
           pkgs.jq
+          pkgs.coreutils
+          pkgs.findutils
         ];
         text = ''
+          bash scripts/tests/check-sops-recipients-test.sh
           bash scripts/check-sops-recipients.sh
         '';
       };
@@ -687,13 +689,14 @@
 
             sops-recipients = {
               enable = true;
-              name = "sops age-recipient consistency (keys / creation_rules / secrets.yaml)";
+              name = "sops age-recipient consistency (keys / creation_rules / encrypted files)";
               entry = "${pkgs.lib.getExe sopsRecipientsCheck}";
 
               # Fires when either the recipient/anchor declarations or the
               # ciphertext's own embedded recipient metadata change --
-              # either side of the invariant can drift independently.
-              files = "^modules/secrets/(\\.sops\\.yaml|secrets\\.yaml)$";
+              # either side of the invariant can drift independently -- or
+              # when the check, its tests or their fixtures do.
+              files = "^(modules/secrets/.*|scripts/(check-sops-recipients|tests/check-sops-recipients-test)\\.sh|scripts/tests/fixtures/sops-recipients/.*)$";
               pass_filenames = false;
             };
 
