@@ -94,62 +94,37 @@ final: prev: {
     else
       prev.toybox;
 
-  # FIXME(nixpkgs-590129-bluebubbles-ffmpeg-kit): WORKAROUND, not a fix.
+  # FIXME(nixpkgs-590129-bluebubbles-2.1.6): WORKAROUND, not a fix.
   #
-  # bluebubbles 2.1.1 bundles ffmpeg-kit from a GitHub release asset that
-  # upstream re-uploaded on 2026-11-17, so nixpkgs' pinned hash no longer
-  # matches and the build fails with a hash mismatch. This points the build
-  # at the re-uploaded archive, with the hash from
-  # https://github.com/NixOS/nixpkgs/pull/590129 (bluebubbles 2.1.1 -> 2.1.6),
-  # which carries the same fix.
+  # bluebubbles 2.1.6, vendored from https://github.com/NixOS/nixpkgs/pull/590129
+  # (head caa3070a1e, files under overlays/bluebubbles/; unchanged except
+  # that pre-commit stripped the trailing space from two blank context
+  # lines in CMakeLists.patch, which still applies) because
+  # our pin's 2.1.1 is four desktop hotfixes behind and does not build or
+  # run as packaged:
   #
-  # Only applied to exactly 2.1.1 on x86_64 (the only platform nixpkgs uses
-  # the archive on), so a nixpkgs bump falls through to nixpkgs' own package.
+  #   - upstream re-uploaded the ffmpeg-kit release asset it bundles on
+  #     2026-11-17, so 2.1.1's pinned hash fails;
+  #   - since nixpkgs 3650b5b0e867, extraWrapProgramArgs is not evaluated,
+  #     so 2.1.1's wrapper set LD_LIBRARY_PATH to the literal text $out and
+  #     the app exited at startup unable to load libobjectbox.so (fixed
+  #     upstream in 244096e7dc).
   #
-  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete the
-  # `withFfmpegKit` override and this FIXME. See
-  # .github/workflows/track-upstream-fixes.yaml.
+  # The PR's package carries both fixes. It builds with nixpkgs' Flutter
+  # 3.47.4, not the 3.47.8 upstream ships with; 3.47.8's security fix
+  # (GHSA-frr6-h895-5pxp, the eMudhra intermediates) does not reach these
+  # desktops, because on Linux dart:io trusts the system bundle and our
+  # cacert no longer carries emSign ECC Root CA - G3.
   #
-  # FIXME(nixpkgs-244096e-flutter-wrapper-out): WORKAROUND, not a fix.
+  # Only used while nixpkgs' own bluebubbles is older than 2.1.6.
   #
-  # Since nixpkgs 3650b5b0e867, extraWrapProgramArgs reaches wrapProgram
-  # without eval, so bluebubbles' "$out/app/bluebubbles/lib" lands in the
-  # wrapper as the literal text $out. LD_LIBRARY_PATH then points nowhere,
-  # the Dart code cannot dlopen libobjectbox.so, and the app exits at startup
-  # with "Failed to load ObjectBox library". Same change as
-  # https://github.com/NixOS/nixpkgs/commit/244096e7dcba70c3a2e98fd12ab493b1ad88764e
-  # (placeholder "out"), which our pin does not have yet. Applied whatever the
-  # version: once the pin has that commit, it sets the same value.
-  #
-  # Revert: once our nixpkgs pin contains 244096e7dc, delete the
-  # extraWrapProgramArgs override and this FIXME.
+  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete this block and
+  # overlays/bluebubbles/. See .github/workflows/track-upstream-fixes.yaml.
   bluebubbles =
-    let
-      withFfmpegKit =
-        if prev.bluebubbles.version == "2.1.1" && prev.stdenv.hostPlatform.isx86_64 then
-          prev.bluebubbles.overrideAttrs (old: {
-            env = old.env // {
-              FFMPEGKIT_LOCAL_DIR = "${
-                prev.fetchzip {
-                  name = "ffmpeg-kit-linux-x86_64-min-8.1.2";
-                  url = "https://github.com/sk3llo/ffmpeg_kit_flutter/releases/download/8.1.2-min/ffmpeg-kit-linux-x86_64-min-8.1.2.tar.gz";
-                  hash = "sha256-O5hDf12HfUzKxemp1IIuWTYd48rdPYEIIbUSP0gVRcU=";
-                  stripRoot = false;
-                }
-              }/ffmpeg-kit";
-            };
-          })
-        else
-          prev.bluebubbles;
-    in
-    withFfmpegKit.overrideAttrs (_: {
-      extraWrapProgramArgs = [
-        "--prefix"
-        "LD_LIBRARY_PATH"
-        ":"
-        "${placeholder "out"}/app/bluebubbles/lib"
-      ];
-    });
+    if prev.lib.versionOlder prev.bluebubbles.version "2.1.6" then
+      final.callPackage ./bluebubbles/package.nix { }
+    else
+      prev.bluebubbles;
 
   # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
   #

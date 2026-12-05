@@ -141,10 +141,14 @@ plus `mas` so `mas upgrade` still works. `gcc` stays in Homebrew. With
 - **17.4 Desktop clients (agent).** `features/desktop/bluebubbles`,
   enabled by default on the desktops. Done when the client on Daytona
   and maranello connects with the URL and password and sends a message.
-  nixpkgs' 2.1.1 needed two tracked overlay fixes in
-  `overlays/default.nix`: the re-uploaded ffmpeg-kit archive
-  (`nixpkgs-590129-bluebubbles-ffmpeg-kit`) and the wrapper's literal
-  `$out` library path (`nixpkgs-244096e-flutter-wrapper-out`).
+  nixpkgs' 2.1.1 neither built (re-uploaded ffmpeg-kit archive) nor ran
+  (literal `$out` in the wrapper's library path), so the client is
+  2.1.6, vendored from NixOS/nixpkgs#590129 under
+  `overlays/bluebubbles/` and tracked as
+  `nixpkgs-590129-bluebubbles-2.1.6`. It builds with nixpkgs' Flutter
+  3.47.4, not upstream's 3.47.8, whose security fix
+  (GHSA-frr6-h895-5pxp) does not reach Linux hosts whose CA bundle has
+  dropped emSign ECC Root CA - G3, as ours has.
 - **17.5 Monitoring (agent).** A blackbox probe of the server URL,
   added only after its unauthenticated answer is verified (the probe
   file's rule), so certificate expiry and the server being down alert.
