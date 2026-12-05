@@ -1,7 +1,8 @@
 # Plan 11: Split secrets.yaml by who uses it
 
 - **Status:** in progress (activated 2026-12-05; layout revised the
-  same day to one file per concern). Written as a stub on
+  same day to one file per concern). 11.1-11.6 done on the branch;
+  11.7, the deploy, waits for the owner. Written as a stub on
   2026-12-04 from an audit of every host's `config.sops.secrets`; the
   audit was re-run against the code at activation (see "Corrections at
   activation").
@@ -483,6 +484,32 @@ configuration's `sops.secrets` names, and on the servers `~fred/.ssh`
 holds no private key and no dangling symlink (remove any, with the
 owner's approval). Then merge, and mark this plan complete in the
 merge-recording commit.
+
+## As built
+
+11.1-11.6 as specified, with these differences and findings:
+
+- **11.1**: the recipient check's tests run inside the existing
+  `sops-recipients` hook and flake check, before the real check, as
+  `owned-nixpkgs` does, rather than as a second hook.
+- **11.3**: the Macs' closures did not change (same secrets, moved
+  module); every server's lost the five private keys, and acarshub,
+  fredvps, hfdlhub1/2, nvrhub and vdlmhub lost `github-token`.
+- **11.4**: 81 values verified equal to the old ones after the split
+  (all strings, so no YAML number reformatting), none in two files, the
+  seven dropped values absent. The plaintext directory in `/dev/shm` was
+  removed before wiring.
+- **11.5**: every configuration's `sops.secrets` names are unchanged
+  from 11.3. sops-nix's manifest validation (each key exists in its
+  `sopsFile`) was built for all 11 Linux hosts; the Darwin manifests
+  need a Darwin builder and are covered by `ci-darwin.yaml`.
+- **The pre-commit exclude lives in the generated hook config**
+  (`.pre-commit-config.yaml` links into the store). A checkout whose dev
+  shell predates this branch still excludes only `secrets.yaml`, so its
+  prettier and codespell rewrite the new sops files on commit and break
+  their MAC. That happened once here and was restored from the index.
+  Reload the dev shell (`direnv reload` or `nix develop`) on every
+  checkout before committing anything under `modules/secrets/`.
 
 ## Caveats
 
