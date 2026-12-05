@@ -1,7 +1,9 @@
 # Plan 17: Homebrew audit, then iMessage on Linux
 
 - **Status:** in progress (activated 2026-12-05). Part 1 is done and
-  deployed to both Macs; part 2 is subtasks 17.1-17.6. Completes ahead
+  deployed to both Macs. Part 2: 17.1-17.5 done and deployed on
+  2026-12-05 (Mac Studio, corehub, maranello, Daytona; a message sent
+  from the desktop client); 17.6 awaits the owner's call. Completes ahead
   of Plans 11, 14 and 15 by the owner's decision (14 is tabled, 11 and
   15 not started).
 - **Branch:** `docs/plan-16-complete`, alongside that day's Thunderbird
@@ -117,16 +119,25 @@ App Store apps are still only upgraded by `mas upgrade`.
   certificate to the two paths above and restarts the app. Owner then
   turns on "Use Custom Certificate". Done when
   `openssl s_client -connect bluebubbles.int.fredsystems.org:1234`
-  shows a Let's Encrypt certificate for that name.
+  shows a Let's Encrypt certificate for that name. The certificate must
+  be RSA: BlueBubbles parses `server.pem` with node-forge on every
+  start, and on lego's default EC certificate the parse fails and it
+  overwrites both files with a self-signed one.
 - **17.3 Name (agent).** `bluebubbles` in corehub's `externalTlsHosts`,
   pointing at 192.168.31.42, which must be a DHCP reservation on the
   router. Done when the name resolves to it on the LAN and the tailnet.
 - **17.4 Desktop clients (agent).** `features/desktop/bluebubbles`,
   enabled by default on the desktops. Done when the client on Daytona
   and maranello connects with the URL and password and sends a message.
+  nixpkgs' 2.1.1 needed two tracked overlay fixes in
+  `overlays/default.nix`: the re-uploaded ffmpeg-kit archive
+  (`nixpkgs-590129-bluebubbles-ffmpeg-kit`) and the wrapper's literal
+  `$out` library path (`nixpkgs-244096e-flutter-wrapper-out`).
 - **17.5 Monitoring (agent).** A blackbox probe of the server URL,
   added only after its unauthenticated answer is verified (the probe
   file's rule), so certificate expiry and the server being down alert.
+  Job `blackbox-https-internal-owncert`, primary so the certificate's
+  expiry rules select it.
 - **17.6 Restarts (owner).** FileVault is on, so after any reboot the
   Mac waits at the disk-unlock screen and BlueBubbles stays down until
   someone types the password. Planned reboots use
