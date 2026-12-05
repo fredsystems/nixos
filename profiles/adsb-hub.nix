@@ -19,7 +19,4 @@
     '';
     deps = lib.mkDefault [ ];
   };
-
-  # Standard secrets
-  sops.secrets."github-token" = lib.mkDefault { };
 }

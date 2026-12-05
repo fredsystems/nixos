@@ -65,13 +65,9 @@ in
       defaultSopsFormat = "yaml";
       age.keyFile = "${homeDir}/.config/sops/age/keys.txt";
 
-      # SSH
+      # SSH public keys, for every host. The private halves are in
+      # ./workstation.nix, which only the desktops and Macs import.
       secrets = {
-        "fred-gpg" = {
-          owner = user;
-          mode = "0600";
-        };
-
         "ssh/yubi_authorized_signing" = {
           path = "${homeDir}/.config/git/allowed_signers";
           owner = username;
@@ -88,23 +84,6 @@ in
           owner = username;
         };
 
-        "ssh/yubi_github_private" = {
-          path = "${homeDir}/.ssh/id_ed25519_sk";
-          owner = username;
-          mode = "0600";
-        };
-
-        "ssh/yubi_github_private_two" = {
-          path = "${homeDir}/.ssh/id_ed25519_sk_github";
-          owner = username;
-          mode = "0600";
-        };
-
-        "ssh/id_ed25519" = {
-          path = "${homeDir}/.ssh/id_ed25519";
-          owner = username;
-          mode = "0600";
-        };
         "ssh/id_ed25519.pub" = {
           path = "${homeDir}/.ssh/id_ed25519.pub";
           owner = username;
@@ -112,11 +91,6 @@ in
         "ssh/id_rsa.pub" = {
           path = "${homeDir}/.ssh/id_rsa.pub";
           owner = username;
-        };
-        "ssh/id_rsa" = {
-          path = "${homeDir}/.ssh/id_rsa";
-          owner = username;
-          mode = "0600";
         };
         "ssh/authorized_keys" = {
           path = "${homeDir}/.ssh/authorized_keys";

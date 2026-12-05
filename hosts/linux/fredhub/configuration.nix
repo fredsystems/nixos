@@ -50,6 +50,8 @@ in
 
   networking.hostName = "fredhub";
 
+  sops.secrets."github-token" = { };
+
   ci.githubRunners = {
     enable = true;
     repo = "FredSystems/nixos";

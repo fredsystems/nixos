@@ -18,6 +18,7 @@ in
 {
   imports = [
     ../modules/secrets/sops.nix
+    ../modules/secrets/workstation.nix
     ../features/shell
     ../features/common/btop
     ../features/common/git

@@ -13,6 +13,7 @@ in
     ../modules/hardware
     ../modules/services/nas-system.nix
     ../modules/secrets/sops.nix
+    ../modules/secrets/workstation.nix
     ../modules/data/nas-mounts.nix
     ../modules/data/wifi-networks.nix
     # Monitoring: node_exporter only. cadvisor (Docker container metrics) is
