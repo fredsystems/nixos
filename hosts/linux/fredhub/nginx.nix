@@ -43,7 +43,7 @@
   # Same token as corehub uses, scoped to Zone:Read + DNS:Edit on
   # fredsystems.org. Root-owned; handed to the renewal unit through systemd
   # credentials rather than being read by a service running as its own user.
-  sops.secrets.cloudflare_acme_token = { };
+  sops.secrets.cloudflare_acme_token.sopsFile = ../../../modules/secrets/network/acme-cloudflare.yaml;
 
   networking.firewall.allowedTCPPorts = [
     # 80 exists only for the redirect that `forceSSL` generates. Nothing here

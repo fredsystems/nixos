@@ -101,6 +101,10 @@ in
   };
 
   sops.secrets = lib.mapAttrs' (
-    _: u: lib.nameValuePair u.secret { restartUnits = [ "frigate-users.service" ]; }
+    _: u:
+    lib.nameValuePair u.secret {
+      sopsFile = ../../../modules/secrets/home-automation/nvr.yaml;
+      restartUnits = [ "frigate-users.service" ];
+    }
   ) users;
 }

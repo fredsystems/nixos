@@ -58,5 +58,8 @@ in
     ];
   };
 
-  sops.secrets."home-assistant/rachio/api_key".restartUnits = reconciler;
+  sops.secrets."home-assistant/rachio/api_key" = {
+    sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+    restartUnits = reconciler;
+  };
 }

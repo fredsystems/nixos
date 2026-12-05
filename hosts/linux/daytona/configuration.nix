@@ -152,6 +152,7 @@ in
 
   sops.secrets = {
     "fred-yubi" = {
+      sopsFile = ../../../modules/secrets/desktop/pam-u2f.yaml;
       path = "/home/${user}/.config/Yubico/u2f_keys";
       owner = user;
       mode = "0600";

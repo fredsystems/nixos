@@ -98,5 +98,8 @@ in
     };
   };
 
-  sops.secrets."home-assistant/zwave_js_keys".restartUnits = [ "zwave-js.service" ];
+  sops.secrets."home-assistant/zwave_js_keys" = {
+    sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+    restartUnits = [ "zwave-js.service" ];
+  };
 }

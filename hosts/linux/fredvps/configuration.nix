@@ -798,13 +798,21 @@ in
   };
 
   sops.secrets = {
-    "docker/fredvps/tar1090.env" = mkContainerSecret "tar1090";
+    "docker/fredvps/tar1090.env" = mkContainerSecret "tar1090" // {
+      sopsFile = ../../../modules/secrets/sdr/fredvps.yaml;
+    };
 
-    "docker/fredvps/acars_router.env" = mkContainerSecret "acars_router";
+    "docker/fredvps/acars_router.env" = mkContainerSecret "acars_router" // {
+      sopsFile = ../../../modules/secrets/sdr/fredvps.yaml;
+    };
 
-    "docker/fredvps/acarshub.env" = mkContainerSecret "acarshub";
+    "docker/fredvps/acarshub.env" = mkContainerSecret "acarshub" // {
+      sopsFile = ../../../modules/secrets/sdr/fredvps.yaml;
+    };
 
-    "docker/fredvps/fredsite.env" = mkContainerSecret "fredsite";
+    "docker/fredvps/fredsite.env" = mkContainerSecret "fredsite" // {
+      sopsFile = ../../../modules/secrets/services/fredsite.yaml;
+    };
 
     # Consumed by the imageapi container (ghcr.io/sdr-enthusiasts/
     # sdre-image-api), bind-mounted read-only at
@@ -831,6 +839,7 @@ in
     # Fixing that properly means userns-remap or a dedicated uid, not a mode
     # change.
     "github_api" = mkContainerSecret "imageapi" // {
+      sopsFile = ../../../modules/secrets/services/imageapi.yaml;
       mode = "0400";
       uid = 1000;
       gid = 1000;

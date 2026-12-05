@@ -62,30 +62,33 @@
 {
   config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
 {
   imports = [ inputs.github-ci-exporter.nixosModules.default ];
 
-  sops.secrets = {
-    github_pat_public_ro = {
-      restartUnits = [ "github-ci-exporter.service" ];
-    };
-    # Dispatch tokens for the workflow scheduler below: one fine-grained PAT
-    # per owner, because a fine-grained token is scoped to a single owner and
-    # is the only kind that can be limited to Actions write without granting
-    # `repo`. Each: resource owner = the org, all repositories (zabnatca-site
-    # is private), Actions read/write, Contents read, Pull requests read,
-    # Metadata read. Kept apart from `github_pat_public_ro` so the collector's
-    # credential stays read-only and rotating one never touches the other.
-    github_dispatch_fredsystems = {
-      restartUnits = [ "github-ci-exporter.service" ];
-    };
-    github_dispatch_sdr_enthusiasts = {
-      restartUnits = [ "github-ci-exporter.service" ];
-    };
-  };
+  sops.secrets =
+    lib.mapAttrs (_: secret: secret // { sopsFile = ../../secrets/github/ci-exporter.yaml; })
+      {
+        github_pat_public_ro = {
+          restartUnits = [ "github-ci-exporter.service" ];
+        };
+        # Dispatch tokens for the workflow scheduler below: one fine-grained PAT
+        # per owner, because a fine-grained token is scoped to a single owner and
+        # is the only kind that can be limited to Actions write without granting
+        # `repo`. Each: resource owner = the org, all repositories (zabnatca-site
+        # is private), Actions read/write, Contents read, Pull requests read,
+        # Metadata read. Kept apart from `github_pat_public_ro` so the collector's
+        # credential stays read-only and rotating one never touches the other.
+        github_dispatch_fredsystems = {
+          restartUnits = [ "github-ci-exporter.service" ];
+        };
+        github_dispatch_sdr_enthusiasts = {
+          restartUnits = [ "github-ci-exporter.service" ];
+        };
+      };
 
   services.github-ci-exporter = {
     enable = true;

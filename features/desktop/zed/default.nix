@@ -52,6 +52,7 @@ in
 
   config = lib.mkIf cfg.enable {
     sops.secrets.openai_api = {
+      sopsFile = ../../../modules/secrets/apps/openai.yaml;
       owner = config.users.users.${user}.name;
     };
 

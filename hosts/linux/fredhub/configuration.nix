@@ -50,7 +50,7 @@ in
 
   networking.hostName = "fredhub";
 
-  sops.secrets."github-token" = { };
+  sops.secrets."github-token".sopsFile = ../../../modules/secrets/github/runner.yaml;
 
   ci.githubRunners = {
     enable = true;

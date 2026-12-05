@@ -41,6 +41,13 @@ in
   sops.secrets = lib.mapAttrs' (
     user: _:
     lib.nameValuePair (secret user) {
+      # Home Assistant's own login is corehub's; the other two are shared
+      # with their clients on nvrhub.
+      sopsFile =
+        if user == "homeassistant" then
+          ../../../../modules/secrets/home-automation/home-assistant.yaml
+        else
+          ../../../../modules/secrets/home-automation/nvr.yaml;
       restartUnits = [
         "mosquitto.service"
       ]

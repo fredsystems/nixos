@@ -17,8 +17,11 @@
       pkgs = import inputs.nixpkgs { inherit system; };
       inherit (pkgs) lib;
 
+      # sops files: any reformatting breaks their MAC. All of them sit one
+      # directory below modules/secrets/, so .sops.yaml itself is still
+      # linted.
       excludes = [
-        "secrets.yaml"
+        "^modules/secrets/.+/[^/]+\\.yaml$"
         "tsconfig.json"
       ];
 

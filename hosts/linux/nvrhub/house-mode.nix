@@ -23,5 +23,6 @@ in
     cameras = indoor;
   };
 
-  sops.secrets."home-assistant/mqtt/nvr-watchdog" = { };
+  sops.secrets."home-assistant/mqtt/nvr-watchdog".sopsFile =
+    ../../../modules/secrets/home-automation/nvr.yaml;
 }

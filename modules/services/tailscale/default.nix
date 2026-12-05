@@ -27,6 +27,7 @@ let
 in
 {
   sops.secrets."tailscale/authkey" = {
+    sopsFile = ../../secrets/network/tailscale.yaml;
     mode = "0400";
   };
 

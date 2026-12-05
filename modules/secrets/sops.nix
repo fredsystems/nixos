@@ -61,13 +61,15 @@ in
         })
       );
 
-      defaultSopsFile = ./secrets.yaml;
+      # No defaultSopsFile, on purpose: every declaration names the file of
+      # its concern, and one that does not fails at evaluation instead of
+      # landing in a file its host cannot decrypt. See .sops.yaml.
       defaultSopsFormat = "yaml";
       age.keyFile = "${homeDir}/.config/sops/age/keys.txt";
 
       # SSH public keys, for every host. The private halves are in
       # ./workstation.nix, which only the desktops and Macs import.
-      secrets = {
+      secrets = lib.mapAttrs (_: secret: secret // { sopsFile = ./identity/ssh-public.yaml; }) {
         "ssh/yubi_authorized_signing" = {
           path = "${homeDir}/.config/git/allowed_signers";
           owner = username;

@@ -53,9 +53,8 @@ in
       hardware-profile.i2c.enable = lib.mkDefault true;
       hardware-profile.u2f.enable = lib.mkDefault true;
 
-      # Standard email secrets for desktops
       sops.secrets = {
-        "wifi.env" = { };
+        "wifi.env".sopsFile = ../modules/secrets/desktop/wifi.yaml;
 
         # Attic push credential. Only the two desktops push by hand; every
         # server and both Macs pull anonymously and get no token at all.
@@ -66,26 +65,32 @@ in
         # token cannot simply be a `home.file` entry, and
         # agent-docs/ATTIC_OPERATIONS.md for how it is minted and rotated.
         "attic/desktop_token" = {
+          sopsFile = ../modules/secrets/attic/client.yaml;
           owner = user;
           mode = "0400";
         };
         "email/natca/signature" = {
+          sopsFile = ../modules/secrets/desktop/email.yaml;
           owner = user;
           mode = "0600";
         };
         "email/icloud/signature" = {
+          sopsFile = ../modules/secrets/desktop/email.yaml;
           owner = user;
           mode = "0600";
         };
         "email/icloud/caldav_server" = {
+          sopsFile = ../modules/secrets/desktop/email.yaml;
           owner = user;
           mode = "0600";
         };
         "email/icloud/address" = {
+          sopsFile = ../modules/secrets/desktop/email.yaml;
           owner = user;
           mode = "0600";
         };
         "email/icloud/password" = {
+          sopsFile = ../modules/secrets/desktop/email.yaml;
           owner = user;
           mode = "0600";
         };

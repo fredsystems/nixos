@@ -756,41 +756,43 @@ in
     deps = [ ];
   };
 
-  sops.secrets = {
-    "docker/adsbhub/airspy_adsb.env" = mkContainerSecret "airspy_adsb";
+  sops.secrets =
+    lib.mapAttrs (_: secret: secret // { sopsFile = ../../../modules/secrets/sdr/adsbhub.yaml; })
+      {
+        "docker/adsbhub/airspy_adsb.env" = mkContainerSecret "airspy_adsb";
 
-    "docker/adsbhub/tar1090_airspy.env" = mkContainerSecret "tar1090_airspy";
+        "docker/adsbhub/tar1090_airspy.env" = mkContainerSecret "tar1090_airspy";
 
-    "docker/adsbhub/ultrafeeder.env" = mkContainerSecret "ultrafeeder";
+        "docker/adsbhub/ultrafeeder.env" = mkContainerSecret "ultrafeeder";
 
-    "docker/adsbhub/dump978.env" = mkContainerSecret "dump978";
+        "docker/adsbhub/dump978.env" = mkContainerSecret "dump978";
 
-    "docker/adsbhub/adsbhub_feeder.env" = mkContainerSecret "adsbhub_feeder";
+        "docker/adsbhub/adsbhub_feeder.env" = mkContainerSecret "adsbhub_feeder";
 
-    "docker/adsbhub/fr24.env" = mkContainerSecret "fr24";
+        "docker/adsbhub/fr24.env" = mkContainerSecret "fr24";
 
-    "docker/adsbhub/piaware.env" = mkContainerSecret "piaware";
+        "docker/adsbhub/piaware.env" = mkContainerSecret "piaware";
 
-    "docker/adsbhub/planefinder.env" = mkContainerSecret "planefinder";
+        "docker/adsbhub/planefinder.env" = mkContainerSecret "planefinder";
 
-    "docker/adsbhub/planewatch.env" = mkContainerSecret "planewatch";
+        "docker/adsbhub/planewatch.env" = mkContainerSecret "planewatch";
 
-    "docker/adsbhub/radarvirtuel.env" = mkContainerSecret "radarvirtuel";
+        "docker/adsbhub/radarvirtuel.env" = mkContainerSecret "radarvirtuel";
 
-    "docker/adsbhub/rbfeeder.env" = mkContainerSecret "rbfeeder";
+        "docker/adsbhub/rbfeeder.env" = mkContainerSecret "rbfeeder";
 
-    "docker/adsbhub/opensky.env" = mkContainerSecret "opensky";
+        "docker/adsbhub/opensky.env" = mkContainerSecret "opensky";
 
-    "docker/adsbhub/sdrmap.env" = mkContainerSecret "sdrmap";
+        "docker/adsbhub/sdrmap.env" = mkContainerSecret "sdrmap";
 
-    "docker/adsbhub/acars_router.env" = mkContainerSecret "acars_router";
+        "docker/adsbhub/acars_router.env" = mkContainerSecret "acars_router";
 
-    "docker/adsbhub/acars2pos.env" = mkContainerSecret "acars2pos";
+        "docker/adsbhub/acars2pos.env" = mkContainerSecret "acars2pos";
 
-    # Shared by both acarshub and acarshubv4; each must pick up the change.
-    "docker/adsbhub/acarshub.env" = mkContainerSecrets [
-      "acarshub"
-      "acarshubv4"
-    ];
-  };
+        # Shared by both acarshub and acarshubv4; each must pick up the change.
+        "docker/adsbhub/acarshub.env" = mkContainerSecrets [
+          "acarshub"
+          "acarshubv4"
+        ];
+      };
 }

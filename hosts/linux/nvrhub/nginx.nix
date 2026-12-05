@@ -46,6 +46,7 @@ in
   # Same token corehub and fredhub use, scoped to Zone:Read + DNS:Edit on
   # fredsystems.org. nvrhub is already an age recipient for secrets.yaml.
   sops.secrets.cloudflare_acme_token = {
+    sopsFile = ../../../modules/secrets/network/acme-cloudflare.yaml;
     # Without this, rotating the shared token and redeploying leaves lego
     # holding the stale value with no error and no restart -- the same
     # silent-stale-credential failure documented for the camera credentials in

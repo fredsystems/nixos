@@ -257,13 +257,25 @@ in
       restartUnits = [ "home-assistant-reconciler.service" ];
     };
 
+    # Home Assistant's own values, and the two it shares with Frigate on
+    # nvrhub, which live in the NVR file both hosts decrypt.
     secrets = {
-      "home-assistant/go2rtc_rtsp_password" = { };
-      "home-assistant/latitude" = { };
-      "home-assistant/longitude" = { };
-      "home-assistant/elevation" = { };
-      "home-assistant/owner_password".restartUnits = [ "home-assistant-reconciler.service" ];
-      "home-assistant/frigate_password".restartUnits = [ "home-assistant-reconciler.service" ];
+      "home-assistant/latitude".sopsFile =
+        ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      "home-assistant/longitude".sopsFile =
+        ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      "home-assistant/elevation".sopsFile =
+        ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      "home-assistant/owner_password" = {
+        sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+        restartUnits = [ "home-assistant-reconciler.service" ];
+      };
+      "home-assistant/go2rtc_rtsp_password".sopsFile =
+        ../../../../modules/secrets/home-automation/nvr.yaml;
+      "home-assistant/frigate_password" = {
+        sopsFile = ../../../../modules/secrets/home-automation/nvr.yaml;
+        restartUnits = [ "home-assistant-reconciler.service" ];
+      };
     };
   };
 }

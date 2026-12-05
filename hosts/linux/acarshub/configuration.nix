@@ -28,10 +28,14 @@ in
   };
 
   sops.secrets = {
-    "docker/acarshub.env" = mkContainerSecrets [
-      "xng"
-      "dozzle-agent"
-    ];
+    "docker/acarshub.env" =
+      mkContainerSecrets [
+        "xng"
+        "dozzle-agent"
+      ]
+      // {
+        sopsFile = ../../../modules/secrets/sdr/acarshub.yaml;
+      };
   };
 
   services = {

@@ -19,7 +19,7 @@ let
 in
 {
   config = lib.mkIf config.sops_secrets.enable_secrets.enable {
-    sops.secrets = {
+    sops.secrets = lib.mapAttrs (_: secret: secret // { sopsFile = ./identity/private-keys.yaml; }) {
       "fred-gpg" = {
         owner = username;
         mode = "0600";
