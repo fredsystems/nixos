@@ -127,6 +127,23 @@
         '';
       };
 
+      # Hermetic tests for scripts/check-sops-least-privilege.sh. The check
+      # itself evaluates every configuration, so it is a flake check built
+      # by name in lint.yaml, not a hook (a hook would make every dev-shell
+      # load evaluate all of them); its tests are cheap and run as one.
+      sopsLeastPrivilegeTests = pkgs.writeShellApplication {
+        name = "check-sops-least-privilege-tests";
+        runtimeInputs = [
+          pkgs.yq-go
+          pkgs.jq
+          pkgs.coreutils
+          pkgs.findutils
+        ];
+        text = ''
+          bash scripts/tests/check-sops-least-privilege-test.sh
+        '';
+      };
+
       # Verifies a doc invariant that was previously in sync only by luck:
       # MODULES.md documents exactly the modules exported by `nixosModules`.
       #
@@ -700,6 +717,14 @@
               pass_filenames = false;
             };
 
+            sops-least-privilege-tests = {
+              enable = true;
+              name = "sops least-privilege check tests";
+              entry = "${pkgs.lib.getExe sopsLeastPrivilegeTests}";
+              files = "^scripts/((check-sops-least-privilege|tests/check-sops-least-privilege-test)\\.sh|tests/fixtures/sops-least-privilege/.*)$";
+              pass_filenames = false;
+            };
+
             doc-drift = {
               enable = true;
               name = "MODULES.md / nixosModules drift";
@@ -1225,6 +1250,51 @@
           ''
             cd ${self}
             check-sops-recipients
+            touch "$out"
+          '';
+
+      # Every configuration can decrypt exactly the sops files it uses
+      # (agent-docs/plans/PLAN_11_SECRETS_SPLIT.md). sops-nix only checks
+      # that a key exists in its sopsFile, not that the host is a recipient
+      # of that file, so a secret moved to the wrong file fails at
+      # activation, on the host. This catches it in CI, and stops recipients
+      # creeping back onto files a host does not use.
+      #
+      # The usage is evaluated here, from every configuration's
+      # config.sops.secrets, and baked in. A sopsFile outside this flake
+      # keeps its store prefix and is reported as not deployable. Daytona
+      # and maranello decrypt everything: secrets are edited there, and sops
+      # can only edit a file the machine can decrypt.
+      sops-least-privilege =
+        let
+          configurations = self.nixosConfigurations // self.darwinConfigurations;
+          usage = pkgs.writeText "sops-usage.json" (
+            builtins.toJSON {
+              fullAccess = [
+                "Daytona"
+                "maranello"
+              ];
+              configs = lib.mapAttrs (
+                _: cfg:
+                lib.unique (
+                  lib.mapAttrsToList (
+                    _: secret: lib.removePrefix "${self}/" (toString secret.sopsFile)
+                  ) cfg.config.sops.secrets
+                )
+              ) configurations;
+            }
+          );
+        in
+        pkgs.runCommand "sops-least-privilege-check"
+          {
+            nativeBuildInputs = [
+              pkgs.yq-go
+              pkgs.jq
+              pkgs.findutils
+            ];
+          }
+          ''
+            bash ${self}/scripts/check-sops-least-privilege.sh ${self} ${usage}
             touch "$out"
           '';
 
