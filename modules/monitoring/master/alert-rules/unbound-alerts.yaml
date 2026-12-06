@@ -1,0 +1,41 @@
+groups:
+  # Alerts on unbound's own counters, scraped by
+  # modules/monitoring/master/unbound-exporter.nix.
+  - name: unbound
+    rules:
+      - alert: DnsServingStaleAnswers
+        # The replacement signal for DnsResolutionFailing during an upstream
+        # outage, which that rule can no longer see.
+        #
+        # corehub runs unbound with serve-expired (up to a day) and AdGuard with
+        # cache_optimistic (up to 12h) -- see hosts/linux/corehub/configuration.nix.
+        # The blackbox DNS probes query a single fixed name, example.com, which
+        # is always in cache, so with every DoT upstream unreachable all three
+        # probes keep answering NOERROR from stale data. The 2026-12-06 outages
+        # (05:39-05:51 and 07:05-07:21) would have stayed silent.
+        #
+        # num.expired (unbound_expired_total) counts replies unbound served from
+        # expired cache. With serve-expired-client-timeout at its 1800ms default,
+        # a stale answer is only used after the upstream failed to answer within
+        # that time, so on a healthy network this counter sits at 0. During an
+        # outage the blackbox-dns-upstream probe alone drives it up once a minute
+        # as soon as example.com's 300s TTL lapses, so detection does not depend
+        # on LAN clients happening to ask for expired names.
+        #
+        # Window shorter than `for` on purpose: a single slow upstream reply
+        # keeps the 2m increase above zero for about 2m and must not satisfy a
+        # 4m `for`. Only stale answers that keep arriving fire this. Keep the
+        # window below `for` if either changes.
+        expr: sum by (instance, hostname) (increase(unbound_expired_total[2m])) > 0
+        for: 4m
+        labels:
+          severity: critical
+        annotations:
+          summary: "unbound on {{ $labels.hostname }} is serving stale DNS answers"
+          description: >-
+            unbound on {{ $labels.hostname }} has been answering from expired
+            cache for 4 minutes, so it cannot reach any of its DoT upstreams.
+            Cached names still resolve; names not already in the cache get
+            SERVFAIL. DnsResolutionFailing will NOT fire for this, because the
+            probe name is cached. Check `unbound-control dump_infra | grep 853`
+            for upstreams at rto 120000 and whether port 853 is reachable.

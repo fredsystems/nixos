@@ -1,0 +1,72 @@
+# promtool unit tests for the unbound alerting rules.
+#
+# Run with:
+#   cd modules/monitoring/master/alert-rules/tests
+#   promtool test rules unbound-alerts-test.yaml
+#
+# The interval is 15s to match the global scrape interval the unbound job
+# inherits.
+rule_files:
+  - ../unbound-alerts.yaml
+
+evaluation_interval: 15s
+
+tests:
+  #############################################################
+  # DnsServingStaleAnswers
+  #############################################################
+
+  # An upstream outage as the probes see it: blackbox-dns-upstream gets one
+  # expired answer a minute (every 4th 15s sample), for 15 minutes.
+  - interval: 15s
+    name: DnsServingStaleAnswers fires while stale answers keep arriving
+    input_series:
+      - series: 'unbound_expired_total{instance="127.0.0.1:9167", hostname="corehub", job="unbound", thread="0"}'
+        values: "0 0 0 1 1 1 1 2 2 2 2 3 3 3 3 4 4 4 4 5 5 5 5 6 6 6 6 7 7 7 7 8 8 8 8 9 9 9 9 10 10 10 10 11 11 11 11 12 12 12 12 13 13 13 13 14 14 14 14 15 15"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: DnsServingStaleAnswers
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: DnsServingStaleAnswers
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: 127.0.0.1:9167
+              hostname: corehub
+            exp_annotations:
+              summary: "unbound on corehub is serving stale DNS answers"
+              description: "unbound on corehub has been answering from expired cache for 4 minutes, so it cannot reach any of its DoT upstreams. Cached names still resolve; names not already in the cache get SERVFAIL. DnsResolutionFailing will NOT fire for this, because the probe name is cached. Check `unbound-control dump_infra | grep 853` for upstreams at rto 120000 and whether port 853 is reachable."
+
+  # One slow upstream reply past serve-expired-client-timeout is normal. A
+  # single increment keeps the expression true for roughly the window length,
+  # so a window wider than `for` would fire on it. With the step at 60s and
+  # a 5m window, the alert would be firing from 5m to 5m45s, which is why
+  # 5m30s is asserted. Widening the window to [5m] breaks this test.
+  - interval: 15s
+    name: DnsServingStaleAnswers ignores a single stale answer
+    input_series:
+      - series: 'unbound_expired_total{instance="127.0.0.1:9167", hostname="corehub", job="unbound", thread="0"}'
+        values: "0 0 0 0 1+0x56"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: DnsServingStaleAnswers
+        exp_alerts: []
+      - eval_time: 5m30s
+        alertname: DnsServingStaleAnswers
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: DnsServingStaleAnswers
+        exp_alerts: []
+
+  # An unbound restart resets the counter. increase() treats that as a reset,
+  # not a large negative step, so a quiet restart must stay silent.
+  - interval: 15s
+    name: DnsServingStaleAnswers ignores a counter reset
+    input_series:
+      - series: 'unbound_expired_total{instance="127.0.0.1:9167", hostname="corehub", job="unbound", thread="0"}'
+        values: "40+0x20 0+0x40"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: DnsServingStaleAnswers
+        exp_alerts: []
