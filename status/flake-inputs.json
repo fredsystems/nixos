@@ -2,10 +2,10 @@
   "inputs": {
     "beast-compare": {
       "bases": {
-        "darwin": "9d8def7c72d2699365a3781973a02518e9a25a47b39e97063f780a3606b32b8c",
+        "darwin": "98395d2e317eec8ef4da7235abb98d620a52c45b7b69059d002e7c8b2ae0b20a",
         "linux": "de15deec956afd1f1693d7cccef24ffd3bfd28ff23be6a26440ecf715d429b91"
       },
-      "classified_at": "2026-12-06T19:25:30Z",
+      "classified_at": "2026-12-06T20:19:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,10 +15,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "9d8def7c72d2699365a3781973a02518e9a25a47b39e97063f780a3606b32b8c",
+        "darwin": "98395d2e317eec8ef4da7235abb98d620a52c45b7b69059d002e7c8b2ae0b20a",
         "linux": "de15deec956afd1f1693d7cccef24ffd3bfd28ff23be6a26440ecf715d429b91"
       },
-      "classified_at": "2026-12-06T19:25:30Z",
+      "classified_at": "2026-12-06T20:19:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
