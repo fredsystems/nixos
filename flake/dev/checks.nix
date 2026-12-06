@@ -17,8 +17,11 @@
       pkgs = import inputs.nixpkgs { inherit system; };
       inherit (pkgs) lib;
 
+      # sops files: any reformatting breaks their MAC. All of them sit one
+      # directory below modules/secrets/, so .sops.yaml itself is still
+      # linted.
       excludes = [
-        "secrets.yaml"
+        "^modules/secrets/.+/[^/]+\\.yaml$"
         "tsconfig.json"
       ];
 
@@ -101,27 +104,46 @@
         '';
       };
 
-      # Verifies the sops age-recipient set is consistent across
-      # modules/secrets/.sops.yaml's `keys:` anchors, its creation_rules
-      # entry for secrets.yaml, and the recipients actually embedded in
-      # secrets.yaml's own (unencrypted) sops metadata.
+      # Verifies every sops-encrypted file under modules/secrets/ is
+      # encrypted for exactly the recipients its creation rule in
+      # modules/secrets/.sops.yaml lists, that every declared key is used by
+      # a rule, and that every rule matches a file.
       #
-      # Adding a recipient (new host, key rotation) requires a manual
-      # follow-up step -- `sops updatekeys secrets.yaml` -- documented only
-      # as a comment in modules/secrets/sops.nix. Nothing enforced it. Miss
-      # it and the new/rotated host fails to decrypt at deploy time, on
-      # real hardware, instead of at review time. No decryption key is
-      # needed: sops embeds who it encrypted for in the clear, so this
-      # check runs anywhere, including CI runners with none of the 12
-      # private keys.
+      # Changing a rule's recipients (new host, key rotation, a secret moved
+      # to another file) requires `sops updatekeys <file>` on every file it
+      # matches. Nothing enforced it. Miss it and a host fails to decrypt at
+      # deploy time, on real hardware, instead of at review time. No
+      # decryption key is needed: sops embeds who it encrypted for in the
+      # clear, so this check runs anywhere, including CI runners with none
+      # of the private keys. Runs the script's hermetic tests first.
       sopsRecipientsCheck = pkgs.writeShellApplication {
         name = "check-sops-recipients";
         runtimeInputs = [
           pkgs.yq-go
           pkgs.jq
+          pkgs.coreutils
+          pkgs.findutils
         ];
         text = ''
+          bash scripts/tests/check-sops-recipients-test.sh
           bash scripts/check-sops-recipients.sh
+        '';
+      };
+
+      # Hermetic tests for scripts/check-sops-least-privilege.sh. The check
+      # itself evaluates every configuration, so it is a flake check built
+      # by name in lint.yaml, not a hook (a hook would make every dev-shell
+      # load evaluate all of them); its tests are cheap and run as one.
+      sopsLeastPrivilegeTests = pkgs.writeShellApplication {
+        name = "check-sops-least-privilege-tests";
+        runtimeInputs = [
+          pkgs.yq-go
+          pkgs.jq
+          pkgs.coreutils
+          pkgs.findutils
+        ];
+        text = ''
+          bash scripts/tests/check-sops-least-privilege-test.sh
         '';
       };
 
@@ -687,13 +709,22 @@
 
             sops-recipients = {
               enable = true;
-              name = "sops age-recipient consistency (keys / creation_rules / secrets.yaml)";
+              name = "sops age-recipient consistency (keys / creation_rules / encrypted files)";
               entry = "${pkgs.lib.getExe sopsRecipientsCheck}";
 
               # Fires when either the recipient/anchor declarations or the
               # ciphertext's own embedded recipient metadata change --
-              # either side of the invariant can drift independently.
-              files = "^modules/secrets/(\\.sops\\.yaml|secrets\\.yaml)$";
+              # either side of the invariant can drift independently -- or
+              # when the check, its tests or their fixtures do.
+              files = "^(modules/secrets/.*|scripts/(check-sops-recipients|tests/check-sops-recipients-test)\\.sh|scripts/tests/fixtures/sops-recipients/.*)$";
+              pass_filenames = false;
+            };
+
+            sops-least-privilege-tests = {
+              enable = true;
+              name = "sops least-privilege check tests";
+              entry = "${pkgs.lib.getExe sopsLeastPrivilegeTests}";
+              files = "^scripts/((check-sops-least-privilege|tests/check-sops-least-privilege-test)\\.sh|tests/fixtures/sops-least-privilege/.*)$";
               pass_filenames = false;
             };
 
@@ -1222,6 +1253,51 @@
           ''
             cd ${self}
             check-sops-recipients
+            touch "$out"
+          '';
+
+      # Every configuration can decrypt exactly the sops files it uses
+      # (agent-docs/plans/PLAN_11_SECRETS_SPLIT.md). sops-nix only checks
+      # that a key exists in its sopsFile, not that the host is a recipient
+      # of that file, so a secret moved to the wrong file fails at
+      # activation, on the host. This catches it in CI, and stops recipients
+      # creeping back onto files a host does not use.
+      #
+      # The usage is evaluated here, from every configuration's
+      # config.sops.secrets, and baked in. A sopsFile outside this flake
+      # keeps its store prefix and is reported as not deployable. Daytona
+      # and maranello decrypt everything: secrets are edited there, and sops
+      # can only edit a file the machine can decrypt.
+      sops-least-privilege =
+        let
+          configurations = self.nixosConfigurations // self.darwinConfigurations;
+          usage = pkgs.writeText "sops-usage.json" (
+            builtins.toJSON {
+              fullAccess = [
+                "Daytona"
+                "maranello"
+              ];
+              configs = lib.mapAttrs (
+                _: cfg:
+                lib.unique (
+                  lib.mapAttrsToList (
+                    _: secret: lib.removePrefix "${self}/" (toString secret.sopsFile)
+                  ) cfg.config.sops.secrets
+                )
+              ) configurations;
+            }
+          );
+        in
+        pkgs.runCommand "sops-least-privilege-check"
+          {
+            nativeBuildInputs = [
+              pkgs.yq-go
+              pkgs.jq
+              pkgs.findutils
+            ];
+          }
+          ''
+            bash ${self}/scripts/check-sops-least-privilege.sh ${self} ${usage}
             touch "$out"
           '';
 

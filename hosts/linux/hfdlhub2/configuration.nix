@@ -28,10 +28,14 @@ in
   systemd.services.docker-hfdlobserver.restartTriggers = [ hfdlObserver ];
 
   sops.secrets = {
-    "docker/hfdlhub2.env" = mkContainerSecrets [
-      "dozzle-agent"
-      "hfdlobserver"
-    ];
+    "docker/hfdlhub2.env" =
+      mkContainerSecrets [
+        "dozzle-agent"
+        "hfdlobserver"
+      ]
+      // {
+        sopsFile = ../../../modules/secrets/sdr/hfdlhub2.yaml;
+      };
   };
 
   # Override the default activation script to include hfdlobserver setup

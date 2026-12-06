@@ -127,6 +127,7 @@ in
     users.users.${user}.packages = [ pkgs.syncclipboard ];
 
     sops.secrets.${secretKey} = {
+      sopsFile = ../../../modules/secrets/services/syncclipboard.yaml;
       owner = user;
       mode = "0400";
     };

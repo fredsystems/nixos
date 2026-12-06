@@ -49,7 +49,10 @@ in
   sops.secrets = {
     "cameras/username".restartUnits = [ "go2rtc.service" ];
     "cameras/password".restartUnits = [ "go2rtc.service" ];
-    "home-assistant/go2rtc_rtsp_password".restartUnits = [ "go2rtc.service" ];
+    "home-assistant/go2rtc_rtsp_password" = {
+      sopsFile = ../../../modules/secrets/home-automation/nvr.yaml;
+      restartUnits = [ "go2rtc.service" ];
+    };
   };
 
   # Login required from off-host; Home Assistant on corehub is the client.

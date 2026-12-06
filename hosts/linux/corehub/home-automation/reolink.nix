@@ -161,7 +161,13 @@ in
   };
 
   sops.secrets = {
-    "cameras/username".restartUnits = reconciler;
-    "cameras/password".restartUnits = reconciler;
+    "cameras/username" = {
+      sopsFile = ../../../../modules/secrets/home-automation/nvr.yaml;
+      restartUnits = reconciler;
+    };
+    "cameras/password" = {
+      sopsFile = ../../../../modules/secrets/home-automation/nvr.yaml;
+      restartUnits = reconciler;
+    };
   };
 }

@@ -19,6 +19,7 @@
   # changes, not on every deploy.
   sops.secrets = {
     "monitoring/grafana_pw" = {
+      sopsFile = ../../secrets/services/monitoring.yaml;
       owner = "grafana";
       restartUnits = [ "grafana.service" ];
     };
@@ -57,6 +58,7 @@
     # For the executable rotation procedure (generate, deploy, verify), see
     # agent-docs/GRAFANA_SECRET_KEY_ROTATION.md.
     "monitoring/grafana_secret_key" = {
+      sopsFile = ../../secrets/services/monitoring.yaml;
       owner = "grafana";
       restartUnits = [ "grafana.service" ];
     };

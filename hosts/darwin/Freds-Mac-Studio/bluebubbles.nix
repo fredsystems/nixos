@@ -109,7 +109,10 @@ in
   # Scoped to Zone:Read + DNS:Edit on fredsystems.org; see
   # hosts/linux/corehub/acme.nix. Owned by the user because the agent below
   # runs in the user's session, where BlueBubbles and its Certs directory are.
-  sops.secrets.cloudflare_acme_token.owner = user;
+  sops.secrets.cloudflare_acme_token = {
+    sopsFile = ../../../modules/secrets/network/acme-cloudflare.yaml;
+    owner = user;
+  };
 
   launchd.user.agents.bluebubbles-cert.serviceConfig = {
     ProgramArguments = [ "${renew}/bin/bluebubbles-cert" ];

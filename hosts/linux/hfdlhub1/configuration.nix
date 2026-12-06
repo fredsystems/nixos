@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   ...
 }:
 let
@@ -21,11 +22,13 @@ in
   # transfer-buffer ceiling above the 16 MB kernel default.
   hardware-profile.usbfs.enable = true;
 
-  sops.secrets = {
-    "docker/hfdlhub1/dumphfdl1.env" = mkContainerSecret "dumphfdl-1";
-    "docker/hfdlhub1/dumphfdl2.env" = mkContainerSecret "dumphfdl-2";
-    "docker/hfdlhub1/dumphfdl3.env" = mkContainerSecret "dumphfdl-3";
-  };
+  sops.secrets =
+    lib.mapAttrs (_: secret: secret // { sopsFile = ../../../modules/secrets/sdr/hfdlhub1.yaml; })
+      {
+        "docker/hfdlhub1/dumphfdl1.env" = mkContainerSecret "dumphfdl-1";
+        "docker/hfdlhub1/dumphfdl2.env" = mkContainerSecret "dumphfdl-2";
+        "docker/hfdlhub1/dumphfdl3.env" = mkContainerSecret "dumphfdl-3";
+      };
 
   services = {
     adsb.containers = [

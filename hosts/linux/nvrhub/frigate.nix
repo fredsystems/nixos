@@ -981,12 +981,15 @@ in
   # modules/services/attic/attic_server.nix:36-40.
   sops.secrets = {
     "cameras/username" = {
+      sopsFile = ../../../modules/secrets/home-automation/nvr.yaml;
       restartUnits = [ "frigate.service" ];
     };
     "cameras/password" = {
+      sopsFile = ../../../modules/secrets/home-automation/nvr.yaml;
       restartUnits = [ "frigate.service" ];
     };
     "home-assistant/mqtt/frigate" = {
+      sopsFile = ../../../modules/secrets/home-automation/nvr.yaml;
       restartUnits = [ "frigate.service" ];
     };
   };

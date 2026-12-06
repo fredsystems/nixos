@@ -1,0 +1,7 @@
+{
+  "fullAccess": ["desk"],
+  "configs": {
+    "alpha": ["modules/secrets/svc/a.yaml", "modules/secrets/svc/shared.yaml"],
+    "desk": []
+  }
+}

@@ -55,6 +55,7 @@
     # changes. Same mechanism, and the same reasoning, as
     # modules/services/mk-container-secret.nix.
     "atticd_env" = {
+      sopsFile = ../../secrets/attic/server.yaml;
       restartUnits = [ "atticd.service" ];
     };
   };

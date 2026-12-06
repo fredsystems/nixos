@@ -37,7 +37,7 @@
   # and ssh sessions arriving from a freminal pane (the servers' case).
   programs.freminal.terminfo.enable = true;
 
-  sops.secrets.github_pat = { };
+  sops.secrets.github_pat.sopsFile = ../secrets/nix/github-pat.yaml;
 
   sops.templates."nix-access-tokens.conf".content = ''
     access-tokens = github.com=${config.sops.placeholder.github_pat}

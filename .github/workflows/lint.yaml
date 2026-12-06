@@ -132,6 +132,12 @@ jobs:
         # occurred when acarsdec-3 was replaced by xng on acarshub.
         run: ./scripts/nix-build-no-warnings.sh --no-link --print-build-logs .#checks.x86_64-linux.decoder-units-sync
 
+      - name: Check every host decrypts only the sops files it uses
+        # Not a pre-commit hook: it evaluates every configuration's
+        # sops.secrets, which a hook would add to every dev-shell load. Its
+        # script's tests are a hook. See scripts/check-sops-least-privilege.sh.
+        run: ./scripts/nix-build-no-warnings.sh --no-link --print-build-logs .#checks.x86_64-linux.sops-least-privilege
+
       - name: Check every export evaluates standalone
         # Not a pre-commit hook for the same reason: it evaluates every
         # nixosModules.* and homeModules.* export in a bare nixosSystem /

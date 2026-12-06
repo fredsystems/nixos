@@ -89,7 +89,13 @@ in
   };
 
   sops.secrets = {
-    "home-assistant/ecobee/email".restartUnits = reconciler;
-    "home-assistant/ecobee/password".restartUnits = reconciler;
+    "home-assistant/ecobee/email" = {
+      sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      restartUnits = reconciler;
+    };
+    "home-assistant/ecobee/password" = {
+      sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      restartUnits = reconciler;
+    };
   };
 }

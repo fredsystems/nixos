@@ -96,7 +96,7 @@ Put the `desktop` token in sops, on maranello:
 
 ```sh
 cd ~/GitHub/nixos
-sops modules/secrets/secrets.yaml
+sops modules/secrets/attic/client.yaml
 # attic:
 #   desktop_token: <paste>
 ```
@@ -113,7 +113,7 @@ sudo nixos-rebuild switch --flake .#maranello
 # on Daytona -- note the capital D, that is the attribute name
 sudo nixos-rebuild switch --flake .#Daytona
 
-git add modules/secrets/secrets.yaml && git commit
+git add modules/secrets/attic/client.yaml && git commit
 ```
 
 Daytona is not optional and is not covered by `colmena apply`: both desktops are
@@ -145,7 +145,7 @@ Put it in sops on maranello, replacing the existing value:
 
 ```sh
 cd ~/GitHub/nixos
-sops modules/secrets/secrets.yaml
+sops modules/secrets/attic/server.yaml
 # atticd_env:
 #   ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64="<paste>"
 ```
@@ -154,7 +154,7 @@ Before deploying, check the paste survived. A corrupted key does not fail here
 — it fails when atticd restarts, by which point every token is already dead:
 
 ```sh
-sops -d --extract '["atticd_env"]' modules/secrets/secrets.yaml \
+sops -d --extract '["atticd_env"]' modules/secrets/attic/server.yaml \
   | sed -n 's/^ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64="\(.*\)"$/\1/p' \
   | base64 -d | openssl rsa -check -noout; echo "exit=$?"
 ```

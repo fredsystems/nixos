@@ -8,7 +8,7 @@ extend-exclude = [
     "**.lua",
     "typos.toml",
     ".sops.yaml",
-    "secrets.yaml",
+    "modules/secrets/*/*.yaml",
 ]
 ignore-hidden = false
 

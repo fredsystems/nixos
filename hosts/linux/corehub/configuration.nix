@@ -1279,8 +1279,12 @@ in
   };
 
   sops.secrets = {
-    "docker/corehub/dozzle.env" = mkContainerSecret "dozzle";
-    "docker/corehub/syncclipboard.env" = mkContainerSecret "syncclipboard";
+    "docker/corehub/dozzle.env" = mkContainerSecret "dozzle" // {
+      sopsFile = ../../../modules/secrets/services/dozzle.yaml;
+    };
+    "docker/corehub/syncclipboard.env" = mkContainerSecret "syncclipboard" // {
+      sopsFile = ../../../modules/secrets/services/syncclipboard.yaml;
+    };
 
     # Deliberately NOT mkContainerSecret. Declared but unconsumed: the
     # dozzle-agent container takes no environmentFiles (its secret is
@@ -1289,6 +1293,7 @@ in
     # config cannot honour. If dozzle-agent ever gains real env vars,
     # convert it then.
     "docker/corehub/dozzle-agent.env" = {
+      sopsFile = ../../../modules/secrets/services/dozzle.yaml;
       format = "yaml";
     };
   };

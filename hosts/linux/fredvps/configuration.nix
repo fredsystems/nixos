@@ -45,7 +45,7 @@ let
   # tailscaled exists to resolve anything.
   #
   # Everything that resolves at RUNTIME deliberately does not use this. The
-  # feed targets in secrets.yaml and Prometheus's scrapeAddress all use
+  # feed targets in the sops env files and Prometheus's scrapeAddress all use
   # fredvps.tailc21fc7.ts.net, so they follow a re-IP with no edit at all.
   #
   # Tailscale addresses are stable while a node stays registered, but they do
@@ -798,13 +798,21 @@ in
   };
 
   sops.secrets = {
-    "docker/fredvps/tar1090.env" = mkContainerSecret "tar1090";
+    "docker/fredvps/tar1090.env" = mkContainerSecret "tar1090" // {
+      sopsFile = ../../../modules/secrets/sdr/fredvps.yaml;
+    };
 
-    "docker/fredvps/acars_router.env" = mkContainerSecret "acars_router";
+    "docker/fredvps/acars_router.env" = mkContainerSecret "acars_router" // {
+      sopsFile = ../../../modules/secrets/sdr/fredvps.yaml;
+    };
 
-    "docker/fredvps/acarshub.env" = mkContainerSecret "acarshub";
+    "docker/fredvps/acarshub.env" = mkContainerSecret "acarshub" // {
+      sopsFile = ../../../modules/secrets/sdr/fredvps.yaml;
+    };
 
-    "docker/fredvps/fredsite.env" = mkContainerSecret "fredsite";
+    "docker/fredvps/fredsite.env" = mkContainerSecret "fredsite" // {
+      sopsFile = ../../../modules/secrets/services/fredsite.yaml;
+    };
 
     # Consumed by the imageapi container (ghcr.io/sdr-enthusiasts/
     # sdre-image-api), bind-mounted read-only at
@@ -831,6 +839,7 @@ in
     # Fixing that properly means userns-remap or a dedicated uid, not a mode
     # change.
     "github_api" = mkContainerSecret "imageapi" // {
+      sopsFile = ../../../modules/secrets/services/imageapi.yaml;
       mode = "0400";
       uid = 1000;
       gid = 1000;
@@ -1160,6 +1169,9 @@ in
       };
 
       discord-bot = {
+        # Disabled 2026-12-05: the bot is broken and was emergency-stopped.
+        # Kept declared so re-enabling is deleting this line.
+        enable = false;
         path = "/home/nik/discord-bot";
         user = "nik";
         # The live 729 MB database, with 22 write sites in main-discord.py.

@@ -46,7 +46,7 @@
   # write the challenge record. Left root-owned -- it is handed to the renewal
   # unit through systemd credentials below rather than being opened by a
   # service running as its own user.
-  sops.secrets.cloudflare_acme_token = { };
+  sops.secrets.cloudflare_acme_token.sopsFile = ../../../modules/secrets/network/acme-cloudflare.yaml;
 
   security.acme = {
     acceptTerms = true;

@@ -366,7 +366,7 @@ groups:
         annotations:
           summary: "Tailscale auth key expires in under 21 days"
           description: >-
-            The auth key in secrets.yaml expires within 21 days. Nothing already
+            The auth key in network/tailscale.yaml expires within 21 days. Nothing already
             on the tailnet is affected, but registering a new host will fail with
             "invalid key: API key does not exist" once it lapses. Generate a
             replacement, update the sops secret, and update authKeyExpires in

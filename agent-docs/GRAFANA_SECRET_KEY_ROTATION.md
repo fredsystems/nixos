@@ -46,7 +46,7 @@ the new key, or it has not.
 
    ```sh
    cd ~/GitHub/nixos
-   sops modules/secrets/secrets.yaml
+   sops modules/secrets/services/monitoring.yaml
    # monitoring:
    #   grafana_secret_key: <paste>
    ```
@@ -74,7 +74,7 @@ the new key, or it has not.
 5. Commit the sops change:
 
    ```sh
-   git add modules/secrets/secrets.yaml && git commit
+   git add modules/secrets/services/monitoring.yaml && git commit
    ```
 
 ## Verifying a change

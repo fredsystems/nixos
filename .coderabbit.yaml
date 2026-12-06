@@ -65,9 +65,10 @@ reviews:
     - "!**/*.woff2"
     - "!**/*.ttf"
     - "!**/*.otf"
-    # sops-encrypted binary blobs. secrets.yaml stays in review on purpose:
-    # its values are opaque, but its sops metadata (recipients) is not, and
-    # excluding it would hide an accidentally committed plaintext secret.
+    # sops-encrypted binary blobs. The YAML sops files stay in review on
+    # purpose: their values are opaque, but their sops metadata (recipients)
+    # is not, and excluding them would hide an accidentally committed
+    # plaintext secret.
     - "!modules/secrets/zwave/*.bin"
     # Machine-generated Nix build output, never committed but excluded
     # defensively in case a result symlink is ever accidentally staged.
@@ -280,21 +281,25 @@ reviews:
         meant to avoid.
     - path: "modules/secrets/**"
       instructions: |
-        sops-nix secrets. `modules/secrets/secrets.yaml` is the single
-        sops-encrypted file gating every other secret in the fleet; its
-        `creation_rules` in `modules/secrets/.sops.yaml` define which age
-        recipients (hosts/workstations) can decrypt which path. Flag a PR
-        that adds a secret consumer without an existing or added recipient
-        rule, or that widens a secret's recipient list without an apparent
-        reason. Never flag the ciphertext content itself (it is opaque
-        AES-GCM; nothing in the diff is reviewable beyond "it changed"), but
-        do flag any scalar leaf in `secrets.yaml` outside the top-level
+        sops-nix secrets, one sops file per concern (`identity/`,
+        `network/`, `sdr/<host>.yaml`, ...; see
+        agent-docs/plans/PLAN_11_SECRETS_SPLIT.md). `creation_rules` in
+        `modules/secrets/.sops.yaml` define which age recipients
+        (hosts/workstations) can decrypt each file: the hosts that use it,
+        plus Daytona and maranello. Flag a PR that adds a secret consumer
+        whose host is not a recipient of the declaration's `sopsFile`, that
+        puts unrelated secrets in one file, or that widens a file's
+        recipient list without an apparent reason. Never flag the
+        ciphertext content itself (it is opaque AES-GCM; nothing in the
+        diff is reviewable beyond "it changed"), but do flag any scalar
+        leaf in a sops file outside the top-level
         `sops:` mapping that is not an `ENC[...]` blob: that is a plaintext
         secret committed by mistake. The `sops:` mapping itself (age
         recipients and their armored keys, `lastmodified`, `mac`, `version`)
         is sops metadata, never `ENC[...]`, and is covered by the recipient
         rules above.
-        `scripts/check-sops-recipients.sh` enforces recipient/host parity.
+        `scripts/check-sops-recipients.sh` enforces rule/file parity and
+        `scripts/check-sops-least-privilege.sh` host/file parity.
 
   tools:
     actionlint:

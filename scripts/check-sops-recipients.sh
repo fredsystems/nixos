@@ -1,58 +1,53 @@
 #!/usr/bin/env bash
 #
-# check-sops-recipients.sh -- verify sops age-recipient consistency for
-# modules/secrets/secrets.yaml across all three places that must agree.
+# check-sops-recipients.sh -- verify that every sops-encrypted file under
+# modules/secrets/ is encrypted for exactly the recipients its creation
+# rule in modules/secrets/.sops.yaml names.
+#
+# Usage: check-sops-recipients.sh [ROOT]   (ROOT defaults to the repo root)
 #
 # WHY THIS EXISTS
 #
-# modules/secrets/.sops.yaml declares 12 age recipients under `keys:` and
-# wires all of them into a single `creation_rules` entry for secrets.yaml,
-# so every one of the 12 machines can decrypt it. Adding a recipient (new
-# host, key rotation) requires a manual follow-up step -- `sops updatekeys
-# secrets.yaml` -- documented only as a comment in modules/secrets/sops.nix.
-# Nothing enforced it. Miss it and the new/rotated host fails to decrypt at
-# deploy time, on real hardware, instead of at review time.
+# Adding or removing a recipient in .sops.yaml does nothing to the files
+# already encrypted: each one has to be re-encrypted with
+# `sops updatekeys <file>`. Nothing enforced that. Miss it and a host fails
+# to decrypt at deploy time, on real hardware, instead of at review time.
+# With secrets split into one file per concern (agent-docs/plans/
+# PLAN_11_SECRETS_SPLIT.md) there are many files and many rules, so this
+# loops over all of them.
 #
 # KEY INSIGHT
 #
-# sops embeds the recipient list it actually encrypted for in the ciphertext
-# file's own (unencrypted) metadata -- `sops.age[].recipient` in
-# secrets.yaml. No decryption key is needed to read it. That means this
-# check can run anywhere, including CI runners with no access to any of the
-# 12 private keys.
+# sops embeds the recipient list it actually encrypted for in the file's
+# own (unencrypted) metadata -- `sops.age[].recipient`. No decryption key
+# is needed to read it, so this check runs anywhere, including CI runners
+# that hold none of the private keys.
 #
-# THREE SETS THAT MUST BE EQUAL
+# WHAT IS CHECKED
 #
-#   1. anchors    -- the age keys declared under `keys:` in .sops.yaml
-#   2. rule       -- the age keys actually referenced by .sops.yaml's
-#                    creation_rules entry for `secrets.yaml$`
-#   3. embedded   -- the recipients sops actually encrypted secrets.yaml
-#                    for, per the file's own metadata
+#   1. every age key declared under `keys:` is used by at least one rule
+#      (an unused anchor is a host that can decrypt nothing);
+#   2. every key a rule lists is declared under `keys:`;
+#   3. every file under modules/secrets/ other than .sops.yaml and *.nix
+#      is matched by a rule. The rule is the FIRST whose path_regex matches
+#      the path relative to modules/secrets/, as sops picks it;
+#   4. each file's embedded recipients equal its rule's keys (YAML metadata
+#      for *.yaml, JSON for anything else -- sops' binary format);
+#   5. every rule matches at least one file (a stale rule is a recipient
+#      set nobody can see the effect of).
 #
-# (1 vs 2) catches .sops.yaml itself drifting internally: an anchor added
-# or removed from `keys:` without updating the creation_rules key_groups
-# that reference it.
-#
-# (2 vs 3) catches the missed-runbook-step case: creation_rules was
-# updated correctly, but `sops updatekeys` was never run, so the file on
-# disk still only decrypts for the old recipient set.
+# Path regexes are evaluated by jq (Oniguruma), sops uses Go's regexp. The
+# patterns in .sops.yaml are plain suffix matches that mean the same in
+# both; keep them that way.
 set -euo pipefail
 
-# Located by BASH_SOURCE, not `git rev-parse`, so this also works from
-# inside the standalone flake check's sandboxed build (no .git there).
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
+ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+SECRETS_DIR="$ROOT/modules/secrets"
+SOPS_YAML="$SECRETS_DIR/.sops.yaml"
 
-SOPS_YAML="modules/secrets/.sops.yaml"
-SECRETS_YAML="modules/secrets/secrets.yaml"
-RULE_PATH_REGEX="secrets.yaml\$"
-
-# Fail on a missing tool with an actionable message rather than letting the
-# first pipeline die on `yq: command not found`. Matches the preamble in
-# gen-fleet-manifest.sh and check-colmena-parity.sh. The flake check and the
-# pre-commit hook both supply these via runtimeInputs; a human running this
-# bare needs `nix develop`.
-for tool in yq jq; do
+# The flake check and the pre-commit hook supply these via runtimeInputs; a
+# human running this bare needs `nix develop`.
+for tool in yq jq find; do
   command -v "$tool" >/dev/null 2>&1 || {
     echo "error: required tool not on PATH: $tool" >&2
     echo "hint: run inside 'nix develop', or via 'nix build .#checks.\${system}.sops-recipients'" >&2
@@ -60,77 +55,91 @@ for tool in yq jq; do
   }
 done
 
-for f in "$SOPS_YAML" "$SECRETS_YAML"; do
-  if [[ ! -f $f ]]; then
-    echo "error: $f not found (run from the repository root)" >&2
-    exit 1
-  fi
-done
+if [[ ! -f $SOPS_YAML ]]; then
+  echo "error: $SOPS_YAML not found" >&2
+  exit 1
+fi
 
-# name -> age key, as declared under `keys:`. Falls back to the raw key as
-# its own "name" if an entry has no YAML anchor (shouldn't happen here, but
-# keeps error messages readable instead of crashing).
+# name -> age key, as declared under `keys:`. An entry with no YAML anchor
+# is named by its own key, which keeps the messages readable.
 anchors_json="$(
   yq -o=json '[.keys[] | {"name": (anchor // .), "key": .}]' "$SOPS_YAML"
 )"
 
-# age keys wired into the secrets.yaml$ creation rule, across every
-# key_group (sops OR-groups for Shamir secret sharing; only one group
-# exists today, but a stray second group must be covered too).
-rule_keys_json="$(
+# Every rule in order, with the keys of all its key_groups (sops OR-groups;
+# a stray second group must be covered too).
+rules_json="$(
   yq -o=json '
     [
       .creation_rules[]
-      | select(.path_regex == "'"$RULE_PATH_REGEX"'")
-      | .key_groups[]?.age[]?
-    ] | unique
+      | {"regex": .path_regex, "keys": ([.key_groups[]?.age[]?] | unique)}
+    ]
   ' "$SOPS_YAML"
 )"
 
-if [[ "$(jq 'length' <<<"$rule_keys_json")" -eq 0 ]]; then
-  echo "error: no creation_rules entry for path_regex ${RULE_PATH_REGEX} in ${SOPS_YAML}" >&2
-  exit 1
-fi
-
-# recipients sops actually encrypted secrets.yaml for, read straight out of
-# the file's own (unencrypted) sops metadata. No decryption key needed.
-embedded_json="$(
-  yq -o=json '[.sops.age[]?.recipient] | unique' "$SECRETS_YAML"
-)"
-
-if [[ "$(jq 'length' <<<"$embedded_json")" -eq 0 ]]; then
-  echo "error: no sops.age[].recipient entries found in ${SECRETS_YAML}" >&2
-  exit 1
-fi
+# Every candidate file with the recipients embedded in it. A file with no
+# sops metadata gets null, reported below as not encrypted.
+files_json="[]"
+while IFS= read -r -d '' path; do
+  rel="${path#"$SECRETS_DIR"/}"
+  case "$rel" in
+    *.yaml) fmt=yaml ;;
+    *) fmt=json ;;
+  esac
+  if embedded="$(yq -p="$fmt" -o=json 'if has("sops") then [.sops.age[]?.recipient] | unique else null end' "$path" 2>/dev/null)"; then
+    :
+  else
+    embedded=null
+  fi
+  files_json="$(
+    jq --arg path "$rel" --argjson embedded "$embedded" \
+      '. + [{"path": $path, "embedded": $embedded}]' <<<"$files_json"
+  )"
+done < <(find "$SECRETS_DIR" -type f ! -name .sops.yaml ! -name '*.nix' -print0 | sort -z)
 
 messages_json="$(
   jq -n \
     --argjson anchors "$anchors_json" \
-    --argjson rule_keys "$rule_keys_json" \
-    --argjson embedded "$embedded_json" \
-    --arg sops_yaml "$SOPS_YAML" \
-    --arg secrets_yaml "$SECRETS_YAML" \
+    --argjson rules "$rules_json" \
+    --argjson files "$files_json" \
     '
     def name_for($key):
       (($anchors[] | select(.key == $key) | .name) // $key);
+    def names($keys): $keys | map(name_for(.)) | join(", ");
 
     ($anchors | map(.key)) as $anchor_keys
-    | ($anchor_keys - $rule_keys) as $missing_from_rule
-    | ($rule_keys - $anchor_keys) as $extra_in_rule
-    | ($rule_keys - $embedded) as $missing_from_secrets
-    | ($embedded - $rule_keys) as $extra_in_secrets
+    | ($rules | map(.keys[]) | unique) as $used_keys
+    | [
+        $files[]
+        | . as $f
+        | ([range(0; $rules | length) | select(. as $i | $f.path | test($rules[$i].regex))] | first) as $rule
+        | $f + {"rule": $rule}
+      ] as $matched
     | (
-        ($missing_from_rule | map(
-          "\($sops_yaml): \(name_for(.)) has an age key under `keys:` but is not wired into the \($secrets_yaml | ltrimstr("modules/secrets/"))$ creation_rules key_groups -- add it to the age list."
+        ($anchor_keys - $used_keys | map(
+          ".sops.yaml: \(name_for(.)) is declared under `keys:` but no creation rule uses it -- add it to a rule or remove the anchor."
         ))
-        + ($extra_in_rule | map(
-          "\($sops_yaml): creation_rules for \($secrets_yaml | ltrimstr("modules/secrets/"))$ references \(name_for(.)), which has no matching anchor under `keys:` -- stale entry, remove it or restore the anchor."
+        + ([$rules | to_entries[] | .value.regex as $re | .value.keys[] | select(IN($anchor_keys[]) | not) | {re: $re, key: .}] | map(
+          ".sops.yaml: the rule for \(.re) lists \(.key), which is not declared under `keys:` -- declare it as an anchor or remove it."
         ))
-        + ($missing_from_secrets | map(
-          "\($secrets_yaml) has not been re-encrypted for \(name_for(.)) yet -- creation_rules lists it but the file'"'"'s sops metadata does not. Run: sops updatekeys \($secrets_yaml)"
+        + ($matched | map(select(.rule == null) |
+          "\(.path) matches no creation rule in .sops.yaml -- add one, or move the file."
         ))
-        + ($extra_in_secrets | map(
-          "\($secrets_yaml) is still encrypted for \(name_for(.)), which is no longer in creation_rules for \($secrets_yaml | ltrimstr("modules/secrets/"))$ -- remove the recipient and run sops updatekeys, or restore the creation_rules entry if this was accidental."
+        + ($matched | map(select(.rule != null and .embedded == null) |
+          "\(.path) has no sops metadata -- it is not sops-encrypted. Never commit plaintext here."
+        ))
+        + ($matched | map(select(.rule != null and .embedded != null)
+            | . as $f
+            | $rules[$f.rule] as $r
+            | (($r.keys - $f.embedded) | map(
+                "\($f.path) has not been re-encrypted for \(name_for(.)) -- the rule for \($r.regex) lists it but the file does not. Run: sops updatekeys modules/secrets/\($f.path)"
+              ))
+              + (($f.embedded - $r.keys) | map(
+                "\($f.path) is still encrypted for \(name_for(.)), which the rule for \($r.regex) does not list -- run sops updatekeys modules/secrets/\($f.path), or restore the recipient if this was accidental."
+              ))
+          ) | add // [])
+        + ([range(0; $rules | length)] - ($matched | map(.rule) | unique) | map(
+          ".sops.yaml: the rule for \($rules[.].regex) matches no file -- remove it, or restore the file it was for."
         ))
       )
     '
@@ -141,9 +150,8 @@ if [[ "$(jq 'length' <<<"$messages_json")" -gt 0 ]]; then
   echo "" >&2
   jq -r '.[] | "  - " + .' <<<"$messages_json" >&2
   echo "" >&2
-  echo "See the runbook comment in modules/secrets/sops.nix." >&2
+  echo "See agent-docs/SOPS_AGE_KEY_ROTATION.md." >&2
   exit 1
 fi
 
-count="$(jq 'length' <<<"$rule_keys_json")"
-echo "sops recipient consistency OK (${count} recipients, keys/creation_rules/secrets.yaml agree)"
+echo "sops recipient consistency OK ($(jq 'length' <<<"$files_json") files, $(jq 'length' <<<"$rules_json") rules, $(jq 'length' <<<"$anchors_json") recipients)"

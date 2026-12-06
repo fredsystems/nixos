@@ -103,7 +103,13 @@ in
   };
 
   sops.secrets = {
-    "home-assistant/sense/email".restartUnits = reconciler;
-    "home-assistant/sense/password".restartUnits = reconciler;
+    "home-assistant/sense/email" = {
+      sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      restartUnits = reconciler;
+    };
+    "home-assistant/sense/password" = {
+      sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      restartUnits = reconciler;
+    };
   };
 }

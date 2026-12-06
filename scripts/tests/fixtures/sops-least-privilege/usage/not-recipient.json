@@ -1,0 +1,12 @@
+{
+  "fullAccess": ["desk"],
+  "configs": {
+    "alpha": [
+      "modules/secrets/svc/a.yaml",
+      "modules/secrets/svc/b.yaml",
+      "modules/secrets/svc/shared.yaml"
+    ],
+    "bravo": ["modules/secrets/svc/b.yaml", "modules/secrets/svc/shared.yaml"],
+    "desk": []
+  }
+}
