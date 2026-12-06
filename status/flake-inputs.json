@@ -39,6 +39,19 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
+    "darwin": {
+      "bases": {
+        "darwin": "fcf7f2cdb14596f031279169a13571d81ec4dd56b6453d0372ec71bebff04e8f"
+      },
+      "classified_at": "2026-12-06T03:20:50Z",
+      "dispatched_at": "2026-12-06T03:20:50Z",
+      "dispatched_rev": "63721512e2c96f940a270931d83ed79cc5e57497",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "577bc862f3874459327c8b4cdf40c276c7e3f496",
+      "upstream_rev": "63721512e2c96f940a270931d83ed79cc5e57497"
+    },
     "home-manager": {
       "bases": {
         "darwin": "fcf7f2cdb14596f031279169a13571d81ec4dd56b6453d0372ec71bebff04e8f",
@@ -77,6 +90,17 @@
       },
       "locked_rev": "155c82341c41b817e95435c7f3471007a52ce279",
       "upstream_rev": "f8053dcb51c6f16ba315c34054fbd508a8c25433"
+    },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "fcf7f2cdb14596f031279169a13571d81ec4dd56b6453d0372ec71bebff04e8f"
+      },
+      "classified_at": "2026-12-06T03:20:50Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
+      "upstream_rev": "d3c20c042144f55e71c9e039319c2fe2768fc425"
     },
     "sops-nix": {
       "bases": {
