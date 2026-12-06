@@ -408,6 +408,18 @@
           (acarshubJob "acarshub-update-tracon-boundaries" "update-tracon-boundaries.yaml" "0 3 * * *")
           (acarshubJob "acarshub-update-fir-boundaries" "update-fir-boundaries.yaml" "0 4 * * *")
           (acarshubJob "acarshub-update-airframes-data" "update-airframes-data.yaml" "0 3 * * 1")
+
+          # --- airframes-desktop-flake --------------------------------------
+
+          # Normally fired by airframesio/assets' release pipeline through
+          # repository_dispatch; this is the fallback for a missed dispatch.
+          # A run with no new release changes nothing and opens no PR.
+          {
+            name = "airframes-desktop-update";
+            repos = [ "fredsystems/airframes-desktop-flake" ];
+            workflow = "update.yaml";
+            cron = "25 */6 * * *";
+          }
         ];
       };
   };
