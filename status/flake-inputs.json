@@ -1,30 +1,18 @@
 {
   "inputs": {
     "airframes-desktop": {
-      "bases": {
-        "darwin": "dfc57cc2145c108b9cbe7c676c9e3db69f2de3c067e010d496584533e87ad8d6",
-        "linux": "f7d1e35c2b8d58ba139de43b164d77482dd304a0e153d32d313dff70e00311ee"
-      },
-      "classified_at": "2026-12-06T04:26:27Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
+      "dispatched_at": "2026-12-06T05:18:05Z",
+      "dispatched_rev": "5d0314182f88be37ce6e628863ded55fec4390ba",
+      "kinds": {},
       "locked_rev": "dc6ab7d9104aa8eb5ea73678615b84185436c3c5",
-      "upstream_rev": "faa8617dcdf3788b21792c13a1d30eabeaa18970"
+      "upstream_rev": "5d0314182f88be37ce6e628863ded55fec4390ba"
     },
     "beast-compare": {
-      "bases": {
-        "darwin": "dfc57cc2145c108b9cbe7c676c9e3db69f2de3c067e010d496584533e87ad8d6",
-        "linux": "f7d1e35c2b8d58ba139de43b164d77482dd304a0e153d32d313dff70e00311ee"
-      },
-      "classified_at": "2026-12-06T04:26:27Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
+      "dispatched_at": "2026-12-06T05:18:05Z",
+      "dispatched_rev": "72d7629877507f489ec31405d7794133428a3cc8",
+      "kinds": {},
       "locked_rev": "f035d4b2d4501908915a267679ce7d86fa4c40b0",
-      "upstream_rev": "8e779551eb4dc95c2e0fcede4799789430f80f00"
+      "upstream_rev": "72d7629877507f489ec31405d7794133428a3cc8"
     },
     "catppuccin": {
       "bases": {
@@ -92,34 +80,8 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "d3c20c042144f55e71c9e039319c2fe2768fc425"
-    },
-    "sops-nix": {
-      "bases": {
-        "darwin": "dfc57cc2145c108b9cbe7c676c9e3db69f2de3c067e010d496584533e87ad8d6",
-        "linux": "f7d1e35c2b8d58ba139de43b164d77482dd304a0e153d32d313dff70e00311ee"
-      },
-      "classified_at": "2026-12-06T04:26:27Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "d5abe5e53200ad48254e8e6bd95e6cef94e66577",
-      "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
-    },
-    "sops-nix-stable": {
-      "bases": {
-        "darwin": "dfc57cc2145c108b9cbe7c676c9e3db69f2de3c067e010d496584533e87ad8d6",
-        "linux": "f7d1e35c2b8d58ba139de43b164d77482dd304a0e153d32d313dff70e00311ee"
-      },
-      "classified_at": "2026-12-06T04:26:27Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "d5abe5e53200ad48254e8e6bd95e6cef94e66577",
-      "upstream_rev": "d797e27c9d03344ffafabb8552549441517b04df"
     }
   },
-  "planned_at": "2026-12-06T04:18:02Z",
+  "planned_at": "2026-12-06T05:18:04Z",
   "version": 1
 }
