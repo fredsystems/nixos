@@ -29,24 +29,30 @@
     },
     "frext": {
       "bases": {
-        "darwin": "e069de5a0640fbfb136a762cc2f5d551e53c6c1878abfabc41a4147b200159ff"
+        "darwin": "e069de5a0640fbfb136a762cc2f5d551e53c6c1878abfabc41a4147b200159ff",
+        "linux": "2bc7bff0ee469515c0b59735a780076f53214d4dcf46e9d9ec4722717872da23"
       },
-      "classified_at": "2026-12-06T05:21:24Z",
+      "classified_at": "2026-12-06T05:27:29Z",
       "dispatched_at": "2026-12-06T05:21:24Z",
       "dispatched_rev": "fd968ecdcb9439cfab3bb24343b8946866424e23",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "ebb13eeaf5a2be14567769807c3ec67a982830b0",
       "upstream_rev": "fd968ecdcb9439cfab3bb24343b8946866424e23"
     },
     "github-ci-exporter": {
       "bases": {
-        "darwin": "e069de5a0640fbfb136a762cc2f5d551e53c6c1878abfabc41a4147b200159ff"
+        "darwin": "e069de5a0640fbfb136a762cc2f5d551e53c6c1878abfabc41a4147b200159ff",
+        "linux": "2bc7bff0ee469515c0b59735a780076f53214d4dcf46e9d9ec4722717872da23"
       },
-      "classified_at": "2026-12-06T05:21:24Z",
+      "classified_at": "2026-12-06T05:27:29Z",
+      "dispatched_at": "2026-12-06T05:27:29Z",
+      "dispatched_rev": "bf2a1446994ee1257a6a0088f1840160aaaa8826",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "9fb47ddda89bc9c442f5f6909ae752a136521c52",
       "upstream_rev": "bf2a1446994ee1257a6a0088f1840160aaaa8826"
@@ -95,9 +101,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "e069de5a0640fbfb136a762cc2f5d551e53c6c1878abfabc41a4147b200159ff",
-        "linux": "f7d1e35c2b8d58ba139de43b164d77482dd304a0e153d32d313dff70e00311ee"
+        "linux": "2bc7bff0ee469515c0b59735a780076f53214d4dcf46e9d9ec4722717872da23"
       },
-      "classified_at": "2026-12-06T05:21:24Z",
+      "classified_at": "2026-12-06T05:27:29Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
