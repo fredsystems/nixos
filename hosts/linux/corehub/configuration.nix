@@ -1050,6 +1050,20 @@ in
           # serve-expired above. Stale answers go out with a 30s TTL
           # (cache_optimistic_answer_ttl) and are served for at most 12h past
           # expiry (cache_optimistic_max_age); both are AdGuard's defaults.
+          #
+          # Known cost, accepted: dnsproxy (v0.86.0, behind AdGuard 1.0.0)
+          # caches SERVFAIL for 30s, and the optimistic path reuses an expired
+          # entry without looking at its rcode (proxy/cache.go,
+          # proxy/proxycache.go). So a name that SERVFAILed during an outage
+          # gets that SERVFAIL ONE more time after recovery, from the first
+          # query, while the background refresh replaces it. That is one more
+          # failure for a name that was already failing, against keeping every
+          # successfully-resolved name up for the outage. No setting excludes
+          # SERVFAIL from optimistic reuse.
+          #
+          # Both stale caches hide an outage from the blackbox DNS probes,
+          # whose single name is always cached. DnsServingStaleAnswers
+          # (alert-rules/unbound-alerts.yaml) is the alert that still fires.
           cache_optimistic = true;
         };
 
