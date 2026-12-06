@@ -844,6 +844,41 @@ in
 
           hide-identity = true;
           hide-version = true;
+
+          # RIDING OUT AND RECOVERING FROM SHORT WAN BLIPS
+          #
+          # Fix for LAN-wide SERVFAIL outages on 2026-12-06 (05:39-05:51 and
+          # 07:05-07:21). A brief upstream disruption -- too short to trip
+          # UniFi's WAN failover probes -- killed the long-lived DoT
+          # connections. Queries on the dead streams timed out, unbound marked
+          # all four forward-addrs down at the maximum rto (120000), and with
+          # `forward-first = false` it answered SERVFAIL instantly for every
+          # name. Plain UDP `dig @1.1.1.1` worked the whole time; TLS to every
+          # upstream verified fine from this host mid-outage.
+          #
+          # What stretched a blip into a quarter hour was infra-host-ttl, at its
+          # default of 900s: unbound remembered the upstreams as down for that
+          # long, and both outages lasted roughly that long.
+          #
+          # infra-keep-probing keeps sending probes to servers marked down
+          # instead of waiting out the backoff, and the short infra-host-ttl
+          # makes unbound forget a failure quickly. Together, the chain is back
+          # within seconds of the WAN path working again.
+          infra-keep-probing = true;
+          infra-host-ttl = 60;
+
+          # Serve answers that have expired from the cache when no upstream can
+          # answer, per RFC 8767, instead of SERVFAILing names that were
+          # resolved minutes ago. unbound still tries upstream first and only
+          # falls back to the stale record after serve-expired-client-timeout
+          # (1800ms default), so a healthy upstream always wins. A day is the
+          # cut-off for how stale a record is allowed to be.
+          #
+          # This only covers names already in the cache; a never-seen name
+          # still fails while the upstreams are down. AdGuard's
+          # cache_optimistic below is the same idea one layer up.
+          serve-expired = true;
+          serve-expired-ttl = 86400;
         };
 
         forward-zone = [
@@ -1007,6 +1042,15 @@ in
           edns_client_subnet = {
             enabled = true;
           };
+
+          # Answer from an expired cache entry right away and refresh it from
+          # unbound in the background. During an upstream outage this keeps
+          # every recently-seen name resolving instead of passing unbound's
+          # SERVFAIL through to the LAN -- see the 2026-12-06 notes on unbound's
+          # serve-expired above. Stale answers go out with a 30s TTL
+          # (cache_optimistic_answer_ttl) and are served for at most 12h past
+          # expiry (cache_optimistic_max_age); both are AdGuard's defaults.
+          cache_optimistic = true;
         };
 
         filtering = {
