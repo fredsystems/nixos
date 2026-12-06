@@ -247,25 +247,33 @@ matches, so both steps below are required after any recipient change.
    not use is expected to fail. On NixOS the simplest proof is the
    activation itself: sops-nix decrypts every secret the host uses into
    `/run/secrets` and fails the activation if it cannot, so a clean
-   deploy followed by this is the check:
+   deploy followed by this is the check. `REV` is the commit that was
+   deployed -- the branch head while a change is unmerged, not
+   `origin/main`, which may not have the files yet:
 
    ```sh
-   for s in $(nix eval --raw .#nixosConfigurations.<host>.config.sops.secrets \
-       --apply 's: toString (builtins.attrNames s)'); do
-     ssh <host> "sudo test -s /run/secrets/$s" || echo "missing: $s"
+   REV=<deployed commit>
+   host=<host>
+   names=$(nix eval --raw "github:fredsystems/nixos/$REV#nixosConfigurations.$host.config.sops.secrets" \
+     --apply 's: toString (builtins.attrNames s)') || { echo "eval failed"; exit 1; }
+   fail=0
+   for s in $names; do
+     ssh "$host" "sudo test -s /run/secrets/$s" || { echo "missing: $s"; fail=1; }
    done
+   [ "$fail" -eq 0 ] && echo "$host OK" || { echo "$host FAILED"; exit 1; }
    ```
 
    To test a key without
    deploying, decrypt a file the host is a recipient of on the host
-   itself, with the identity set explicitly so `sops` cannot fall back
-   to another key:
+   itself, at that same revision, with the identity set explicitly so
+   `sops` cannot fall back to another key:
 
    ```sh
-   ssh fred@<host> '
-     cd ~/GitHub/nixos && git fetch -q && git checkout -q origin/main &&
+   ssh fred@<host> "
+     cd ~/GitHub/nixos && git fetch -q && git checkout -q $REV &&
      SOPS_AGE_KEY_FILE=/home/fred/.config/sops/age/keys.txt \
-       sops -d modules/secrets/identity/ssh-public.yaml >/dev/null && echo OK'
+       sops -d modules/secrets/identity/ssh-public.yaml >/dev/null" &&
+     echo OK || echo FAILED
    ```
 
    fredvps uses a non-standard SSH port and target (see

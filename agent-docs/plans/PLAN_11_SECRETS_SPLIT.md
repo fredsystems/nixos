@@ -503,6 +503,14 @@ merge-recording commit.
   from 11.3. sops-nix's manifest validation (each key exists in its
   `sopsFile`) was built for all 11 Linux hosts; the Darwin manifests
   need a Darwin builder and are covered by `ci-darwin.yaml`.
+- **The MacBook's removal from the Z-Wave rule is scoping, not
+  revocation**, so the backup's DEK was not rotated (`sops updatekeys`
+  only). The runbook's rotate step is for a compromised recipient. The
+  MacBook is trusted, the backup never changes, and the same plaintext
+  stays decryptable by it in git history, so a rotate would protect
+  nothing. Later backups are new files with their own DEKs. The same
+  holds for every server that lost access to values it could read in
+  `secrets.yaml`; the follow-up rotation plan covers the values.
 - **The pre-commit exclude lives in the generated hook config**
   (`.pre-commit-config.yaml` links into the store). A checkout whose dev
   shell predates this branch still excludes only `secrets.yaml`, so its
