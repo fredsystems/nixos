@@ -39,6 +39,19 @@
       "locked_rev": "52d3e4d6acd366265fdb19e64c660b40c5ba4ee4",
       "upstream_rev": "03f1745409304d845eb408645d815c5469ad9939"
     },
+    "home-manager": {
+      "bases": {
+        "linux": "f7d1e35c2b8d58ba139de43b164d77482dd304a0e153d32d313dff70e00311ee"
+      },
+      "classified_at": "2026-12-06T04:21:28Z",
+      "dispatched_at": "2026-12-06T04:21:28Z",
+      "dispatched_rev": "8b06e95295d8e04509a0972efd4da0cdddefe11e",
+      "kinds": {
+        "linux": "source"
+      },
+      "locked_rev": "2804134ce5809d705ea299e4f98ad4552b065788",
+      "upstream_rev": "8b06e95295d8e04509a0972efd4da0cdddefe11e"
+    },
     "home-manager-stable": {
       "bases": {
         "darwin": "fcf7f2cdb14596f031279169a13571d81ec4dd56b6453d0372ec71bebff04e8f",
