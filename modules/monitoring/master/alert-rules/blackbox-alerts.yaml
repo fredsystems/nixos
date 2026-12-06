@@ -146,6 +146,12 @@ groups:
   - name: blackbox-dns
     rules:
       - alert: DnsResolutionFailing
+        # Blind to an upstream-only outage on corehub. unbound's serve-expired
+        # and AdGuard's cache_optimistic keep answering the probe name from
+        # stale cache, so chain and upstream stay green. DnsServingStaleAnswers
+        # in unbound-alerts.yaml covers that case. This rule still catches
+        # AdGuard or unbound being down, and the whole host.
+        #
         # 2m, not the 5m used for HTTP endpoints. corehub is the LAN's only
         # resolver, so this is not one service being unreachable -- it is every
         # device on the network losing the ability to reach anything by name.

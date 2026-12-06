@@ -110,11 +110,16 @@ in
       group = "unbound";
     };
 
-    # Plain assignment, never lib.mkDefault -- scrapeConfigs is a list option,
-    # and a mkDefault list is discarded wholesale by a normal-priority
-    # definition rather than merged with it. Wrapping this would delete every
-    # job declared in prometheus.nix and blackbox.nix the moment this module
-    # loaded. Same reasoning as the note in blackbox.nix.
+    # Plain assignments, never lib.mkDefault -- ruleFiles and scrapeConfigs are
+    # list options, and a mkDefault list is discarded wholesale by a
+    # normal-priority definition rather than merged with it. Wrapping these
+    # would delete every rule file and job declared in prometheus.nix and
+    # blackbox.nix the moment this module loaded. Same reasoning as the note in
+    # blackbox.nix.
+    ruleFiles = [
+      ./alert-rules/unbound-alerts.yaml
+    ];
+
     scrapeConfigs = [
       {
         job_name = "unbound";
