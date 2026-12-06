@@ -489,11 +489,11 @@
         "precommit": "precommit_2"
       },
       "locked": {
-        "lastModified": 1796404795,
-        "narHash": "sha256-0C5zhyvfnPmAWeD/+78GKMf2jUlBuEWFJ1SCI09N+xY=",
+        "lastModified": 1796533898,
+        "narHash": "sha256-MyXXjj05TKpt+rZ2H+Lcll+plEk6GhaaZTo8vpS8Ee0=",
         "owner": "FredSystems",
         "repo": "frext",
-        "rev": "ebb13eeaf5a2be14567769807c3ec67a982830b0",
+        "rev": "fd968ecdcb9439cfab3bb24343b8946866424e23",
         "type": "github"
       },
       "original": {
