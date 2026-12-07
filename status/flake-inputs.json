@@ -15,11 +15,13 @@
     },
     "disko": {
       "bases": {
-        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83"
+        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83",
+        "linux": "c971b03d730e082951ba7ff156a60bfb331624dd876f318a362e7b506dd269d6"
       },
-      "classified_at": "2026-12-07T20:52:14Z",
+      "classified_at": "2026-12-07T20:53:47Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
       "upstream_rev": "4c5311618475463ea759d4a6f8db95e135e665e4"
