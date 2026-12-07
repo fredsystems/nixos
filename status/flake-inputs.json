@@ -13,6 +13,17 @@
       "locked_rev": "8e779551eb4dc95c2e0fcede4799789430f80f00",
       "upstream_rev": "72d7629877507f489ec31405d7794133428a3cc8"
     },
+    "disko": {
+      "bases": {
+        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83"
+      },
+      "classified_at": "2026-12-07T20:52:14Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
+      "upstream_rev": "4c5311618475463ea759d4a6f8db95e135e665e4"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83",
