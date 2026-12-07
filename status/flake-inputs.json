@@ -13,6 +13,19 @@
       "locked_rev": "8e779551eb4dc95c2e0fcede4799789430f80f00",
       "upstream_rev": "72d7629877507f489ec31405d7794133428a3cc8"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723"
+      },
+      "classified_at": "2026-12-07T05:18:59Z",
+      "dispatched_at": "2026-12-07T05:18:59Z",
+      "dispatched_rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "f06f91ad43ac40f9919a32d671feff3777260870",
+      "upstream_rev": "b477e688fdb29844e805cc87dd2417875fbdb853"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723",
