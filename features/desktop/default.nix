@@ -61,6 +61,7 @@ in
     ./tmog
     ./tradingview
     ./trezor
+    ./ventoy
     ./vlc
     ./vscode
     ./wezterm
@@ -119,6 +120,7 @@ in
       tmog.enable = lib.mkDefault cfg.enable_extra;
       tradingview.enable = lib.mkDefault cfg.enable_extra;
       trezor.enable = lib.mkDefault cfg.enable_extra;
+      ventoy.enable = lib.mkDefault true;
       vlc.enable = lib.mkDefault true;
       vscode.enable = lib.mkDefault true;
       wezterm.enable = lib.mkDefault true;
