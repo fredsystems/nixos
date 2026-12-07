@@ -50,14 +50,14 @@ let
     sf-pro = {
       file = "SF-Pro.dmg";
       pkgName = "SF Pro Fonts.pkg";
-      hash = "sha256-sn/mYi8fqWpwfHPcpmZtQ5w1sxLVsdR+DimA5hjrSyg=";
+      hash = "sha256-CtitFyghLPSBIGyYseX4r+bo2XPhTRw30SXW5Uma1u0=";
       description = "Apple SF Pro, the San Francisco system typeface";
     };
 
     sf-compact = {
       file = "SF-Compact.dmg";
       pkgName = "SF Compact Fonts.pkg";
-      hash = "sha256-byQRcYdqhBdNS5m69Gm6+z+OJFTOoSPYULM/H7D3D18=";
+      hash = "sha256-vdUBRbrITmSDsmYSctPF5bSn6Yf8F9LK6kDxsVIXr3A=";
       description = "Apple SF Compact, the narrow San Francisco variant";
     };
 
