@@ -15,13 +15,15 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723"
+        "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723",
+        "linux": "57aad8f618ce573275067d56f521d2de84511ce0c9d2ad341a0f15f7092cc970"
       },
-      "classified_at": "2026-12-07T05:18:59Z",
+      "classified_at": "2026-12-07T05:23:34Z",
       "dispatched_at": "2026-12-07T05:18:59Z",
       "dispatched_rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "f06f91ad43ac40f9919a32d671feff3777260870",
       "upstream_rev": "b477e688fdb29844e805cc87dd2417875fbdb853"
