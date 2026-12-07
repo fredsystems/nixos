@@ -25,6 +25,28 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "010f6833cf41ce578a94c594c9f805f6888386f8"
+    },
+    "sops-nix": {
+      "bases": {
+        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83"
+      },
+      "classified_at": "2026-12-07T08:19:57Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "d797e27c9d03344ffafabb8552549441517b04df",
+      "upstream_rev": "c60841d57ffe90c58b845298e873b63cca15afdd"
+    },
+    "sops-nix-stable": {
+      "bases": {
+        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83"
+      },
+      "classified_at": "2026-12-07T08:19:57Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "d797e27c9d03344ffafabb8552549441517b04df",
+      "upstream_rev": "c60841d57ffe90c58b845298e873b63cca15afdd"
     }
   },
   "planned_at": "2026-12-07T08:17:43Z",
