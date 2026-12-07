@@ -3,9 +3,9 @@
     "beast-compare": {
       "bases": {
         "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723",
-        "linux": "d9e6cf4419f20f47462a3a63a71373996922e872d8077688735f6a06c201571a"
+        "linux": "57aad8f618ce573275067d56f521d2de84511ce0c9d2ad341a0f15f7092cc970"
       },
-      "classified_at": "2026-12-07T02:19:59Z",
+      "classified_at": "2026-12-07T02:23:16Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,11 +15,13 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723"
+        "darwin": "8d1b9b1224a163be8a710055c5582dbb089bf9e8da17919b7554b4ad0c56d723",
+        "linux": "57aad8f618ce573275067d56f521d2de84511ce0c9d2ad341a0f15f7092cc970"
       },
-      "classified_at": "2026-12-07T02:19:59Z",
+      "classified_at": "2026-12-07T02:23:16Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "010f6833cf41ce578a94c594c9f805f6888386f8"
