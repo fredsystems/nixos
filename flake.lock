@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796582075,
-        "narHash": "sha256-fLFApCw5/ZB7quUvjWw8n/KHuzXKIJ+ewjtoC4oNd2E=",
+        "lastModified": 1796603307,
+        "narHash": "sha256-eZwbxZ/Qu078WR8WqrzDO/UH9AtYns8d5quDycWitaY=",
         "owner": "fredsystems",
         "repo": "airframes-desktop-flake",
-        "rev": "8d9ba54c9ad6e45ca382e701e339cd96e91c37f7",
+        "rev": "50811237f7221bd85de893dd4310b7c6c8219248",
         "type": "github"
       },
       "original": {
