@@ -9,6 +9,30 @@ let
   cfg = config.desktop.ventoy;
   # lib.getName of pkgs.ventoy-full-gtk (`ventoy-gtk3-<version>`).
   ventoyName = "ventoy-gtk3";
+
+  # ventoy-gui re-runs itself as root through pkexec and draws over X, but
+  # root may not connect to the compositor's Xwayland, so it dies with
+  # "cannot open display". Let local root in only while the GUI is open.
+  ventoyGui = pkgs.writeShellApplication {
+    name = "ventoy-gui";
+    runtimeInputs = [ pkgs.xhost ];
+    text = ''
+      if [ -n "''${DISPLAY:-}" ]; then
+        xhost +si:localuser:root >/dev/null
+        trap 'xhost -si:localuser:root >/dev/null' EXIT
+      fi
+      ${lib.getExe' pkgs.ventoy-full-gtk "ventoy-gui"} "$@"
+    '';
+  };
+
+  ventoy = pkgs.symlinkJoin {
+    name = "ventoy-with-gui-wrapper";
+    paths = [ pkgs.ventoy-full-gtk ];
+    postBuild = ''
+      rm "$out/bin/ventoy-gui"
+      ln -s ${lib.getExe ventoyGui} "$out/bin/ventoy-gui"
+    '';
+  };
 in
 {
   options.desktop.ventoy = {
@@ -31,7 +55,7 @@ in
     nixpkgs.config.allowInsecurePredicate = pkg: lib.getName pkg == ventoyName;
 
     users.users = lib.genAttrs allUsers (_: {
-      packages = [ pkgs.ventoy-full-gtk ];
+      packages = [ ventoy ];
     });
   };
 }
