@@ -1,5 +1,5 @@
 {
-  "generated_at": 1796689054,
+  "generated_at": 1796696224,
   "hosts": {
     "Daytona": {
       "history": [
@@ -262,6 +262,11 @@
     "adsbhub": {
       "history": [
         {
+          "at": 1796696224,
+          "rev": "e8baa367e32f6680fc29d4cd72c8bb34e6cd2a13",
+          "toplevel": "/nix/store/4kck6r4lnkhy5z16p63qp6mhqwnngwf4-nixos-system-adsbhub-26.11.20261203.dd3cfca"
+        },
+        {
           "at": 1796521360,
           "rev": "6890bb037299178a47ca6651571fa2945e97704f",
           "toplevel": "/nix/store/ciwa1d9sk6cm3lahdjvwz0cqxirjsimi-nixos-system-adsbhub-26.11.20261203.dd3cfca"
@@ -380,11 +385,6 @@
           "at": 1795820944,
           "rev": "8a1fbe5234df25930f2ac583ba9965063d5557f5",
           "toplevel": "/nix/store/md1512q2c6r30n5hn5g79y3kikifq6i3-nixos-system-adsbhub-26.05.20261122.0dc498b"
-        },
-        {
-          "at": 1795816553,
-          "rev": "0b836a06cf59998f0d2afeb85c8b2d1fac487e73",
-          "toplevel": "/nix/store/pgky1w4mni5h3ch6ibvq8ny3hpjlwhmx-nixos-system-adsbhub-26.05.20261122.0dc498b"
         }
       ]
     },
@@ -649,6 +649,11 @@
     "fredvps": {
       "history": [
         {
+          "at": 1796696224,
+          "rev": "e8baa367e32f6680fc29d4cd72c8bb34e6cd2a13",
+          "toplevel": "/nix/store/bhwg57cjb4bx68cqr9zq61vd6dw1p83i-nixos-system-fredvps-26.11.20261203.dd3cfca"
+        },
+        {
           "at": 1796521360,
           "rev": "6890bb037299178a47ca6651571fa2945e97704f",
           "toplevel": "/nix/store/mmzxng7yj1vb0hlp39vzq34g60wcrhs9-nixos-system-fredvps-26.11.20261203.dd3cfca"
@@ -767,11 +772,6 @@
           "at": 1795541930,
           "rev": "cae69cdf4816f70a1ee80a766e6e0f68aaac0b29",
           "toplevel": "/nix/store/n8bcfbdljjf33kvylrkb5yf4hrs1lskz-nixos-system-fredvps-26.05.20261122.0dc498b"
-        },
-        {
-          "at": 1795490210,
-          "rev": "6bb32fc4e0a6d20c222448de8b7536e871391a60",
-          "toplevel": "/nix/store/5hd81d34k093xcjh5bm078yndkpv48c4-nixos-system-fredvps-26.05.20261122.0dc498b"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "8940bdf3a291d115f1b095bc5a90953a3cbd339e",
+  "rev": "e8baa367e32f6680fc29d4cd72c8bb34e6cd2a13",
   "schema": 1
 }
