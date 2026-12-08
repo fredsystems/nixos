@@ -1,5 +1,5 @@
 {
-  "generated_at": 1796696224,
+  "generated_at": 1796696822,
   "hosts": {
     "Daytona": {
       "history": [
@@ -133,6 +133,11 @@
     "acarshub": {
       "history": [
         {
+          "at": 1796696822,
+          "rev": "ea2a2193fb5d12bd5269996b898182a3eb75ddef",
+          "toplevel": "/nix/store/6hgbfm9bcdia25s5m4v9al8ciz7wcwi2-nixos-system-acarshub-26.11.20261203.dd3cfca"
+        },
+        {
           "at": 1796521360,
           "rev": "6890bb037299178a47ca6651571fa2945e97704f",
           "toplevel": "/nix/store/3k3wiy5b94krbrlr7q85r0jzszawj2dh-nixos-system-acarshub-26.11.20261203.dd3cfca"
@@ -251,11 +256,6 @@
           "at": 1795713651,
           "rev": "9deb3d5b0d8eec505824496c495d09152b102560",
           "toplevel": "/nix/store/h80x8ymbrpzm16hm9vsy2dbmyihjl0py-nixos-system-acarshub-26.05.20261122.0dc498b"
-        },
-        {
-          "at": 1795541930,
-          "rev": "cae69cdf4816f70a1ee80a766e6e0f68aaac0b29",
-          "toplevel": "/nix/store/pb7if1xyicpyqhbh1dwm0xhsn5xqyljm-nixos-system-acarshub-26.05.20261122.0dc498b"
         }
       ]
     },
@@ -1294,6 +1294,11 @@
     "vdlmhub": {
       "history": [
         {
+          "at": 1796696822,
+          "rev": "ea2a2193fb5d12bd5269996b898182a3eb75ddef",
+          "toplevel": "/nix/store/9q00a9nrm9d7x1gjbhkkzr5h66sjiydi-nixos-system-vdlmhub-26.11.20261203.dd3cfca"
+        },
+        {
           "at": 1796521360,
           "rev": "6890bb037299178a47ca6651571fa2945e97704f",
           "toplevel": "/nix/store/0syqlc2dzgjgar8549285lhcx9jfy03l-nixos-system-vdlmhub-26.11.20261203.dd3cfca"
@@ -1412,15 +1417,10 @@
           "at": 1795713651,
           "rev": "9deb3d5b0d8eec505824496c495d09152b102560",
           "toplevel": "/nix/store/x7p5ihf681qskc7jyc5ybwkvc5b092zs-nixos-system-vdlmhub-26.05.20261122.0dc498b"
-        },
-        {
-          "at": 1795541930,
-          "rev": "cae69cdf4816f70a1ee80a766e6e0f68aaac0b29",
-          "toplevel": "/nix/store/dav2jm6y63mhizjnf0h8x9ba10zll39l-nixos-system-vdlmhub-26.05.20261122.0dc498b"
         }
       ]
     }
   },
-  "rev": "e8baa367e32f6680fc29d4cd72c8bb34e6cd2a13",
+  "rev": "ea2a2193fb5d12bd5269996b898182a3eb75ddef",
   "schema": 1
 }
