@@ -13,21 +13,6 @@
       "locked_rev": "8e779551eb4dc95c2e0fcede4799789430f80f00",
       "upstream_rev": "72d7629877507f489ec31405d7794133428a3cc8"
     },
-    "catppuccin": {
-      "bases": {
-        "darwin": "2352ac7e4f2a83b62f0aeeb110b487a82cf3e6daa3c6a8b141d7f34a5fc8e4c8",
-        "linux": "587c124ad7b30fcabc0a275045e4b481e18edf5bf1c7c42cf3bf42bf8601bffe"
-      },
-      "classified_at": "2026-12-08T08:34:59Z",
-      "dispatched_at": "2026-12-08T08:25:43Z",
-      "dispatched_rev": "7a08da8dcaba5ac932ac3365a5dec0be3c594b70",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "03f1745409304d845eb408645d815c5469ad9939",
-      "upstream_rev": "7a08da8dcaba5ac932ac3365a5dec0be3c594b70"
-    },
     "disko": {
       "bases": {
         "darwin": "2352ac7e4f2a83b62f0aeeb110b487a82cf3e6daa3c6a8b141d7f34a5fc8e4c8",
@@ -94,6 +79,6 @@
       "upstream_rev": "c60841d57ffe90c58b845298e873b63cca15afdd"
     }
   },
-  "planned_at": "2026-12-08T08:18:51Z",
+  "planned_at": "2026-12-08T09:18:47Z",
   "version": 1
 }
