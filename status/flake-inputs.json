@@ -67,11 +67,15 @@
     },
     "nixvim": {
       "bases": {
-        "darwin": "031d2bf717b559984d5c5e10c8aebece2f4a5e7f2cfe61339ff65b8246f42785"
+        "darwin": "031d2bf717b559984d5c5e10c8aebece2f4a5e7f2cfe61339ff65b8246f42785",
+        "linux": "4ca8b1bea2944d7c86590b254e5d9860888d6b5a1ac1ea7132137c495a34e209"
       },
-      "classified_at": "2026-12-08T22:19:06Z",
+      "classified_at": "2026-12-08T22:21:57Z",
+      "dispatched_at": "2026-12-08T22:21:57Z",
+      "dispatched_rev": "7a670a66c735f4d27b61975625582d535ae85644",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "070b345db450ac19f7da2c2782c4af59740d5872",
       "upstream_rev": "7a670a66c735f4d27b61975625582d535ae85644"
