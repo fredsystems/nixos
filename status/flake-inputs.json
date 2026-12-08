@@ -28,11 +28,13 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83"
+        "darwin": "82850a223eeaee7234ce0b13d2b0f0d914fb41dee892fa299d86954743bc9e83",
+        "linux": "dc6162a19d14b6af7e8797e2b8b13bd15e1b8e9aae5c02c7d861020295e0d1ca"
       },
-      "classified_at": "2026-12-08T06:19:05Z",
+      "classified_at": "2026-12-08T06:20:47Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
       "upstream_rev": "8eb1f6c4d3ab977a0d154dd4f057cdebefaacc1e"
