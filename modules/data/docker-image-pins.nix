@@ -90,7 +90,7 @@
 
       planewatch = "ghcr.io/plane-watch/docker-plane-watch:v0.0.11@sha256:514dfc6ccf216b5b042b3573a818edec1191fbf148bbc3c722489d27b2ef0da6";
 
-      radarvirtuel = "ghcr.io/sdr-enthusiasts/docker-radarvirtuel:latest-build-823@sha256:34af8c75c0b7048c24e19607bf12fd0973bad4dadd42ada340a965df13953816";
+      radarvirtuel = "ghcr.io/sdr-enthusiasts/docker-radarvirtuel:latest-build-824@sha256:d775356db637220e248065955a514223b648b3d1fcc5aeef51fe2cf2320b997c";
 
       airnavradar = "ghcr.io/sdr-enthusiasts/docker-airnavradar:latest-build-906@sha256:d8a298495277a176f70b178ce2ff749203ac24a8e07c0e5760ee71aa39fe5a29";
 
