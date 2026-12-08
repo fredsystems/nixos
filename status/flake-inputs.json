@@ -1,20 +1,5 @@
 {
   "inputs": {
-    "airframes-desktop": {
-      "bases": {
-        "darwin": "3b921a6e7e14327452214fa393a6cdedeac9627963c82479b45594b38ed4e8c4",
-        "linux": "750b52e15aa5e2a4255273e130398f6bbb83a95b4ce696d7c308779a69e766c4"
-      },
-      "classified_at": "2026-12-08T13:23:01Z",
-      "dispatched_at": "2026-12-08T13:20:05Z",
-      "dispatched_rev": "c3c0841d9d206d7c32c7808fa6bd7228e6dbdcd3",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "40236b05d51a774dcacc0046ed4bc74fd3362b84",
-      "upstream_rev": "c3c0841d9d206d7c32c7808fa6bd7228e6dbdcd3"
-    },
     "beast-compare": {
       "bases": {
         "darwin": "3b921a6e7e14327452214fa393a6cdedeac9627963c82479b45594b38ed4e8c4",
@@ -94,6 +79,6 @@
       "upstream_rev": "c60841d57ffe90c58b845298e873b63cca15afdd"
     }
   },
-  "planned_at": "2026-12-08T13:17:36Z",
+  "planned_at": "2026-12-08T14:17:34Z",
   "version": 1
 }
