@@ -26,6 +26,28 @@
       "locked_rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
       "upstream_rev": "4c5311618475463ea759d4a6f8db95e135e665e4"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "43f92c7d979a8ab5bb96f17ce2d8f518e552330e043d63e53428c60f4cf8a1c6"
+      },
+      "classified_at": "2026-12-09T04:20:27Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
+      "upstream_rev": "1748513f6af128eedd2a23996c0b7b0b7dfcfda8"
+    },
+    "home-manager-stable": {
+      "bases": {
+        "darwin": "43f92c7d979a8ab5bb96f17ce2d8f518e552330e043d63e53428c60f4cf8a1c6"
+      },
+      "classified_at": "2026-12-09T04:20:27Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "5c6bfac978daf0f4a5654229381c03e61343229e",
+      "upstream_rev": "2020811f261f0a8257e5da64fcff740fb11e6b2e"
+    },
     "niri": {
       "bases": {
         "darwin": "43f92c7d979a8ab5bb96f17ce2d8f518e552330e043d63e53428c60f4cf8a1c6",
