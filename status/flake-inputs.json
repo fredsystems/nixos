@@ -54,11 +54,13 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "21c0c89a2603c7e742e3b4228ee149ccdfce008a9acbf2a1a20510faa230824a"
+        "darwin": "21c0c89a2603c7e742e3b4228ee149ccdfce008a9acbf2a1a20510faa230824a",
+        "linux": "07fcc7688e389a93acafb5eebe8a62399483d8bb98b0a06968548e280a4696d3"
       },
-      "classified_at": "2026-12-10T21:19:30Z",
+      "classified_at": "2026-12-10T21:20:57Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "192c98752c042cecb5eddca0a708b8adb11b605f"
