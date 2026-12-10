@@ -138,14 +138,28 @@ orchestrator gives the new session everything it would otherwise have
 to re-derive: the current `HEAD`, any uncommitted state, and exactly
 what was running at the moment of the cut-off.
 
-A long-running background step survives a restart only if it was
-detached from the session's own process tree: start it with
+A long-running background step survives a session cut-off only if it
+was detached from the session's own process tree: start it with
 `setsid nohup <command> > <log> 2>&1 & echo $!` (or the equivalent),
 and record the **PID and log path** so the resumed session can find it
-again rather than guessing whether it is still running. Wait on it
-with one blocking read -- `tail --pid=<pid> -f <log>` -- instead of
-polling in a loop; polling burns turns for no benefit over a single
-wait that returns the moment the process exits.
+again rather than guessing whether it is still running. That
+detachment survives the session ending, but not a machine reboot or a
+service restart that tears down the cgroup the process was running
+in -- those kill it regardless of `setsid`/`nohup`. A resumed session
+must therefore check whether the run actually finished (the PID is
+gone and the log shows completion) rather than assume it did, and
+rerun whatever work the check shows is still unfinished.
+
+Because the detached command's own exit status is otherwise lost once
+its parent shell is gone, make the command record it: append
+`; echo "exit=$?" >> <log>` after the command, or have it write to a
+separate status file. Wait on the process with one blocking read --
+`tail --pid=<pid> -f <log>` -- instead of polling in a loop; polling
+burns turns for no benefit over a single wait that returns the moment
+the process exits. Note that `tail --pid`'s own exit status reports
+whether `tail` succeeded, not whether the backgrounded command did --
+read the recorded `exit=` line (or status file) to learn the actual
+result.
 
 ## Confirming a lane is actually running
 
@@ -171,7 +185,12 @@ done, and it compounds across many sub-agent turns:
   step: the implementer runs targeted tests plus lint for its own
   subtask; the task lead runs the full suite once per commit; the
   orchestrator runs it once more against the merged tree. Don't have
-  every layer re-run everything every other layer already ran.
+  every layer re-run everything every other layer already ran. This
+  does not relax the full-suite-before-next-subtask gate: when one
+  commit intentionally combines several subtasks, the full suite
+  still runs before starting the next subtask after that commit --
+  "once per commit" names the gate's frequency, not a license to defer
+  it past several subtasks' worth of uncommitted work.
 - **Match the model to the subtask kind.** A strong model earns its
   cost for task leads and adversarial code review, where judgement
   calls matter. A cheaper model is enough for read-only recon,

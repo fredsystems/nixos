@@ -110,11 +110,18 @@ agent's own other lanes) inflate independently of CPU work:
 - `vmstat`: idle column at or above **90%**.
 
 ```sh
-awk -F'avg10=| ' '/^some/ {print $2}' /proc/pressure/cpu
+awk '/^some/ {sub("avg10=","",$2); print $2}' /proc/pressure/cpu
 vmstat 1 3
 ```
 
-Poll (don't just check once) until both hold, and pause any other
+Poll until both hold, bounded by a project-chosen ceiling (default:
+30 minutes). If the ceiling expires with the machine still not
+quiet, stop: report that the measurement is blocked on machine
+contention and ask the maintainer, rather than widening the
+threshold or capturing anyway. A capture taken while the machine
+isn't quiet is not a measurement — never record its numbers.
+
+Also pause any other
 agent lanes that would compete for the CPU during the capture slot —
 a sibling lane building or testing is exactly the contention this
 check exists to catch.
@@ -141,6 +148,27 @@ changed sample count), make that edit **identically on both sides**.
 A line that merely follows an API change the task itself made is
 **not** identical across sides — each side keeps its own version of
 that line, matching its own code.
+
+Criterion writes saved baselines (the `--save-baseline before` data
+`--baseline before` later compares against) into a `criterion`
+directory under the build's target directory. Separate per-side
+target directories therefore split the baseline from the comparison
+run too — the `before` baseline saved in the base tree's target
+directory is invisible to a `cargo bench` invoked from the head tree.
+Point both sides at one shared `CRITERION_HOME` (or copy the saved
+baseline's measurement data across after the base capture) while
+leaving the rest of each side's build artifacts in its own target
+directory:
+
+```sh
+export CRITERION_HOME=/tmp/opencode/criterion-shared
+(cd base-tree && cargo bench --bench <bench-name> -- --save-baseline before)
+(cd head-tree && cargo bench --bench <bench-name> -- --baseline before)
+```
+
+Both commands must agree on `CRITERION_HOME` — that is what makes the
+before/after pair in the Procedure section above and the per-worktree
+build directories in this section consistent with each other.
 
 ## "Noise" is a claim, not an excuse
 
@@ -175,9 +203,14 @@ goes to the maintainer, not just a number:
 - Get a usable call graph with a frame-pointer build
   (`-C force-frame-pointers=yes` or the project's equivalent) or
   `perf record --call-graph dwarf`; neither needs root.
-- Compare **instruction counts**, not just wall time, normalised
-  against the work both sides do identically — a variant doing less
-  work but measuring slower is a layout effect, not a real cost.
+- Compare **instruction counts** alongside wall time, normalised
+  against the work both sides do identically — but a measured
+  slowdown is a real cost even when the slower variant executes
+  fewer instructions. Code-layout effects (inlining, cache placement,
+  branch prediction) are a cause of a regression, not a reason to
+  dismiss it. Instruction counts and other hardware counters (cache
+  misses, branch misses) exist to help find that cause; never use
+  them to wave away the timing itself.
 - When the numbers don't add up, read the disassembly. Hoisting,
   inlining, and loop-unrolling differences explain most "impossible"
   deltas.

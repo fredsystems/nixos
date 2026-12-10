@@ -86,11 +86,17 @@ bug the real dependency has.
 ## Reconcile test counts across a merge
 
 When combining two branches (or a task branch into an integration
-branch), check that the arithmetic holds: each side's test count,
-plus whatever tests the merge itself adds, equals the merged
-branch's test count. A number that doesn't add up means tests were
-silently dropped during conflict resolution — chase it down before
-trusting the merge.
+branch), check that the arithmetic holds. Counting each side's full
+test count and adding them double-counts every test that already
+existed on the common ancestor and was untouched by both sides. Use
+instead: merged count = base (common-ancestor) count + tests added
+on either side − tests deliberately removed or renamed on either
+side. Equivalently, compare the merged branch's test-name set against
+the union of both sides' test-name sets under identical
+configuration (same feature flags, same platform) — the sets should
+match exactly. A number that doesn't add up means tests were silently
+dropped during conflict resolution — chase it down before trusting
+the merge.
 
 ## Flake handling (docker-acarshub specifically, generalizes)
 

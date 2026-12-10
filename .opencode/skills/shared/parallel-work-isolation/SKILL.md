@@ -237,7 +237,12 @@ main
 - The foundation change lands on the integration branch first.
 - Each task merges back into the integration branch when green.
 - After each merge, the other live branches **rebase** on the
-  integration branch to pick up shared changes before continuing.
+  integration branch to pick up shared changes before continuing. A
+  conflict resolved during that rebase follows the same rules as a
+  merge conflict above: carry the integration side's behaviour
+  forward into the branch's own rewritten code, and report the
+  resolution per hunk, not as a single "rebased, resolved conflicts"
+  line.
 - When all tasks are in, **one PR**: integration branch to `main`.
 
 Merging back is orchestrator work. Do it **sequentially, one branch at
