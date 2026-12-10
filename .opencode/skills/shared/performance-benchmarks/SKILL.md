@@ -108,6 +108,8 @@ agent's own other lanes) inflate independently of CPU work:
 
 - Linux PSI: `/proc/pressure/cpu`'s "some avg10" below **2.00**.
 - `vmstat`: idle column at or above **90%**.
+- macOS has neither: use `top -l 2 -n 0 -s 1`'s second "CPU usage"
+  line, idle at or above **90%**.
 
 ```sh
 awk '/^some/ {sub("avg10=","",$2); print $2}' /proc/pressure/cpu
@@ -161,12 +163,15 @@ leaving the rest of each side's build artifacts in its own target
 directory:
 
 ```sh
-export CRITERION_HOME=/tmp/opencode/criterion-shared
+export CRITERION_HOME="$(mktemp -d)"   # one per comparison
 (cd base-tree && cargo bench --bench <bench-name> -- --save-baseline before)
 (cd head-tree && cargo bench --bench <bench-name> -- --baseline before)
 ```
 
-Both commands must agree on `CRITERION_HOME` — that is what makes the
+Use a fresh directory for each comparison, shared only by its base and
+head runs: another lane saving the same baseline name into a shared
+directory silently replaces yours. Both commands must agree on
+`CRITERION_HOME` — that is what makes the
 before/after pair in the Procedure section above and the per-worktree
 build directories in this section consistent with each other.
 

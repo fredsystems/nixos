@@ -90,11 +90,12 @@ branch), check that the arithmetic holds. Counting each side's full
 test count and adding them double-counts every test that already
 existed on the common ancestor and was untouched by both sides. Use
 instead: merged count = base (common-ancestor) count + tests added
-on either side − tests deliberately removed or renamed on either
-side. Equivalently, compare the merged branch's test-name set against
-the union of both sides' test-name sets under identical
-configuration (same feature flags, same platform) — the sets should
-match exactly. A number that doesn't add up means tests were silently
+on either side − tests deliberately removed on either side (a rename
+is neither: it removes one name and adds another). Equivalently,
+compare the merged branch's test-name set against the union of both
+sides' sets, minus deliberately removed tests and the old names of
+renamed ones, under identical configuration (same feature flags,
+same platform) — the sets should match exactly. A number that doesn't add up means tests were silently
 dropped during conflict resolution — chase it down before trusting
 the merge.
 

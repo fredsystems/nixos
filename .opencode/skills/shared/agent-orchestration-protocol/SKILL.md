@@ -140,7 +140,8 @@ what was running at the moment of the cut-off.
 
 A long-running background step survives a session cut-off only if it
 was detached from the session's own process tree: start it with
-`setsid nohup <command> > <log> 2>&1 & echo $!` (or the equivalent),
+`setsid nohup sh -c '<command>; echo "exit=$?"' > <log> 2>&1 & echo $!`
+(or the equivalent),
 and record the **PID and log path** so the resumed session can find it
 again rather than guessing whether it is still running. That
 detachment survives the session ending, but not a machine reboot or a
@@ -150,10 +151,10 @@ must therefore check whether the run actually finished (the PID is
 gone and the log shows completion) rather than assume it did, and
 rerun whatever work the check shows is still unfinished.
 
-Because the detached command's own exit status is otherwise lost once
-its parent shell is gone, make the command record it: append
-`; echo "exit=$?" >> <log>` after the command, or have it write to a
-separate status file. Wait on the process with one blocking read --
+The `echo "exit=$?"` inside the detached shell records the command's
+own exit status, which is otherwise lost once its parent shell is
+gone; it must run in that same detached shell, not after the `&`.
+Wait on the process with one blocking read --
 `tail --pid=<pid> -f <log>` -- instead of polling in a loop; polling
 burns turns for no benefit over a single wait that returns the moment
 the process exits. Note that `tail --pid`'s own exit status reports
