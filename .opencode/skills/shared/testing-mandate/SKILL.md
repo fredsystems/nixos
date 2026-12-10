@@ -53,6 +53,52 @@ Duplication in tests is acceptable if it improves clarity. Do not
 extract test helpers so aggressively that a reader can't see what's
 being asserted without three jumps.
 
+## Break-check every new test
+
+A new test must be shown to fail, not just to pass. Before calling a
+test done:
+
+- Undo the fix (or otherwise mutate the condition it checks) and
+  confirm the test fails.
+- Restore the fix and confirm it passes again.
+
+A test that passes against the old, broken code proves nothing — it
+is exercising a path that was never wrong, or asserting something
+too weak to catch the bug it was written for. This applies to new
+feature tests as much as regression tests: if you can't make it fail
+on purpose, it isn't testing what you think it is.
+
+A one-off check written outside the repo (a scratch script, a REPL
+session, an ad-hoc `cargo run`) is not verification, however
+convincing it looks. The test goes in the repo, in the project's test
+suite, and the break-check above is run against it there.
+
+## Test doubles must match the real thing
+
+A mock, stub, or model of an external library, protocol, or API must
+reproduce that dependency's **real** observable behaviour, not a
+convenient simplification. State where the behaviour came from (the
+spec, the library's own test suite, a traced real run) in the test or
+its comment. A model that gets a corner case wrong doesn't just make
+one test wrong — it makes every test built on it blind to the same
+bug the real dependency has.
+
+## Reconcile test counts across a merge
+
+When combining two branches (or a task branch into an integration
+branch), check that the arithmetic holds. Counting each side's full
+test count and adding them double-counts every test that already
+existed on the common ancestor and was untouched by both sides. Use
+instead: merged count = base (common-ancestor) count + tests added
+on either side − tests deliberately removed on either side (a rename
+is neither: it removes one name and adds another). Equivalently,
+compare the merged branch's test-name set against the union of both
+sides' sets, minus deliberately removed tests and the old names of
+renamed ones, under identical configuration (same feature flags,
+same platform) — the sets should match exactly. A number that doesn't add up means tests were silently
+dropped during conflict resolution — chase it down before trusting
+the merge.
+
 ## Flake handling (docker-acarshub specifically, generalizes)
 
 A flaky test is a broken test. The full no-punting rules live in the
