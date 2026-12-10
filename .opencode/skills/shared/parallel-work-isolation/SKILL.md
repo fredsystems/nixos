@@ -184,6 +184,43 @@ toolchain is defined separately from the flake.** That reintroduces the
 toolchain-drift problem the flake exists to eliminate. Build the image
 from the flake so the lock file stays the single source of truth.
 
+## Bring integration into the task, not just the task into integration
+
+Before merging a task branch back, merge the integration branch **into
+the task's own worktree first** and resolve there. Doing it in the
+other order (integration branch pulls in the task branch directly)
+tempts the resolver into picking one side's hunk wholesale; doing it
+in the task's worktree instead keeps the task branch as the base, so
+each conflicting hunk is resolved by carrying the **integration side's
+behaviour forward into the code the task rewrote** -- not by choosing
+whichever side's text looks more complete. Report the resolution
+**per hunk**, not as a single "merged, resolved conflicts" line: a
+hunk-by-hunk account is what lets the orchestrator's review catch a
+resolution that silently dropped one side's behaviour.
+
+## Semantic clashes do not need a textual conflict
+
+A renamed field, a changed enum variant's shape, or a newly
+feature-gated build can merge with **zero** textual conflicts and
+still be broken -- git only diffs text, and two branches can touch
+different lines while disagreeing about what a type or a build
+configuration means. After every merge, build **every feature
+combination** the two branches between them touch, not just the
+default build. A clean merge is not evidence the combination compiles,
+let alone behaves correctly.
+
+## A time-critical piece can still run in its own worktree
+
+Parallel isolation is not reserved for independent feature work. A
+piece of work that is time-critical for an unrelated reason (a fix
+that needs to land before a deadline, a measurement that must happen
+now) can run in its own worktree branch alongside the main lane,
+_exactly when it satisfies the same independence tests above_ --
+disjoint files, disjoint behaviour, no shared-type edits. The
+orchestrator merges it back under the same rules as any other
+parallel branch; urgency is a reason to isolate it, not a reason to
+skip the independence check.
+
 ## Branch topology and merging back
 
 For a version or epic executed as several parallel tasks:

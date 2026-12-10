@@ -1,6 +1,6 @@
 ---
 name: agent-orchestration-protocol
-description: Use whenever about to spawn sub-agents to decompose a task in any of fred's repos. Codifies the mandatory action-class scoping protocol for sub-agent prompts -- READ-ONLY, CODE-REVIEW, IMPLEMENTATION, COMMIT -- with explicit scope, deliverable, prohibitions, and stop condition in every spawned prompt. Also covers the pre-existing-bug cleanup-entry convention and orchestrator-level stop conditions. Ignore this and sub-agents go off-script.
+description: Use whenever about to spawn sub-agents to decompose a task in any of fred's repos, and whenever managing already-running lanes -- checking whether one is actually still working, resuming after a session cut-off, or deciding what to relay to the maintainer. Codifies the mandatory action-class scoping protocol for sub-agent prompts -- READ-ONLY, CODE-REVIEW, IMPLEMENTATION, COMMIT -- with explicit scope, worktree path, deliverable, prohibitions, and stop condition in every spawned prompt. Also covers the pre-existing-bug cleanup-entry convention, orchestrator-level stop conditions, and cost discipline (report size, verification layering, model choice per subtask kind). Ignore this and sub-agents go off-script.
 ---
 
 # Sub-agent orchestrator protocol
@@ -28,6 +28,11 @@ Whatever you do not explicitly forbid, it may do.
    or "Stop after the verification suite passes."
 
 If any is missing, the orchestrator has failed. Do not spawn.
+
+Every prompt also **names the worktree path** the sub-agent must work
+in. A spawned session defaults to the main checkout, not whichever
+worktree the orchestrator happens to be reasoning about -- omitting
+the path is how a sub-agent ends up editing the wrong tree entirely.
 
 ## Action classes
 
@@ -124,6 +129,68 @@ decomposition rules in `parallel-work-isolation`. The short version:
 
 Load `parallel-work-isolation` before running any implementation work
 in parallel.
+
+## Resuming after a cut-off
+
+A session can end mid-run for reasons that have nothing to do with the
+work -- a billing interruption, a server restart. When resuming, the
+orchestrator gives the new session everything it would otherwise have
+to re-derive: the current `HEAD`, any uncommitted state, and exactly
+what was running at the moment of the cut-off.
+
+A long-running background step survives a restart only if it was
+detached from the session's own process tree: start it with
+`setsid nohup <command> > <log> 2>&1 & echo $!` (or the equivalent),
+and record the **PID and log path** so the resumed session can find it
+again rather than guessing whether it is still running. Wait on it
+with one blocking read -- `tail --pid=<pid> -f <log>` -- instead of
+polling in a loop; polling burns turns for no benefit over a single
+wait that returns the moment the process exits.
+
+## Confirming a lane is actually running
+
+Before reporting a sub-agent lane as "running" or "in progress", check
+that it actually is: a sub-agent whose turn has ended is **idle**, even
+if its last message described next steps it planned to take. A plan
+to continue is not continuation. Don't carry a lane forward in a
+status report on the strength of its own stated intentions -- confirm
+it was re-invoked, or mark it idle.
+
+## Cost discipline
+
+Orchestration has a cost of its own, independent of the work being
+done, and it compounds across many sub-agent turns:
+
+- **Relay selectively.** Pass the maintainer decisions, merges, gate
+  results, and final reports -- not every sub-agent's intermediate
+  narration.
+- **Default reports to short.** Changes made, verification run and its
+  result, findings, and decisions that need the maintainer's input.
+  Expand only when asked.
+- **Run full verification once per layer**, not once per layer per
+  step: the implementer runs targeted tests plus lint for its own
+  subtask; the task lead runs the full suite once per commit; the
+  orchestrator runs it once more against the merged tree. Don't have
+  every layer re-run everything every other layer already ran.
+- **Match the model to the subtask kind.** A strong model earns its
+  cost for task leads and adversarial code review, where judgement
+  calls matter. A cheaper model is enough for read-only recon,
+  documentation, and mechanical cleanup, where the task has no open
+  design decisions left to make (see `plan-decomposition`).
+- **Don't re-review a small fix set.** A second full review pass over
+  a one- or two-line change that already passed verification adds cost
+  without adding safety.
+
+## Desktop-affecting actions need sign-off
+
+Anything a sub-agent runs that would open a window, grab focus, or
+otherwise act on the user's desktop (a GUI app launch, a screenshot
+tool, anything with real on-screen side effects) needs the
+maintainer's explicit OK before it runs, even when it is squarely
+inside the sub-agent's assigned scope. This is independent of -- and
+in addition to -- the irreversible-operations rule in
+`autonomy-boundaries`: a GUI launch is often reversible, but it still
+interrupts a human sitting at that machine.
 
 ## Orchestrator-level stop conditions
 

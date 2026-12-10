@@ -86,6 +86,11 @@ Stop immediately and surface to the user when:
 - A step marked `TENTATIVE`, `needs approval`, or equivalent is
   reached. Those markers exist precisely to force a stop.
 - A change would weaken a stated invariant, even if tests still pass.
+- You're about to delete something that looks dead (unread, unused,
+  no visible caller). Unread is not unneeded: check it against the
+  project's invariant-carrying skills before removing it. Something
+  nothing reads today can be exactly what a correct fix needs
+  tomorrow, and a plain usage search won't tell you that.
 - You are about to do something the user did not ask for because it
   seems obviously beneficial. That is scope creep with good intentions.
   Surface it as a suggestion instead.

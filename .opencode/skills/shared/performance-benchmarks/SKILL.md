@@ -1,6 +1,6 @@
 ---
 name: performance-benchmarks
-description: Use when changing code in a performance-sensitive area of any of fred's projects — rendering pipelines, parsers, I/O hot paths, data-flatten loops, or anything the project's own skills flag as benchmark-mandated. Codifies the before/after capture procedure, the 15% regression threshold, the recording format, and the "add a benchmark first if none exists" rule. Project-specific skills (e.g. `freminal-bench-table`) list which benchmark file covers which area; this skill is the generic policy that uses those tables.
+description: Use when changing code in a performance-sensitive area of any of fred's projects — rendering pipelines, parsers, I/O hot paths, data-flatten loops, or anything the project's own skills flag as benchmark-mandated. Codifies the before/after capture procedure, a project-set regression threshold (15% default), the quiet-machine and interleaved-pass confirmation procedure, the recording format, and the "add a benchmark first if none exists" rule. Project-specific skills (e.g. `freminal-bench-table`) list which benchmark file covers which area; this skill is the generic policy that uses those tables.
 ---
 
 # Performance benchmarks: before/after is mandatory
@@ -14,6 +14,13 @@ If no appropriate benchmark exists for the code being changed, the
 agent MUST create a new benchmark as part of the task **before**
 proceeding with the change. Performance regressions must be
 justified and documented, or the change must be revised.
+
+This gate applies to **every** subtask that touches a crate or module
+sitting on a benchmarked hot path, not just the one that looks like
+the performance work. A subtask that "only" adds a module, a
+dependency, or a feature flag still moves code the compiler decides
+how to inline and lay out — it is not exempt because the diff doesn't
+look like a hot-path edit. Gate it before the next subtask starts.
 
 ## Procedure
 
@@ -42,6 +49,12 @@ justified and documented, or the change must be revised.
 
 5. Record results in the completion report (see format below).
 
+This is the minimum shape. For anything beyond a quick sanity check
+— and for any result you intend to report as a real regression or a
+real win — build both sides in advance and run the quiet-machine,
+interleaved, two-pass confirmation procedure below instead of a
+single before/after pair.
+
 ## Recording format
 
 The completion report MUST include a table like:
@@ -57,15 +70,126 @@ prints, not made-up shorthand.
 
 ## Regression threshold
 
-- Any regression **> 15%** on a relevant benchmark **must be
-  justified** in the completion report (with the reason —
-  correctness, maintainability, etc.) **or the change must be
-  revised**.
-- Regressions **≤ 15%** are acceptable if the change provides
-  correctness or maintainability benefits that outweigh the
-  performance cost. Still call them out explicitly.
+- The threshold is **project-set**: consult the project's own
+  benchmark-catalog skill or `agents.md` for the number it names
+  (one project's gate is 5%, not the default below — check before
+  assuming). Use **15%** only when the project names none.
+- A regression at or under the threshold is acceptable if the
+  change provides correctness or maintainability benefits that
+  outweigh the performance cost. Still call it out explicitly.
+- A regression **confirmed** over the threshold (see Confirmation
+  below) is a **stop**: report it and let the maintainer decide,
+  rather than justifying it yourself and shipping.
 - Wins of any size are reported as such — no need to justify a
   speedup.
+
+## Confirmation: two passes, interleaved
+
+A single before/after run proves nothing on a machine doing anything
+else at the time. Before trusting a delta enough to call it a
+regression or a win:
+
+- **Build both binaries in advance.** Nothing should compile during
+  the capture window — a compile competing for CPU during either run
+  is itself a confound.
+- **Run base and head interleaved**: base, head, base, head — not
+  base run to completion, then head run to completion. Interleaving
+  spreads any drift (thermal, background load) evenly across both
+  sides instead of handing it all to whichever side runs second.
+- **A regression counts only once it reproduces on two of the
+  interleaved passes.** One high reading is noise until a second pass
+  confirms it.
+
+## Quiet machine
+
+Before every capture, poll until the machine is actually idle — don't
+trust load average, which I/O and background indexers (and this
+agent's own other lanes) inflate independently of CPU work:
+
+- Linux PSI: `/proc/pressure/cpu`'s "some avg10" below **2.00**.
+- `vmstat`: idle column at or above **90%**.
+
+```sh
+awk -F'avg10=| ' '/^some/ {print $2}' /proc/pressure/cpu
+vmstat 1 3
+```
+
+Poll (don't just check once) until both hold, and pause any other
+agent lanes that would compete for the CPU during the capture slot —
+a sibling lane building or testing is exactly the contention this
+check exists to catch.
+
+## Base side: build it in its own tree
+
+Build the baseline from a **detached worktree** or a `git archive`
+export of the base commit — never by checking the working tree back
+to base and forward again, which churns mtimes and risks a dirty-tree
+mistake.
+
+Give the baseline build its **own build/target directory, always**.
+A `git archive` export's files carry the **commit's** mtime, not the
+extraction time — if the baseline and the head share one build/target
+directory, the build tool can conclude the baseline's objects are
+already up to date and silently reuse (or partially reuse) the head's
+build, producing a baseline number for code that was never actually
+built. (See `parallel-work-isolation` for the same per-worktree build
+directory rule in general.)
+
+If running the identical measurement on both sides requires a
+benchmark-only edit (a harness fix, a new save-baseline flag, a
+changed sample count), make that edit **identically on both sides**.
+A line that merely follows an API change the task itself made is
+**not** identical across sides — each side keeps its own version of
+that line, matching its own code.
+
+## "Noise" is a claim, not an excuse
+
+Don't write off a swing as noise without evidence. Evidence is:
+
+- Two passes disagreeing with each other, not just with expectation.
+- Alternated direct runs (outside the bench harness) that overlap.
+
+"No changed code runs on that path" is **not** evidence — code layout
+(inlining decisions, loop alignment, instruction-cache placement)
+shifts measurably even for unrelated hot loops when something
+elsewhere in the binary changes. Treat an unexplained swing as real
+until one of the two checks above clears it.
+
+## Escalation when a regression won't go away
+
+1. Trim the change to the smallest version that still does the job.
+2. Re-measure (quiet machine, interleaved, two confirming passes).
+3. Report the result — trimmed or not, resolved or not.
+
+Any residual regression past that point is the maintainer's call, not
+the agent's to adjudicate alone.
+
+## Profiling method
+
+A confirmed regression (or an unexplained win) needs a cause before it
+goes to the maintainer, not just a number:
+
+- User-space `perf` works under the common hardened default
+  `perf_event_paranoid=2` using the `:u` (userspace-only) event suffix
+  — `cycles:u`, `instructions:u` — without elevated privileges.
+- Get a usable call graph with a frame-pointer build
+  (`-C force-frame-pointers=yes` or the project's equivalent) or
+  `perf record --call-graph dwarf`; neither needs root.
+- Compare **instruction counts**, not just wall time, normalised
+  against the work both sides do identically — a variant doing less
+  work but measuring slower is a layout effect, not a real cost.
+- When the numbers don't add up, read the disassembly. Hoisting,
+  inlining, and loop-unrolling differences explain most "impossible"
+  deltas.
+- If a benchmark measures something other than its name claims (e.g.
+  an "insert" benchmark whose iteration also includes teardown),
+  **split it** into what it actually measures — don't accept the
+  conflated number and don't hide it either.
+- The benchmark harness itself can change results — a
+  baseline-comparison mode that alters process state (forking a
+  comparison process, changing allocator behaviour) is a confound.
+  Cross-check with direct runs outside the harness before trusting a
+  harness-reported delta.
 
 ## When no benchmark exists
 
@@ -83,8 +207,9 @@ measured, following the existing pattern in that project.
 - The change is in a benchmark-mandated area but no obvious
   benchmark fits. Stop — describe what you'd need to benchmark and
   ask if a new benchmark is in scope.
-- Numbers swing wildly between runs (>5% noise on a "no-op" rerun).
-  That's bench environment noise, not a real measurement. Stop and
-  rebench in a quieter shell, or surface the noise issue.
-- A regression > 15% looks justified but the user might disagree.
-  Surface the trade-off rather than ship it.
+- Numbers swing wildly between runs and the evidence bar above
+  isn't met. Rebench on a quiet machine using the interleaved
+  two-pass procedure before concluding either way.
+- A regression confirms over the project's threshold. That is a
+  stop by definition above — surface it with the profiling findings
+  rather than deciding to ship it.
