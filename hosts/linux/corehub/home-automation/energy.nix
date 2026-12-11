@@ -64,7 +64,6 @@ in
           type = "grid";
           stat_energy_from = "sensor.sense_${monitor}_daily_energy";
           stat_rate = "sensor.sense_${monitor}_energy";
-          cost_adjustment_day = 0;
         }
       ];
       device_consumption = [ ];

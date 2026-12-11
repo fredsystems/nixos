@@ -591,7 +591,6 @@ in
           {
             type = "grid";
             stat_energy_from = "sensor.daily_from_grid";
-            cost_adjustment_day = 0;
           }
         ];
         device_consumption = [ ];
