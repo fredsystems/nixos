@@ -676,6 +676,20 @@
       ],
       "workaround": "Removed. Was an `extraWrapProgramArgs` override with `placeholder \"out\"` in overlays/default.nix.",
       "revert_action": "DONE. Superseded on 2026-12-05, before it ever merged, by the vendored bluebubbles 2.1.6 (entry nixpkgs-590129-bluebubbles-2.1.6), whose package.nix already uses `placeholder \"out\"`. The override was deleted rather than the fix landing in our pin."
+    },
+    {
+      "id": "home-assistant-2026.12.2-security",
+      "done": false,
+      "summary": "Home Assistant 2026.12.1 and earlier have a security issue (Nabu Casa disables remote access until 2026.12.2). nixos-unstable was still on 2026.12.1 when 2026.12.2 merged to nixpkgs master, so corehub takes Home Assistant from that master commit.",
+      "repo": "NixOS/nixpkgs",
+      "check": "pkgs-min-version",
+      "package": "home-assistant",
+      "eval_host": "Daytona",
+      "min_version": "2026.12.2",
+      "upstream_pr": 600547,
+      "tracking": ["https://github.com/NixOS/nixpkgs/pull/600547"],
+      "workaround": "hosts/linux/corehub/home-automation/unstable.nix -- `hassNixpkgs`, a fetchTarball of nixpkgs master at cc522ed5c14f, replaces `inputs.nixpkgs` as the source of Home Assistant's package, module and custom components (search FIXME(home-assistant-2026.12.2-security)). Scoped to that module, so `pkgs.home-assistant` on eval_host stays our real unstable pin and the version gate is honest.",
+      "revert_action": "In hosts/linux/corehub/home-automation/unstable.nix delete `hassNixpkgs` and its FIXME, add `inputs` back to the module arguments, and use `inputs.nixpkgs` for `unstable`, the module import and `defaultText`. Confirm `nix eval --raw .#nixosConfigurations.corehub.config.services.home-assistant.package.version` is still >= 2026.12.2, build `.#checks.x86_64-linux.home-assistant-reconciler`, and set `done: true`."
     }
   ]
 }
