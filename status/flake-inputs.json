@@ -65,6 +65,17 @@
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "192c98752c042cecb5eddca0a708b8adb11b605f"
     },
+    "precommit-base": {
+      "bases": {
+        "darwin": "21c0c89a2603c7e742e3b4228ee149ccdfce008a9acbf2a1a20510faa230824a"
+      },
+      "classified_at": "2026-12-11T06:19:33Z",
+      "kinds": {
+        "darwin": "rebuild"
+      },
+      "locked_rev": "2b75184829eda963eb1aa8f4a647c2baa1e0eaf8",
+      "upstream_rev": "ae94af1c10fa97912b92093df62bbac2bb96aa7d"
+    },
     "sops-nix": {
       "bases": {
         "darwin": "21c0c89a2603c7e742e3b4228ee149ccdfce008a9acbf2a1a20510faa230824a",
