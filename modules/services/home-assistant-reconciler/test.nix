@@ -588,7 +588,6 @@ in
                 type = "grid";
                 stat_energy_from = "sensor.test_daily_energy";
                 stat_rate = "sensor.test_power";
-                cost_adjustment_day = 0;
               }
             ];
             device_consumption = [ { stat_consumption = "sensor.test_device_energy"; } ];
@@ -647,7 +646,6 @@ in
               {
                 type = "grid";
                 stat_energy_from = "sensor.test_daily_energy";
-                cost_adjustment_day = 0;
               }
             ];
             device_consumption = [ { stat_consumption = "sensor.test_device_energy"; } ];
