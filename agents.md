@@ -176,6 +176,7 @@ the task. The full bodies live under `.opencode/skills/`.
 | `action-release-workflow`      | Releasing one of fred's GitHub Actions: semantic-release, the `vN` tag, PR titles, confirming it.  |
 | `nixos-track-upstream-fix`     | When adding/reverting a temporary workaround for an unfixed upstream bug (overlay, disabled feat). |
 | `nixos-stable-channel-bump`    | Gating config on an option only one channel has, or moving the stable inputs to a new release.     |
+| `nixos-frigate-cameras`        | Adding, replacing, renaming or removing an nvrhub camera, or changing its encoder settings.         |
 
 If the skill doesn't fire automatically and you think it should, that
 means the skill description needs a stronger trigger -- fix the skill,

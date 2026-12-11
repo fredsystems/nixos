@@ -377,6 +377,8 @@ knowledge_base:
         applyTo: "overlays/**,.github/tracked-upstream-fixes.json,**/*.nix"
       - files: ".opencode/skills/projects/nixos-stable-channel-bump/SKILL.md"
         applyTo: "flake.nix,flake.lock,modules/lib/channel-gates.nix,.github/renovate.json5"
+      - files: ".opencode/skills/projects/nixos-frigate-cameras/SKILL.md"
+        applyTo: "hosts/linux/nvrhub/**"
 
       # --- Shared skills: generic policy, all file types --------------------
       - files: ".opencode/skills/shared/commit-discipline/SKILL.md"
