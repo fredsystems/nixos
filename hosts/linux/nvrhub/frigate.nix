@@ -83,6 +83,14 @@ let
   # in alert labels, so they are the snake_case form of the physical location
   # rather than the mangled BlueIris identifiers (`insidegaragemoti`) that the
   # previous NVR left on the disk.
+  #
+  # `dailyGB` is what one full day of this camera's continuous recording
+  # takes on disk, MEASURED (du of its directory under recordings/<day>/*/
+  # on full days), rounded up. It has no default: the continuous retention
+  # below is computed from the sum, so a camera without one is an eval
+  # error, not a silent zero. Current values are the mean of 2026-12-05..10,
+  # with H.264+ on for the Hikvisions. See the `nixos-frigate-cameras` skill
+  # for how to measure a new or replaced camera.
   cameras = {
     # Reolink E1 Outdoor SE PoE, which REPLACED the Hikvision DS-2CD2342WD-I
     # that used to sit at 192.168.31.237. Verified 2026-08-18 against the device
@@ -107,6 +115,7 @@ let
       brand = "reolink";
       codec = "h265";
       host = "192.168.31.38";
+      dailyGB = 54;
 
       # ── Manual pan/tilt over ONVIF ──────────────────────────────────────
       #
@@ -187,6 +196,7 @@ let
       # h264Preview_01_main (avc1 in the muxed MP4).
       codec = "h264";
       host = "192.168.31.27";
+      dailyGB = 46;
 
       # 4:3 substream, so not the shared 640x360 block.
       #
@@ -245,6 +255,7 @@ let
     #   garage_door = {
     #     brand = "hikvision";
     #     host = "192.168.31.35";
+    #     dailyGB = <measured, see the nixos-frigate-cameras skill>;
     #     detect = { width = 640; height = 360; fps = 5; };
     #   };
     #
@@ -278,6 +289,7 @@ let
       brand = "hikvision";
       indoor = true;
       host = "192.168.31.180";
+      dailyGB = 24;
       detect = {
         width = 640;
         height = 360;
@@ -315,6 +327,7 @@ let
       brand = "hikvision";
       indoor = true;
       host = "192.168.31.87";
+      dailyGB = 36;
       detect = {
         width = 640;
         height = 360;
@@ -325,6 +338,7 @@ let
       brand = "hikvision";
       indoor = true;
       host = "192.168.31.18";
+      dailyGB = 21;
       detect = {
         width = 640;
         height = 360;
@@ -344,6 +358,7 @@ let
       brand = "hikvision";
       indoor = true;
       host = "192.168.31.15";
+      dailyGB = 13;
       detect = {
         width = 640;
         height = 360;
@@ -354,6 +369,7 @@ let
       brand = "hikvision";
       indoor = true;
       host = "192.168.31.10";
+      dailyGB = 16;
       detect = {
         width = 640;
         height = 360;
@@ -535,6 +551,61 @@ let
         password = "{FRIGATE_CAMERA_PASSWORD}";
       };
     };
+
+  # ── Storage budget ────────────────────────────────────────────────────────
+  #
+  # Frigate 0.17 cannot cap recordings by size, only by age, so the age is
+  # derived here from the inventory: adding, removing or replacing a camera
+  # changes `fleetDailyGB` and the continuous window follows on the next
+  # deploy. Integer arithmetic throughout; every division floors.
+  #
+  # The target is 75% used, deliberately under NodeDiskWarning's 80%
+  # (modules/monitoring/master/alert-rules/alert-rules.yaml) so a run of
+  # busier-than-average days does not page.
+  storage = {
+    # node_filesystem_size_bytes for /var/lib/frigate, 3,998,832,455,680 B.
+    # A replacement `nvr-media` disk of another size needs this changed.
+    diskGB = 3998;
+    targetPercent = 75;
+
+    # The fixed part of the disk, measured 2026-12-11:
+    #   * df used minus du of /var/lib/frigate: XFS metadata, log, reflink
+    #     btrees. 77 GB.
+    #   * clips/ (snapshots, thumbnails, previews) plus frigate.db and its
+    #     backups. 12 GB.
+    #   * Event footage past the continuous window: alert/detection segments
+    #     kept up to 30 days. Event-only days ran 1.3-2.7 GB (2026-11-28 to
+    #     12-03), allowed for here at 3 GB x 30 days.
+    filesystemOverheadGB = 80;
+    clipsAndDatabaseGB = 15;
+    eventFootageGB = 90;
+
+    # dailyGB values are means; this covers busier days (the busiest
+    # measured day was 6% over the mean) and bitrate drift.
+    headroomPercent = 110;
+
+    # Below this the build fails rather than quietly keeping less history:
+    # a camera that costs this much is a decision to make, not absorb.
+    minContinuousDays = 5;
+  };
+
+  fleetDailyGB = builtins.foldl' builtins.add 0 (
+    lib.mapAttrsToList (
+      name: cam:
+      cam.dailyGB
+        or (throw "nvrhub frigate: camera `${name}` has no dailyGB; measure it (see the nixos-frigate-cameras skill)")
+    ) cameras
+  );
+
+  continuousDays =
+    (
+      storage.diskGB * storage.targetPercent / 100
+      - storage.filesystemOverheadGB
+      - storage.clipsAndDatabaseGB
+      - storage.eventFootageGB
+    )
+    * 100
+    / (fleetDailyGB * storage.headroomPercent);
 in
 {
   services.frigate = {
@@ -678,47 +749,29 @@ in
 
       # ── Retention ───────────────────────────────────────────────────────
       #
-      # Sized from what the disk ACTUALLY filled at, after a full 30-day alert
-      # window had elapsed (2026-11-26, 7 cameras, 3.6 TB volume):
+      # Tiered:
       #
-      #   continuous, all cameras    ~190-235 GB/day
-      #   event-only days (>3d old)   ~10-40 GB/day, ~22 GB/day average
-      #
-      # The low figure is `du` on full calendar days; the high one is the sum
-      # of /api/recordings/storage `bandwidth` (MB/hour). Either way it is well
-      # under half the ~539 GB/day this was originally sized from. That estimate
-      # took each Hikvision at 7.9 Mbps from a 20s mainstream sample, but they
-      # are VBR with a 16 Mbps ceiling and average nearer 2 Mbps over a day --
-      # a mostly static indoor scene costs far less than a 20s sample implies.
-      #
-      # Hence the tiered policy:
-      #
-      #   * continuous 10 days -- scrub back over anything in the last week
-      #     and a half, whether or not anything was detected.
+      #   * continuous -- every segment, detected or not. COMPUTED from the
+      #     camera inventory's dailyGB against the disk (see `storage` above):
+      #     12 days with the seven cameras as measured 2026-12-11.
       #   * alerts     30 days -- person/car, the events actually worth
       #     keeping.
       #   * detections 14 days -- everything the detector fired on.
       #
-      # Expected steady state: 10 x ~200 GB continuous plus ~20 further days
-      # of event segments, roughly 2.4-2.6 TB of 3.6 TB. That leaves room for
-      # garage_door (temporarily removed, see the inventory) to come back at
-      # roughly +25-35 GB/day continuous. Frigate expires the oldest segments
-      # itself rather than filling the disk, but its emergency cleanup ignores
-      # tiers, so the target is to stay well clear of it rather than lean on it.
+      # Frigate expires the oldest segments itself rather than filling the
+      # disk, but its emergency cleanup ignores tiers, so the budget keeps well
+      # clear of it rather than leaning on it. Raising alerts/detections past
+      # 30 days invalidates `storage.eventFootageGB`.
       #
-      # At 3 days continuous the disk sat at 1.2 TB, of which inside_garage
-      # alone was 485 GB: a parked car kept an alert open almost permanently.
-      # See that camera's `record` override in the inventory.
-      #
-      # TEMPORARILY 7, NOT 10. From 2026-11-27 07:00 to 2026-11-29 ~14:00 MST
-      # the five indoor Hikvisions had H.264+ (SmartCodec) off and recorded at
-      # their 16 Mbps cap, ~750 GB/day in total, which would have filled the
-      # disk before those days aged out of a 10-day window. H.264+ is back on
-      # (via ISAPI; HomeKit uses the substreams now, so it is not needed off).
-      # Put this back to 10 once 2026-11-29 has aged out, from ~2026-12-07.
+      # Measured, not estimated. The first sizing took each Hikvision at
+      # 7.9 Mbps from a 20s sample (~539 GB/day); they are VBR and a static
+      # indoor scene averages far less. Bitrate is the camera's setting, not
+      # Frigate's: 2026-11-27..29 the indoor Hikvisions ran with H.264+ off at
+      # their 16 Mbps cap, ~750 GB/day in total, and filled the disk to 85%.
+      # A camera whose encoder settings change needs its dailyGB re-measured.
       record = {
         enabled = true;
-        continuous.days = 7;
+        continuous.days = continuousDays;
         alerts.retain.days = 30;
         detections.retain.days = 14;
       };
@@ -832,6 +885,18 @@ in
       cameras = lib.mapAttrs mkCamera cameras;
     };
   };
+
+  assertions = [
+    {
+      assertion = continuousDays >= storage.minContinuousDays;
+      message =
+        "nvrhub frigate: the cameras record ${toString fleetDailyGB} GB/day, which leaves "
+        + "${toString continuousDays} days of continuous recording (minimum "
+        + "${toString storage.minContinuousDays}) within ${toString storage.targetPercent}% "
+        + "of the ${toString storage.diskGB} GB media disk. Lower a camera's bitrate, "
+        + "drop a camera, or lower storage.minContinuousDays deliberately.";
+    }
+  ];
 
   systemd.services.frigate = {
     # Do not start the recorder unless the media disk is actually mounted.
