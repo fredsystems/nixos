@@ -33,17 +33,36 @@ re-measuring event-only days and updating that figure too.
 
 ## Measuring a camera's dailyGB
 
-Measure only full days inside the continuous window. Skip today, skip
-the first day after a deploy that changed the camera, and skip anything
-older than the window, which holds only event clips. Average at least
-three such days:
+Only days that reflect the camera as it is now count. A day qualifies
+when it is after the day of the change (the deploy that added or
+replaced the camera, or the encoder change), before today, and inside
+the continuous window, excluding the window's oldest day, which is
+partly expired. Older days hold only event clips. The camera must have
+recorded all 24 hours of it. The mean needs at least three such days.
+
+The script below applies all of that. Set `CAMERA` to the Frigate key
+and `CHANGED` to the change date (`YYYY-MM-DD`; that day itself is
+excluded). It fails instead of averaging when a qualifying day is
+missing hours or there are fewer than three days:
 
 ```bash
-ssh nvrhub "sudo bash -c 'cd /var/lib/frigate/recordings; for d in \$(ls | tail -6 | head -5); do printf \"%s %s\n\" \$d \$(du -scm \$d/*/CAMERA | tail -1 | cut -f1); done'"
+ssh nvrhub "sudo bash -s CAMERA CHANGED" <<'EOF'
+cam=$1; after=$2; today=$(date +%F); n=0; sum=0
+cd /var/lib/frigate/recordings || exit 1
+win=$(curl -s http://127.0.0.1:5000/api/config | jq -r .record.continuous.days | cut -d. -f1)
+for d in $(ls | tail -n "$win" | tail -n +2); do
+  [[ $d > $after && $d < $today ]] || continue
+  hours=$(ls -d "$d"/*/"$cam" 2>/dev/null | wc -l)
+  [ "$hours" -eq 24 ] || { echo "$d: $cam recorded $hours of 24 hours; not a full day" >&2; exit 1; }
+  mb=$(du -scm "$d"/*/"$cam" | tail -1 | cut -f1) || exit 1
+  echo "$d $mb MiB"; n=$((n + 1)); sum=$((sum + mb))
+done
+[ "$n" -ge 3 ] || { echo "only $n full days after $after inside the window; wait" >&2; exit 1; }
+echo "$cam: mean of $n days, $((sum * 1048576 / n / 1000000000 + 1)) GB/day rounded up"
+EOF
 ```
 
-`du -m` reports MiB. Multiply the mean by 1.048576 / 1000 for GB and
-round up. Comment the value in the inventory with the dates it came
+Put the result in the inventory with a comment giving the dates it came
 from.
 
 Do not size from a short `ffprobe` or bitrate sample of the live
@@ -74,14 +93,16 @@ measured).
    at its next hourly cleanup after the deploy. That footage is gone;
    say so when proposing the change.
 
-4. After three full days, measure the real `dailyGB`, replace the
-   provisional value and redeploy.
+4. After three full days, measure the real `dailyGB` with the deploy
+   date as `CHANGED`, replace the provisional value and redeploy.
 
 ## Replacing a camera in the same place
 
 Keep the camera's key (its name). Change `brand`, `codec`, `host`,
 `detect` and anything else that differs, set a provisional `dailyGB`,
-and re-measure after three days as for a new camera. Keeping the key
+and re-measure after three days as for a new camera. `CHANGED` must be
+the day of the swap: the same key's older days are the old camera's
+footage, and averaging them in gives the old camera's rate. Keeping the key
 keeps the existing history attached to the camera and avoids the
 rename costs below.
 
@@ -114,9 +135,22 @@ the sum, so the disk grows for that many days before settling.
 ## Encoder changes and disk replacement
 
 - Any change to a camera's encoder (H.264+, bitrate cap, quality,
-  resolution, frame rate, codec) invalidates its `dailyGB`. Re-measure
-  after three days and update it, even when nothing in the repo
-  changed.
+  resolution, frame rate, codec) invalidates its `dailyGB`, even though
+  it is made on the camera and nothing in the repo changes. Handle it
+  in this order:
+
+  1. **Before** touching the camera, set a provisional `dailyGB` that
+     errs high for the new settings and deploy it, so retention shrinks
+     first. A camera at its cap costs its cap all day: 16 Mbps is about
+     173 GB/day. Without this step a bitrate increase runs against
+     retention sized for the old rate until someone re-measures, which
+     is how the H.264+ change in November reached 85%.
+  2. Make the encoder change on the camera.
+  3. After three full days, measure with the change date as `CHANGED`
+     and replace the provisional value.
+
+  A change that lowers the bitrate is safe in either order; skipping
+  step 1 only costs retention you could have had.
 - A replacement `nvr-media` disk of a different size needs
   `storage.diskGB` updated, from `node_filesystem_size_bytes` for
   `/var/lib/frigate`.
