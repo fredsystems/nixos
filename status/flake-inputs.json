@@ -52,6 +52,19 @@
       "locked_rev": "f8053dcb51c6f16ba315c34054fbd508a8c25433",
       "upstream_rev": "29cc9cf29de7fdf1e9ef7d9ab8b2e0f7f13feb5e"
     },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "21c0c89a2603c7e742e3b4228ee149ccdfce008a9acbf2a1a20510faa230824a"
+      },
+      "classified_at": "2026-12-11T12:19:39Z",
+      "dispatched_at": "2026-12-11T12:19:39Z",
+      "dispatched_rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+      "upstream_rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "21c0c89a2603c7e742e3b4228ee149ccdfce008a9acbf2a1a20510faa230824a",
