@@ -19,6 +19,10 @@ in
         systemd = {
           enable = true;
         };
+        # The file indexer rescans all of $HOME every few minutes and
+        # re-inserts every row, so its FTS5 indexes grow without bound
+        # (~500 GB for ~300k files, ~110 MB/s of sustained writes).
+        settings.providers.files.preferences.autoIndexing = false;
       };
       catppuccin.vicinae.enable = true;
     });
