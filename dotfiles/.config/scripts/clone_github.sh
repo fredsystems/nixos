@@ -31,6 +31,7 @@ pushd "$path" || exit 1
 
 cloned=()
 skipped=()
+failed=()
 
 # clone the repos
 
@@ -46,8 +47,11 @@ for repo in "${repos[@]}"; do
   fi
 
   echo "Cloning $repo into $path"
-  git clone "$repo"
-  cloned+=("$repo_name")
+  if git clone "$repo"; then
+    cloned+=("$repo_name")
+  else
+    failed+=("$repo_name")
+  fi
 done
 
 for repo in "${cloned[@]}"; do
@@ -57,3 +61,8 @@ done
 for repo in "${skipped[@]}"; do
   echo "Skipped $repo"
 done
+
+for repo in "${failed[@]}"; do
+  echo "FAILED to clone $repo"
+done
+[ ${#failed[@]} -eq 0 ] || exit 1
