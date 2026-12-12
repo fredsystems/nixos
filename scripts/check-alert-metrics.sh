@@ -26,6 +26,10 @@
 #
 # Usage:
 #   scripts/check-alert-metrics.sh [PROMETHEUS_BASE_URL]
+#   BASE_REF=<base commit> scripts/check-alert-metrics.sh   (pull requests)
+#
+# With BASE_REF, a metric that this change newly references AND adds a
+# producer for is reported PENDING instead of failing; see PENDING_METRICS.
 #
 # Exits 0 if all metrics resolve. Exits 1 if any referenced metric has no
 # series, or if Prometheus is unreachable: a check that could not run is not a
@@ -48,7 +52,9 @@ fi
 # read as "Prometheus unreachable". That is how this check passed in CI for
 # weeks without running -- the self-hosted runner's PATH has no curl or
 # python3, and the old SKIPPED path turned "command not found" into a pass.
-for tool in curl python3; do
+tools=(curl python3)
+[[ -z ${BASE_REF:-} ]] || tools+=(git)
+for tool in "${tools[@]}"; do
     if ! command -v "${tool}" >/dev/null 2>&1; then
         echo "error: ${tool} is not on PATH; the rules were NOT checked." >&2
         exit 1
@@ -72,8 +78,8 @@ echo
 # and a regex over the expression text is sufficient for the shapes used here.
 #
 # Emits "metric<TAB>comma,separated,files" per line.
-METRIC_LIST="$(
-    python3 - "${RULES_DIR}" <<'PYEOF'
+extract_metrics() {
+    python3 - "$1" <<'PYEOF'
 import os
 import re
 import sys
@@ -209,7 +215,9 @@ for name in sorted(os.listdir(rules_dir)):
 for metric in sorted(metrics):
     print(f"{metric}\t{','.join(sorted(metrics[metric]))}")
 PYEOF
-)"
+}
+
+METRIC_LIST="$(extract_metrics "${RULES_DIR}")"
 
 if [[ -z ${METRIC_LIST} ]]; then
     echo "error: no metrics extracted -- the parser is probably broken" >&2
@@ -297,9 +305,64 @@ is_conditional() {
     return 1
 }
 
+# Metrics a pull request introduces together with their producer. A PR that
+# adds a collector and the rule that reads it cannot have the series in
+# Prometheus before it is deployed, so on a PR (BASE_REF set to the base
+# commit) a metric with no series is PENDING rather than MISSING when BOTH:
+#
+#   * no rule on the base commit references it (new in this PR), and
+#   * the PR adds a line naming it outside the alert-rules directory (its
+#     producer: a collector, an exporter flag, a scrape job).
+#
+# Everything else stays strict: a typo in a new rule has no producer in the
+# diff, a metric rules on main already used is never pending, and runs
+# without BASE_REF (workflow_dispatch) check everything.
+PENDING_METRICS=()
+if [[ -n ${BASE_REF:-} ]]; then
+    git -C "${REPO_ROOT}" rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null || {
+        echo "error: BASE_REF ${BASE_REF} is not a commit in this checkout (fetch-depth?)" >&2
+        exit 1
+    }
+    rules_rel="${RULES_DIR#"${REPO_ROOT}"/}"
+    base_rules="$(mktemp -d)"
+    trap 'rm -rf "${base_rules}"' EXIT
+    base_tree="$(git -C "${REPO_ROOT}" ls-tree "${BASE_REF}" -- "${rules_rel}/")" || {
+        echo "error: could not list ${rules_rel} at ${BASE_REF}" >&2
+        exit 1
+    }
+    while IFS=$'\t' read -r meta path; do
+        [[ ${meta} == *" blob "* ]] || continue
+        case "${path}" in *.yaml | *.yml) ;; *) continue ;; esac
+        git -C "${REPO_ROOT}" show "${BASE_REF}:${path}" >"${base_rules}/${path##*/}" || {
+            echo "error: could not read ${path} at ${BASE_REF}" >&2
+            exit 1
+        }
+    done <<<"${base_tree}"
+    base_metrics="$(extract_metrics "${base_rules}" | cut -f1)"
+    added_lines="$(git -C "${REPO_ROOT}" diff "${BASE_REF}...HEAD" -- . ":(exclude)${rules_rel}")" || {
+        echo "error: could not diff against ${BASE_REF}" >&2
+        exit 1
+    }
+    added_lines="$(grep '^+' <<<"${added_lines}" | grep -v '^+++' || true)"
+    while IFS=$'\t' read -r metric _; do
+        [[ -n ${metric} ]] || continue
+        grep -qxF -- "${metric}" <<<"${base_metrics}" && continue
+        grep -qw -- "${metric}" <<<"${added_lines}" && PENDING_METRICS+=("${metric}")
+    done <<<"${METRIC_LIST}"
+fi
+
+is_pending() {
+    local needle="$1" entry
+    for entry in "${PENDING_METRICS[@]}"; do
+        [[ ${entry} == "${needle}" ]] && return 0
+    done
+    return 1
+}
+
 missing=0
 total=0
 conditional=0
+pending=0
 
 while IFS=$'\t' read -r metric files; do
     [[ -z ${metric} ]] && continue
@@ -338,6 +401,9 @@ except Exception:
         if is_conditional "${metric}"; then
             printf '  %-8s %-52s %s\n' "COND" "${metric}" "absent while condition is false (${files})"
             conditional=$((conditional + 1))
+        elif is_pending "${metric}"; then
+            printf '  %-8s %-52s %s\n' "PENDING" "${metric}" "new in this PR with its producer; exists once deployed (${files})"
+            pending=$((pending + 1))
         else
             printf '  %-8s %-52s %s\n' "MISSING" "${metric}" "(${files})"
             missing=$((missing + 1))
@@ -348,7 +414,7 @@ except Exception:
 done <<<"${METRIC_LIST}"
 
 echo
-echo "Checked ${total} metric(s); ${missing} unresolved, ${conditional} conditionally absent."
+echo "Checked ${total} metric(s); ${missing} unresolved, ${conditional} conditionally absent, ${pending} pending deploy."
 
 if ((missing > 0)); then
     cat <<'EOF'
@@ -365,4 +431,8 @@ EOF
     exit 1
 fi
 
-echo "All referenced metrics resolve."
+if ((pending > 0)); then
+    echo "All referenced metrics resolve, except ${pending} added by this change that exist only once it is deployed."
+else
+    echo "All referenced metrics resolve."
+fi
