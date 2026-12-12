@@ -346,10 +346,6 @@
         '';
       };
 
-      # Hermetic tests for .github/scripts/check-upstream-fixes.sh with a
-      # mock gh and nix: "could not check" (exit 2) must never read as "not
-      # resolved yet", because track-upstream-fixes.yaml closes its sticky
-      # issue when nothing resolves.
       # Hermetic tests for scripts/check-alert-metrics.sh with a mock
       # Prometheus and a scratch repo: a metric a PR adds with its producer
       # is PENDING, while a typo, a metric main's rules already used, a run
@@ -368,6 +364,10 @@
         '';
       };
 
+      # Hermetic tests for .github/scripts/check-upstream-fixes.sh with a
+      # mock gh and nix: "could not check" (exit 2) must never read as "not
+      # resolved yet", because track-upstream-fixes.yaml closes its sticky
+      # issue when nothing resolves.
       checkUpstreamFixesCheck = pkgs.writeShellApplication {
         name = "check-check-upstream-fixes";
         runtimeInputs = [
@@ -382,10 +382,13 @@
         '';
       };
 
-      # Hermetic tests for `scripts/ventoy-stick.sh check`, which
-      # track-ventoy-stick.yaml runs, with a mock curl and nix: each track's
+      # Hermetic tests for scripts/ventoy-stick.sh. `check` (which
+      # track-ventoy-stick.yaml runs), with a mock curl and nix: each track's
       # staleness rule, and that an upstream source that disappears or
-      # changes shape is an error rather than a silent "up to date".
+      # changes shape is an error rather than a silent "up to date". `sync`,
+      # with directories for the stick, a real GnuPG test key and a local
+      # origin: nothing reaches the stick unverified, failures leave it
+      # untouched, deletion needs consent, and the record PR matches the stick.
       ventoyStickCheck = pkgs.writeShellApplication {
         name = "check-ventoy-stick";
         runtimeInputs = [
@@ -393,10 +396,15 @@
           pkgs.gawk
           pkgs.gnugrep
           pkgs.gnused
+          pkgs.gnupg
+          pkgs.git
+          pkgs.findutils
+          pkgs.util-linux
           pkgs.coreutils
         ];
         text = ''
           bash scripts/tests/ventoy-stick-test.sh
+          bash scripts/tests/ventoy-stick-sync-test.sh
         '';
       };
 
@@ -773,7 +781,7 @@
               enable = true;
               name = "ventoy stick checker tests";
               entry = "${pkgs.lib.getExe ventoyStickCheck}";
-              files = "^scripts/(ventoy-stick|tests/ventoy-stick-test)\\.sh$";
+              files = "^scripts/(ventoy-stick|tests/ventoy-stick(-sync)?-test)\\.sh$";
               pass_filenames = false;
             };
 
