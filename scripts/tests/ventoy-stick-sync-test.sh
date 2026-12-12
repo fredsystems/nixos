@@ -545,18 +545,44 @@ run --yes
 [ "$(jq -r '.isos.windows11.version' <<<"$(pushed_record)")" = '26H2 v1' ] || bad 'manual windows: new ISO not recorded'
 
 # Microsoft's 26H2 naming carries the build, not the release: the ISO is
-# recognised, recorded by build, current against Fido's 26H2 build, and it
-# supersedes the old-style 25H2 file.
+# recognised, recorded by build and current against Fido's 26H2 build. The
+# old-style 25H2 file next to it is kept, not superseded: a build and a
+# release do not compare, so deleting the older one is left to the user.
 reset "$OLD_RECORD"
 echo new >"$work/stick/data/Windows11_Client_x64_en-us_26300_9457.iso"
 run --yes
 [ "$status" -eq 0 ] || bad "windows build naming: exit $status: $(tail -3 "$work/out")"
 ! grep -q 'not tracked, left alone: Windows11' "$work/out" || bad 'windows build naming: not recognised'
 ! grep -q 'windows11: .*(manual)' "$work/out" || bad 'windows build naming: still reported behind'
-[ ! -e "$work/stick/data/Win11_25H2_English_x64_v2.iso" ] || bad 'windows build naming: old 25H2 file kept'
+[ -e "$work/stick/data/Win11_25H2_English_x64_v2.iso" ] || bad 'windows build naming: release-named file deleted across namings'
+grep -q 'use different namings whose order is unknown' "$work/out" || bad 'windows build naming: no note about the two namings'
 rec="$(pushed_record)"
 [ "$(jq -r '.isos.windows11.version' <<<"$rec")" = 26300.9457 ] || bad "windows build naming: recorded $(jq -c .isos.windows11 <<<"$rec")"
 [ "$(jq -r '.isos.windows11.file' <<<"$rec")" = Windows11_Client_x64_en-us_26300_9457.iso ] || bad 'windows build naming: wrong file recorded'
+
+# The regression the review asked for: a NEWER release-named ISO next to an
+# older build-named one. sort -V would rank the build first and offer the
+# newer release for deletion; it must be kept (even with --yes).
+reset "$OLD_RECORD"
+rm "$work/stick/data/Win11_25H2_English_x64_v2.iso"
+echo build >"$work/stick/data/Windows11_Client_x64_en-us_26300_9457.iso"
+echo newer >"$work/stick/data/Win11_27H2_English_x64.iso"
+run --yes
+[ "$status" -eq 0 ] || bad "newer release name: exit $status: $(tail -3 "$work/out")"
+[ -e "$work/stick/data/Win11_27H2_English_x64.iso" ] || bad 'newer release name: the newer release was deleted'
+[ -e "$work/stick/data/Windows11_Client_x64_en-us_26300_9457.iso" ] || bad 'newer release name: the build ISO was deleted'
+! grep -q 'delete superseded: Win11_27H2' "$work/out" || bad 'newer release name: offered for deletion'
+
+# Within one naming, superseding still works: two builds, the older goes,
+# while a release-named file alongside is kept.
+reset "$OLD_RECORD"
+echo old >"$work/stick/data/Windows11_Client_x64_en-us_26200_7000.iso"
+echo new >"$work/stick/data/Windows11_Client_x64_en-us_26300_9457.iso"
+run --yes
+[ "$status" -eq 0 ] || bad "two builds: exit $status: $(tail -3 "$work/out")"
+[ ! -e "$work/stick/data/Windows11_Client_x64_en-us_26200_7000.iso" ] || bad 'two builds: the older build was kept'
+[ -e "$work/stick/data/Win11_25H2_English_x64_v2.iso" ] || bad 'two builds: the release-named file was deleted'
+[ "$(jq -r '.isos.windows11.version' <<<"$(pushed_record)")" = 26300.9457 ] || bad 'two builds: wrong build recorded'
 
 # Two refreshes of one release: v10 is newer than v2.
 reset "$OLD_RECORD"

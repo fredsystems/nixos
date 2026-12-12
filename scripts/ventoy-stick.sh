@@ -632,7 +632,7 @@ stick_record=""
 superseded=()
 unknown_files=()
 stick_read() {
-	local base="$1" ventoy entries="" f tv track version isos="{}" item built best listing extra
+	local base="$1" ventoy entries="" f tv track version isos="{}" item built best listing extra rows pick aside
 	superseded=()
 	unknown_files=()
 	ventoy="$(stick_ventoy_version)" || exit 1
@@ -657,13 +657,29 @@ stick_read() {
 		[ -n "$track" ] || continue
 		# Newest version of this track wins; the version is the whole first
 		# field ("26H2 v10"), compared as a version.
-		best="$(awk -F'\t' -v t="$track" '$1 == t { print $2 "\t" $3 }' <<<"$entries" |
-			sort -t $'\t' -k1,1V | tail -n 1)"
+		rows="$(awk -F'\t' -v t="$track" '$1 == t { print $2 "\t" $3 }' <<<"$entries")"
+		pick="$rows"
+		aside=""
+		# Windows comes in two namings with versions that do not compare:
+		# releases ("26H2 v2") and builds ("26300.9457"), and sort -V would
+		# put any build above any release. With both on the stick, neither
+		# supersedes the other: the build-named one (Microsoft's current
+		# naming) is recorded, the newest release-named one is kept aside,
+		# and deleting whichever is older is left to you.
+		if [ "$track" = windows11 ] &&
+			grep -qE "^[0-9]+\.[0-9]+"$'\t' <<<"$rows" && grep -qvE "^[0-9]+\.[0-9]+"$'\t' <<<"$rows"; then
+			pick="$(grep -E "^[0-9]+\.[0-9]+"$'\t' <<<"$rows")"
+			aside="$(grep -vE "^[0-9]+\.[0-9]+"$'\t' <<<"$rows" | sort -t $'\t' -k1,1V | tail -n 1 | cut -f2)"
+		fi
+		best="$(sort -t $'\t' -k1,1V <<<"$pick" | tail -n 1)"
 		version="${best%%$'\t'*}"
 		f="${best#*$'\t'}"
-		while IFS=$'\t' read -r _ _ other; do
-			[ "$other" = "$f" ] || superseded+=("$other")
-		done < <(awk -F'\t' -v t="$track" '$1 == t' <<<"$entries")
+		if [ -n "$aside" ]; then
+			say "windows11: $f and $aside use different namings whose order is unknown; recording $f and keeping both -- delete the older one by hand"
+		fi
+		while IFS=$'\t' read -r _ other; do
+			[ "$other" = "$f" ] || [ "$other" = "$aside" ] || superseded+=("$other")
+		done <<<"$rows"
 
 		item="$(jq -c --arg t "$track" --arg f "$f" '.isos[$t] // {} | select(.file == $f)' <<<"$base")" ||
 			die "could not read the base record"
