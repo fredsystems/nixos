@@ -2,10 +2,10 @@
   "inputs": {
     "beast-compare": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,10 +15,10 @@
     },
     "disko": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -26,12 +26,25 @@
       "locked_rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
       "upstream_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0"
+      },
+      "classified_at": "2026-12-12T01:24:59Z",
+      "dispatched_at": "2026-12-12T01:24:59Z",
+      "dispatched_rev": "9faae2077187b90fb6580d9b0490575bca470613",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
+      "upstream_rev": "9faae2077187b90fb6580d9b0490575bca470613"
+    },
     "niri": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,10 +54,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
@@ -54,10 +67,10 @@
     },
     "precommit-base": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "rebuild",
         "linux": "rebuild"
@@ -67,10 +80,10 @@
     },
     "sops-nix": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -80,10 +93,10 @@
     },
     "sops-nix-stable": {
       "bases": {
-        "darwin": "79f5efff45427ae94ed7c5fbf8bce10adbbca42d7ae8895ed1337bfefd331d8f",
+        "darwin": "29c8e7aa343850c8efa2f08143b55632f08e765e73674c8d9dfd15401c2d6ba0",
         "linux": "1f5e1b19d893e00064bde7f1141ad76a82e69f476d0e4b8fb2981ed26f9293d6"
       },
-      "classified_at": "2026-12-12T00:39:35Z",
+      "classified_at": "2026-12-12T01:24:59Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
