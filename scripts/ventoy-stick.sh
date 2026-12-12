@@ -14,8 +14,9 @@
 #   Prints a JSON array of findings on stdout, one per item that needs
 #   attention (empty when the stick is current), and a summary on stderr.
 #   Each finding: {id, have, want, action, link, note, download}, where
-#   action is "update", "add", "remove", or "manual" (an update that cannot
-#   be downloaded automatically).
+#   action is "update", "add", "remove", "manual" (an update that cannot
+#   be downloaded automatically) or "wait" (stale, but upstream has nothing
+#   newer to install yet).
 #
 #   ventoy-stick.sh sync [--dry-run] [--yes]
 #
@@ -248,8 +249,16 @@ check_nixos() {
 	if older "$release_of_have" "$latest"; then
 		add_finding nixos-graphical "$have" "$version" update "$link" "NixOS $latest is out" "$latest_url"
 	elif [ "$age_days" -gt "$nixos_max_age_days" ]; then
-		add_finding nixos-graphical "$have" "$version" update "$link" \
-			"built $age_days days ago (limit $nixos_max_age_days)" "$latest_url"
+		# Only a newer build replaces it. If the channel still serves this
+		# build (or an older one) there is nothing to install: copying it
+		# again would not reset its age, and an older one is a downgrade.
+		if older "$have" "$version"; then
+			add_finding nixos-graphical "$have" "$version" update "$link" \
+				"built $age_days days ago (limit $nixos_max_age_days)" "$latest_url"
+		else
+			add_finding nixos-graphical "$have" "$version" wait "$link" \
+				"built $age_days days ago (limit $nixos_max_age_days); no newer build in the channel yet"
+		fi
 	fi
 }
 
@@ -323,42 +332,63 @@ cmd_check() {
 # sync: update the stick itself, then record it
 # ---------------------------------------------------------------------------
 #
-# Reads the stick (found by the serial in stick.json), works out what is
-# behind from what is ACTUALLY on it (not from stick.json), downloads and
-# verifies the new ISOs, upgrades Ventoy with nixpkgs' ventoy if it is
-# behind, copies the ISOs over and checks them on the stick, deletes what
-# they replace, then re-reads the stick and opens a PR updating stick.json.
-# Nothing is written to the stick before every download has verified, and
-# nothing is deleted without asking (unless --yes).
+# Reads the stick (found by the serial in the record), works out what is
+# behind from what is ACTUALLY on it, downloads and verifies the new ISOs,
+# upgrades Ventoy with this desktop's ventoy if it is behind, copies the ISOs
+# over and checks them on the stick, deletes what they replace, then
+# re-reads the stick and opens a PR updating stick.json. Nothing is written
+# to the stick before every download has verified, nothing is installed
+# before every copy has read back correctly, and nothing is deleted without
+# asking (unless --yes).
+#
+# The record it compares with and updates is origin/main's, fetched at the
+# start, not this checkout's: a checkout that is behind a merged record PR
+# must neither lose that PR's metadata nor open a duplicate.
 #
 # Verification: Fedora's CHECKSUM files are clearsigned with the release key
 # from https://fedoraproject.org/fedora.gpg; Ubuntu's SHA256SUMS are signed
-# with the CD image key, fetched by its pinned fingerprint and checked to be
-# that key; NixOS publishes a .sha256 next to each ISO (HTTPS only, no
+# with the CD image key, fetched by its pinned fingerprint, and only that key
+# is trusted; NixOS publishes a .sha256 next to each ISO (HTTPS only, no
 # signature). Windows is never downloaded: copy it to the stick by hand and
 # run sync, which records whatever Windows ISO it finds.
 #
 # Environment:
-#   VENTOY_STAGING   download directory (default ~/.cache/ventoy-stick)
+#   VENTOY_STAGING   download directory (default ~/.cache/ventoy-stick); also
+#                    holds the lock and installed.json, the metadata of ISOs
+#                    installed but not yet recorded
 # Test hooks (scripts/tests/ventoy-stick-sync-test.sh):
 #   VENTOY_STICK_TEST_ROOT   use <root>/data and <root>/efi as the stick's
 #                            partitions instead of a real device; mounting is
-#                            skipped and `ventoy` runs without sudo
+#                            skipped and ventoy runs without sudo
 #   VENTOY_STICK_UBUNTU_KEY  expected Ubuntu signing key fingerprint
+#   VENTOY_STICK_TTY         where confirm() asks (default /dev/tty)
+#   VENTOY_STICK_BY_ID       where the stick is looked up (default
+#                            /dev/disk/by-id)
+#   VENTOY_STICK_NOW         also fixes the "written" date
 
 ubuntu_key_fpr="${VENTOY_STICK_UBUNTU_KEY:-843938DF228D22F7B3742BC0D94AA3F0EFE21092}"
 yes=0
+dry_run=0
+ventoy_bin=""
+staging=""
+run_id="$(date -u +%Y%m%d%H%M%S)-$$"
 
 say() {
 	echo "==> $*" >&2
 }
 
-# Without --yes, asks on the terminal; no terminal counts as "no".
+# Without --yes, asks on the terminal: the prompt is written to it and the
+# answer read from it. No terminal counts as "no".
 confirm() {
-	local answer
+	local answer tty="${VENTOY_STICK_TTY:-/dev/tty}"
 	[ "$yes" -eq 1 ] && return 0
-	{ read -r -p "$* [y/N] " answer </dev/tty; } 2>/dev/null || return 1
+	printf '%s [y/N] ' "$*" 2>/dev/null >>"$tty" || return 1
+	{ read -r answer <"$tty"; } 2>/dev/null || return 1
 	[[ "$answer" == [yY] || "$answer" == [yY][eE][sS] ]]
+}
+
+today() {
+	date -u -d "@${VENTOY_STICK_NOW:-$(date -u +%s)}" +%F
 }
 
 # track_of_file <name>: "track<TAB>version" for an ISO file name this script
@@ -397,6 +427,57 @@ nixos_built() {
 	date -u -d "$modified" +%F || die "unparsable Last-Modified '$modified' for $url"
 }
 
+# --- cleanup ----------------------------------------------------------------
+#
+# Plain data, acted on by run_cleanup at exit: no command strings, no eval.
+
+gnupg_home=""
+cleanup_worktree=""
+cleanup_branch=""
+cleanup_dir=""
+partials=() # this run's partial copies on the stick, by file name
+unmount_data_on_exit=0
+
+# partial_name <iso>: this run's partial copy of <iso> on the stick.
+partial_name() {
+	echo ".$1.$run_id.ventoy-sync.partial"
+}
+
+# Remove this run's partials, remounting the data partition first if a
+# failed read-back remount left it unmounted. Never deletes through an
+# unmounted path; if it cannot remount, the next run sweeps them.
+remove_partials() {
+	local mnt="$data_mnt" f
+	if [ -z "${VENTOY_STICK_TEST_ROOT:-}" ]; then
+		mnt="$(mountpoint_of "$data_part")"
+		if [ -z "$mnt" ]; then
+			udisksctl mount -b "$data_part" >/dev/null 2>&1
+			mnt="$(mountpoint_of "$data_part")"
+		fi
+	fi
+	if [ -z "$mnt" ] || [ ! -d "$mnt" ]; then
+		echo "ventoy-stick: could not mount the stick to remove this run's partial copies; the next sync removes them" >&2
+		return
+	fi
+	for f in "${partials[@]}"; do
+		rm -f -- "$mnt/$(partial_name "$f")"
+	done
+}
+
+run_cleanup() {
+	[ -z "$gnupg_home" ] || rm -rf -- "$gnupg_home"
+	[ ${#partials[@]} -eq 0 ] || remove_partials
+	if [ -n "$cleanup_worktree" ]; then
+		git -C "$repo_root" worktree remove --force -- "$cleanup_worktree" >/dev/null 2>&1
+		git -C "$repo_root" branch -D -- "$cleanup_branch" >/dev/null 2>&1
+	fi
+	[ -z "$cleanup_dir" ] || rm -rf -- "$cleanup_dir"
+	if [ "$unmount_data_on_exit" -eq 1 ]; then
+		udisksctl unmount -b "$data_part" >/dev/null 2>&1
+	fi
+}
+trap run_cleanup EXIT
+
 # --- the stick --------------------------------------------------------------
 
 stick_dev=""
@@ -411,7 +492,7 @@ stick_locate() {
 		data_mnt="$VENTOY_STICK_TEST_ROOT/data"
 		return
 	fi
-	id="$(find /dev/disk/by-id -maxdepth 1 -name "usb-*_${serial}-0:0" -print -quit)"
+	id="$(find "${VENTOY_STICK_BY_ID:-/dev/disk/by-id}" -maxdepth 1 -name "usb-*_${serial}-0:0" -print -quit 2>/dev/null)"
 	[ -n "$id" ] || die "the stick (serial ${serial:0:16}...) is not plugged in"
 	stick_dev="$(readlink -f "$id")" || die "could not resolve $id"
 	data_part="$(lsblk -lnpo NAME,LABEL "$stick_dev" | awk '$2 == "Ventoy" { print $1 }')"
@@ -425,11 +506,19 @@ mountpoint_of() {
 	findmnt -rn -o TARGET -S "$1" | head -n 1
 }
 
+# Mounts the data partition if it is not mounted already: read-only for a
+# dry run, and then unmounted again on exit. A mount that was already there
+# is left alone.
 stick_mount_data() {
 	[ -n "${VENTOY_STICK_TEST_ROOT:-}" ] && return
 	data_mnt="$(mountpoint_of "$data_part")"
 	if [ -z "$data_mnt" ]; then
-		udisksctl mount -b "$data_part" >/dev/null || die "could not mount $data_part"
+		if [ "$dry_run" -eq 1 ]; then
+			udisksctl mount -b "$data_part" -o ro >/dev/null || die "could not mount $data_part"
+			unmount_data_on_exit=1
+		else
+			udisksctl mount -b "$data_part" >/dev/null || die "could not mount $data_part"
+		fi
 		data_mnt="$(mountpoint_of "$data_part")"
 	fi
 	[ -n "$data_mnt" ] || die "could not find where $data_part is mounted"
@@ -466,23 +555,75 @@ stick_ventoy_version() {
 	echo "$version"
 }
 
-# stick_read <previous stick.json>: read the stick into $stick_record, a
-# stick.json document. sha256 / written / built carry over from the previous
-# record for files that are unchanged; a NixOS ISO new to the record has its
-# build date looked up. Where two files claim one track, the newest is
-# recorded and the others go to $superseded for the caller to offer for
-# deletion; ISOs this script does not know go to $unknown_files.
+# installed.json in the staging directory: sha256 / written for ISOs this
+# tool installed, kept until a record carrying them is published, so a run
+# whose recording failed does not lose them. An entry is only used while the
+# file on the stick still has the size and mtime it had when installed.
+pending_file() {
+	echo "$staging/installed.json"
+}
+
+pending_get() {
+	local file="$1" path="$2" size mtime
+	[ -f "$(pending_file)" ] || return 0
+	size="$(stat -c %s "$path")" || return 0
+	mtime="$(stat -c %Y "$path")" || return 0
+	jq -c --arg f "$file" --argjson s "$size" --argjson m "$mtime" \
+		'.[$f] // empty | select(.size == $s and .mtime == $m) | {sha256, written}' "$(pending_file)"
+}
+
+pending_add() {
+	local file="$1" path="$2" sha="$3" size mtime tmp
+	size="$(stat -c %s "$path")" || die "could not stat $path"
+	mtime="$(stat -c %Y "$path")" || die "could not stat $path"
+	local current='{}'
+	if [ -f "$(pending_file)" ]; then
+		current="$(cat "$(pending_file)")" || die "could not read $(pending_file)"
+	fi
+	tmp="$(mktemp)" || die "could not record $file as installed"
+	if ! jq --arg f "$file" --arg h "$sha" --arg d "$(today)" --argjson s "$size" --argjson m "$mtime" \
+		'.[$f] = {sha256: $h, written: $d, size: $s, mtime: $m}' <<<"$current" >"$tmp" ||
+		! mv "$tmp" "$(pending_file)"; then
+		die "could not record $file as installed"
+	fi
+}
+
+# Forget pending entries that origin/main's record now carries. Done against
+# the base at the start of a run, not after opening a PR: until that PR
+# merges, a rerun still needs them.
+pending_prune() {
+	local record="$1" tmp
+	[ -f "$(pending_file)" ] || return 0
+	tmp="$(mktemp)" || return 0
+	jq --argjson r "$record" '
+		[$r.isos[] | select(.sha256 != null) | .file] as $done
+		| with_entries(select(.key as $k | $done | index($k) | not))' "$(pending_file)" >"$tmp" &&
+		mv "$tmp" "$(pending_file)"
+}
+
+# stick_read <base record>: read the stick into $stick_record, a stick.json
+# document. For files the base record already describes, its sha256 /
+# written / built carry over; otherwise installed.json may supply sha256 /
+# written, and a NixOS ISO has its build date looked up. Where two files
+# claim one track, the newest is recorded and the others go to $superseded
+# for the caller to offer for deletion; ISOs this script does not know go to
+# $unknown_files. A scan that fails is an error, never an empty stick.
 #
 # Runs in the calling shell (not via $(...)) because it fills arrays.
 stick_record=""
 superseded=()
 unknown_files=()
 stick_read() {
-	local prev="$1" ventoy entries="" f tv track version isos="{}" prev_item built best
+	local base="$1" ventoy entries="" f tv track version isos="{}" item built best listing extra
 	superseded=()
 	unknown_files=()
 	ventoy="$(stick_ventoy_version)" || exit 1
 
+	listing="$(mktemp)" || die "could not create a temporary file"
+	if ! find "$data_mnt" -maxdepth 1 -type f -iname '*.iso' -print0 >"$listing"; then
+		rm -f "$listing"
+		die "could not list the ISOs on the stick ($data_mnt)"
+	fi
 	while IFS= read -r -d '' f; do
 		f="${f##*/}"
 		tv="$(track_of_file "$f")"
@@ -491,32 +632,39 @@ stick_read() {
 			continue
 		fi
 		entries+="$tv"$'\t'"$f"$'\n'
-	done < <(find "$data_mnt" -maxdepth 1 -type f -iname '*.iso' -print0)
+	done <"$listing"
+	rm -f "$listing"
 
-	while IFS=$'\t' read -r track; do
+	while IFS= read -r track; do
 		[ -n "$track" ] || continue
-		# Newest version of this track wins.
-		best="$(awk -F'\t' -v t="$track" '$1 == t { print $2 "\t" $3 }' <<<"$entries" | sort -V -k1,1 | tail -n 1)"
+		# Newest version of this track wins; the version is the whole first
+		# field ("26H2 v10"), compared as a version.
+		best="$(awk -F'\t' -v t="$track" '$1 == t { print $2 "\t" $3 }' <<<"$entries" |
+			sort -t $'\t' -k1,1V | tail -n 1)"
 		version="${best%%$'\t'*}"
 		f="${best#*$'\t'}"
 		while IFS=$'\t' read -r _ _ other; do
 			[ "$other" = "$f" ] || superseded+=("$other")
 		done < <(awk -F'\t' -v t="$track" '$1 == t' <<<"$entries")
 
-		prev_item="$(jq -c --arg t "$track" --arg f "$f" '.isos[$t] // {} | select(.file == $f)' <<<"$prev")" ||
-			die "could not read the previous record"
-		[ -n "$prev_item" ] || prev_item="{}"
-		if [ "$track" = nixos-graphical ]; then
-			built="$(jq -r '.built // ""' <<<"$prev_item")"
-			[ -n "$built" ] || built="$(nixos_built "$f")" || exit 1
-			prev_item="$(jq -c --arg b "$built" '.built = $b' <<<"$prev_item")"
+		item="$(jq -c --arg t "$track" --arg f "$f" '.isos[$t] // {} | select(.file == $f)' <<<"$base")" ||
+			die "could not read the base record"
+		[ -n "$item" ] || item="{}"
+		if [ "$(jq -r '.sha256 // ""' <<<"$item")" = "" ]; then
+			extra="$(pending_get "$f" "$data_mnt/$f")"
+			[ -z "$extra" ] || item="$(jq -c --argjson e "$extra" '. + $e' <<<"$item")"
 		fi
-		isos="$(jq -c --arg t "$track" --arg v "$version" --arg f "$f" --argjson p "$prev_item" \
+		if [ "$track" = nixos-graphical ]; then
+			built="$(jq -r '.built // ""' <<<"$item")"
+			[ -n "$built" ] || built="$(nixos_built "$f")" || exit 1
+			item="$(jq -c --arg b "$built" '.built = $b' <<<"$item")"
+		fi
+		isos="$(jq -c --arg t "$track" --arg v "$version" --arg f "$f" --argjson p "$item" \
 			'.[$t] = ({version: $v, file: $f} + ($p | del(.version, .file)))' <<<"$isos")" ||
 			die "could not build the stick record"
 	done < <(cut -f1 <<<"$entries" | sort -u)
 
-	stick_record="$(jq -n --arg s "$(jq -r .serial <<<"$prev")" --arg v "$ventoy" --argjson i "$isos" \
+	stick_record="$(jq -n --arg s "$(jq -r .serial <<<"$base")" --arg v "$ventoy" --argjson i "$isos" \
 		'{serial: $s, ventoy: $v, isos: ($i | to_entries | sort_by(.key) | from_entries)}')" ||
 		die "could not build the stick record"
 }
@@ -525,26 +673,17 @@ stick_read() {
 
 # A throwaway GnuPG home holding only the keys fetched for this run; created
 # by cmd_sync (in the main shell, so every subshell sees it).
-gnupg_home=""
 gpg_tmp() {
 	GNUPGHOME="$gnupg_home" "$@"
 }
 
-# Commands run on exit, in order (worktree and temp-dir cleanup).
-cleanup=()
-run_cleanup() {
-	local c
-	for c in "${cleanup[@]}"; do eval "$c"; done
-}
-trap run_cleanup EXIT
-
 # expected_sha256 <track> <download url>: the SHA-256 the publisher signed
 # for that file, or die.
 expected_sha256() {
-	local track="$1" url="$2" file dir keyring sums name fpr hash
+	local track="$1" url="$2" file dir keyring sums name hash dir_key
 	file="${url##*/}"
 	dir="${url%/*}"
-	keyring="$gnupg_home/keyring.gpg"
+	dir_key="$(printf '%s' "$dir" | sha256sum | cut -c1-16)"
 	case "$track" in
 	fedora-*)
 		local ver kind
@@ -552,6 +691,7 @@ expected_sha256() {
 		[ -n "$ver" ] || die "no Fedora version in $file"
 		kind=Workstation
 		[ "$track" = fedora-server ] && kind=Server
+		keyring="$gnupg_home/fedora.gpg"
 		fetch https://fedoraproject.org/fedora.gpg | gpg_tmp gpg --dearmor >"$keyring" ||
 			die "could not load Fedora's signing keys"
 		sums="$(fetch "$dir/Fedora-$kind-$ver-x86_64-CHECKSUM" |
@@ -560,15 +700,24 @@ expected_sha256() {
 		hash="$(sed -n "s/^SHA256 ($file) = \([0-9a-f]\{64\}\)$/\1/p" <<<"$sums")"
 		;;
 	ubuntu-*)
+		# Only the pinned key is trusted: import whatever the keyserver
+		# returns, then export just that fingerprint for gpgv, so any other
+		# key in the response cannot vouch for anything.
+		keyring="$gnupg_home/ubuntu.gpg"
 		fetch "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$ubuntu_key_fpr" |
-			gpg_tmp gpg --dearmor >"$keyring" || die "could not load Ubuntu's signing key"
-		fpr="$(gpg_tmp gpg --show-keys --with-colons "$keyring" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')"
-		[ "$fpr" = "$ubuntu_key_fpr" ] || die "the keyserver returned key '$fpr', not $ubuntu_key_fpr"
-		sums="$(fetch "$dir/SHA256SUMS")" || exit 1
-		fetch "$dir/SHA256SUMS.gpg" >"$gnupg_home/SHA256SUMS.gpg" || exit 1
-		gpg_tmp gpgv --keyring "$keyring" "$gnupg_home/SHA256SUMS.gpg" - <<<"$sums" 2>/dev/null ||
+			gpg_tmp gpg --batch --quiet --import 2>/dev/null ||
+			die "could not load Ubuntu's signing key"
+		gpg_tmp gpg --batch --export "$ubuntu_key_fpr" >"$keyring" 2>/dev/null
+		[ "$(gpg_tmp gpg --show-keys --with-colons "$keyring" 2>/dev/null | awk -F: '$1 == "pub" { n++ } END { print n + 0 }')" = 1 ] &&
+			[ "$(gpg_tmp gpg --show-keys --with-colons "$keyring" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')" = "$ubuntu_key_fpr" ] ||
+			die "the keyserver did not return key $ubuntu_key_fpr"
+		# Verify the exact bytes served, then parse those same bytes.
+		sums="$gnupg_home/SHA256SUMS.$dir_key"
+		fetch "$dir/SHA256SUMS" >"$sums" || exit 1
+		fetch "$dir/SHA256SUMS.gpg" >"$sums.gpg" || exit 1
+		gpg_tmp gpgv --keyring "$keyring" "$sums.gpg" "$sums" 2>/dev/null ||
 			die "Ubuntu's SHA256SUMS in $dir is not correctly signed"
-		hash="$(awk -v f="*$file" '$2 == f { print $1 }' <<<"$sums")"
+		hash="$(awk -v f="*$file" '$2 == f { print $1 }' "$sums")"
 		;;
 	nixos-graphical)
 		sums="$(fetch "$url.sha256")" || exit 1
@@ -582,11 +731,11 @@ expected_sha256() {
 	echo "$hash"
 }
 
-# download_verified <track> <url> <staging dir>: the file, checked against
-# the signed hash, at <staging dir>/<name>. A finished, matching file is
-# reused; a partial one is resumed.
+# download_verified <track> <url>: the file, checked against the signed
+# hash, at $staging/<name>. A finished, matching file is reused; a partial
+# one is resumed.
 download_verified() {
-	local track="$1" url="$2" staging="$3" file want got
+	local track="$1" url="$2" file want got
 	file="${url##*/}"
 	want="$(expected_sha256 "$track" "$url")" || exit 1
 	if [ -f "$staging/$file" ] && [ "$(sha256sum "$staging/$file" | cut -d' ' -f1)" = "$want" ]; then
@@ -608,17 +757,19 @@ download_verified() {
 
 # --- recording --------------------------------------------------------------
 
-# open_record_pr <new stick.json>: commit it on a branch from origin/main in
-# a throwaway worktree (the checkout you are in is left alone), push, and
-# open a PR.
+base_ref=""
+
+# open_record_pr <new stick.json>: commit it on a branch from $base_ref (the
+# origin/main the run started from) in a throwaway worktree -- the checkout
+# you are in is left alone -- push, and open a PR.
 open_record_pr() {
-	local new="$1" branch wt base changes
-	branch="ventoy-stick-$(date -u +%Y%m%d-%H%M%S)"
-	base="$(mktemp -d)" || die "could not create a worktree directory"
-	wt="$base/nixos"
-	git -C "$repo_root" fetch -q origin main || die "could not fetch origin/main"
-	git -C "$repo_root" worktree add -q -b "$branch" "$wt" origin/main || die "could not create a worktree"
-	cleanup+=("git -C '$repo_root' worktree remove --force '$wt' >/dev/null 2>&1; git -C '$repo_root' branch -D '$branch' >/dev/null 2>&1; rm -rf '$base'")
+	local new="$1" changes
+	cleanup_branch="ventoy-stick-$run_id"
+	cleanup_dir="$(mktemp -d)" || die "could not create a worktree directory"
+	git -C "$repo_root" worktree add -q -b "$cleanup_branch" "$cleanup_dir/nixos" "$base_ref" ||
+		die "could not create a worktree"
+	cleanup_worktree="$cleanup_dir/nixos"
+	local wt="$cleanup_worktree"
 
 	jq . <<<"$new" >"$wt/ventoy/stick.json" || die "could not write stick.json"
 	# The pre-commit hook needs the generated config, which is not tracked.
@@ -630,24 +781,25 @@ open_record_pr() {
 		(["ventoy"] + ((($old.isos | keys) + ($new.isos | keys)) | unique))
 		| map(select(v($old; .) != v($new; .)))
 		| map("| `\(.)` | \(v($old; .)) | \(v($new; .)) |") | .[]')"
+	[ -n "$changes" ] || changes="| (metadata only) | | |"
 
 	git -C "$wt" add ventoy/stick.json
-	if ! git -C "$wt" commit -q -m "chore(ventoy): record the stick after a sync" ; then
+	if ! git -C "$wt" commit -q -m "chore(ventoy): record the stick after a sync"; then
 		# A formatting hook may have rewritten the file: take its version once.
 		git -C "$wt" add ventoy/stick.json
 		git -C "$wt" commit -q -m "chore(ventoy): record the stick after a sync" ||
 			die "could not commit stick.json (see the hook output above)"
 	fi
-	git -C "$wt" push -q -u origin "$branch" || die "could not push $branch"
+	git -C "$wt" push -q -u origin "$cleanup_branch" || die "could not push $cleanup_branch"
 	# shellcheck disable=SC2016 # backticks are Markdown
-	(cd "$wt" && gh pr create --base main --head "$branch" \
+	(cd "$wt" && gh pr create --base main --head "$cleanup_branch" \
 		--title "chore(ventoy): record the stick after a sync" \
 		--body "$(printf 'Written by `scripts/ventoy-stick.sh sync` after updating the stick.\n\n| Item | Was | Now |\n| ---- | --- | --- |\n%s\n' "$changes")") ||
-		die "could not open the PR (branch $branch is pushed)"
+		die "could not open the PR (branch $cleanup_branch is pushed)"
 }
 
 cmd_sync() {
-	local dry_run=0 prev serial staging observed f item track url want n
+	local base serial observed f item track url want n
 	while [ $# -gt 0 ]; do
 		case "$1" in
 		--dry-run) dry_run=1 ;;
@@ -658,28 +810,59 @@ cmd_sync() {
 	done
 
 	local tool missing=()
-	for tool in curl jq gpg gpgv sha256sum git gh df find; do
+	for tool in curl jq gpg gpgv sha256sum git gh df find flock stat; do
 		command -v "$tool" >/dev/null || missing+=("$tool")
 	done
 	if [ -z "${VENTOY_STICK_TEST_ROOT:-}" ]; then
-		for tool in udisksctl lsblk findmnt sudo ventoy; do
+		for tool in udisksctl lsblk findmnt sudo; do
 			command -v "$tool" >/dev/null || missing+=("$tool")
 		done
 	fi
+	# Resolved once and used for both the version check and the upgrade:
+	# `sudo ventoy` would search sudo's secure_path, which does not include
+	# the per-user profile that provides it.
+	ventoy_bin="$(command -v ventoy)" || missing+=(ventoy)
 	[ ${#missing[@]} -eq 0 ] || die "missing tools: ${missing[*]}"
 	[ "$dry_run" -eq 1 ] || gh auth status >/dev/null 2>&1 || die "gh is not logged in (gh auth login)"
 
-	prev="$(jq -e . "$repo_root/ventoy/stick.json")" || die "ventoy/stick.json is not valid JSON"
-	serial="$(jq -er .serial <<<"$prev")" || die "ventoy/stick.json has no serial"
+	# Run from a git hook (or any caller exporting them), GIT_INDEX_FILE and
+	# friends would point the recording worktree's git at the wrong repo.
+	# shellcheck disable=SC2046 # a list of variable names
+	unset $(git rev-parse --local-env-vars)
+
+	staging="${VENTOY_STAGING:-${XDG_CACHE_HOME:-$HOME/.cache}/ventoy-stick}"
+	mkdir -p "$staging" || die "could not create $staging"
+	if [ "$dry_run" -eq 0 ]; then
+		exec 9>"$staging/.lock" || die "could not open $staging/.lock"
+		flock -n 9 || die "another ventoy-stick sync is running"
+	fi
+
+	# The record this run compares with and builds on: origin/main's.
+	git -C "$repo_root" fetch -q origin main || die "could not fetch origin/main"
+	base_ref="$(git -C "$repo_root" rev-parse origin/main)" || die "no origin/main"
+	base="$(git -C "$repo_root" show "$base_ref:ventoy/stick.json" | jq -e .)" ||
+		die "origin/main has no valid ventoy/stick.json"
+	serial="$(jq -er .serial <<<"$base")" || die "the record has no serial"
+	[ "$dry_run" -eq 1 ] || pending_prune "$base"
 
 	stick_locate "$serial"
 	stick_mount_data
-	stick_read "$prev"
+
+	# Partial copies left by a run that could not clean up (see
+	# remove_partials). A lock holder would be the only other writer.
+	if [ "$dry_run" -eq 0 ]; then
+		while IFS= read -r -d '' f; do
+			say "removing a partial copy left by an earlier run: ${f##*/}"
+			rm -f -- "$f" || die "could not remove $f"
+		done < <(find "$data_mnt" -maxdepth 1 -type f -name '.*.ventoy-sync.partial' -print0)
+	fi
+
+	stick_read "$base"
 	observed="$stick_record"
 	for f in "${unknown_files[@]}"; do say "not tracked, left alone: $f"; done
 	local shape='{ventoy, isos: (.isos | map_values({version, file}))}'
-	if [ "$(jq -S "$shape" <<<"$observed")" != "$(jq -S "$shape" <<<"$prev")" ]; then
-		say "note: the stick does not match ventoy/stick.json; going by the stick"
+	if [ "$(jq -S "$shape" <<<"$observed")" != "$(jq -S "$shape" <<<"$base")" ]; then
+		say "note: the stick does not match the record on origin/main; going by the stick"
 	fi
 
 	stick="$observed"
@@ -704,24 +887,21 @@ cmd_sync() {
 	want="$(jq -r '.[] | select(.id == "ventoy") | .want' <<<"$findings")"
 	if [ -n "$want" ]; then
 		local installed
-		installed="$(cat "$(dirname "$(readlink -f "$(command -v ventoy)")")/../share/ventoy/ventoy/version" 2>/dev/null)"
+		installed="$(cat "$(dirname "$(readlink -f "$ventoy_bin")")/../share/ventoy/ventoy/version" 2>/dev/null)"
 		[ "$installed" = "$want" ] ||
 			die "this desktop has Ventoy ${installed:-unknown}, not $want: rebuild it first (nothing was changed)"
 	fi
 
 	# 1. Download and verify everything before touching the stick.
-	staging="${VENTOY_STAGING:-${XDG_CACHE_HOME:-$HOME/.cache}/ventoy-stick}"
-	mkdir -p "$staging" || die "could not create $staging"
 	gnupg_home="$(mktemp -d)" || die "could not create a GnuPG home"
 	chmod 700 "$gnupg_home"
-	cleanup+=("rm -rf '$gnupg_home'")
 	local -a new_tracks=() new_files=() new_hashes=() replaced=()
 	while IFS= read -r item; do
 		[ -n "$item" ] || continue
 		track="$(jq -r .id <<<"$item")"
 		url="$(jq -r .download <<<"$item")"
 		[ -n "$url" ] || die "no download URL for $track"
-		want="$(download_verified "$track" "$url" "$staging")" || exit 1
+		want="$(download_verified "$track" "$url")" || exit 1
 		new_tracks+=("$track")
 		new_files+=("${url##*/}")
 		new_hashes+=("$want")
@@ -749,9 +929,9 @@ cmd_sync() {
 		say "Ventoy $have -> $want: unmounting the stick and running ventoy -u (answer its prompt)"
 		stick_unmount_all
 		if [ -n "${VENTOY_STICK_TEST_ROOT:-}" ]; then
-			ventoy -u "$stick_dev" || die "ventoy -u failed"
+			"$ventoy_bin" -u "$stick_dev" || die "ventoy -u failed"
 		else
-			sudo ventoy -u "$stick_dev" || die "ventoy -u failed"
+			sudo "$ventoy_bin" -u "$stick_dev" || die "ventoy -u failed"
 		fi
 		have="$(stick_ventoy_version)" || exit 1
 		[ "$have" = "$want" ] || die "the stick still has Ventoy $have, not $want (upgrade declined or failed)"
@@ -759,7 +939,7 @@ cmd_sync() {
 		stick_mount_data
 	fi
 
-	# 3. Copy, delete what is replaced, verify on the stick.
+	# 3. Copy, verify on the stick, install, delete what is replaced.
 	if [ ${#new_files[@]} -gt 0 ]; then
 		local need=0 free freeable=0 size
 		for n in "${!new_files[@]}"; do
@@ -778,19 +958,15 @@ cmd_sync() {
 			say "not enough space to copy before deleting; these must go first:"
 			printf '  %s\n' "${replaced[@]}" >&2
 			confirm "Delete them now?" || die "stopped: nothing copied"
-			for f in "${replaced[@]}"; do rm -f "$data_mnt/$f" || die "could not delete $f"; done
+			for f in "${replaced[@]}"; do rm -f -- "$data_mnt/$f" || die "could not delete $f"; done
 			replaced=()
 		fi
-		# Whatever stops this run from here on, no half-installed copy stays
-		# behind (renamed files are no longer .partial, so this is a no-op
-		# once everything is in place).
-		for n in "${!new_files[@]}"; do
-			cleanup+=("rm -f \"\$data_mnt/.${new_files[$n]}.partial\"")
-		done
-		for n in "${!new_files[@]}"; do
-			say "copying ${new_files[$n]} to the stick"
-			cp "$staging/${new_files[$n]}" "$data_mnt/.${new_files[$n]}.partial" ||
-				die "could not copy ${new_files[$n]}"
+		# This run's own partial names (no other run can write them: the
+		# lock is held), removed at exit unless installed.
+		partials=("${new_files[@]}")
+		for f in "${new_files[@]}"; do
+			say "copying $f to the stick"
+			cp -- "$staging/$f" "$data_mnt/$(partial_name "$f")" || die "could not copy $f"
 		done
 		sync
 		# Remount so the read-back comes from the stick, not the page cache.
@@ -801,38 +977,36 @@ cmd_sync() {
 		for n in "${!new_files[@]}"; do
 			f="${new_files[$n]}"
 			say "verifying $f on the stick"
-			if [ "$(sha256sum "$data_mnt/.$f.partial" | cut -d' ' -f1)" != "${new_hashes[$n]}" ]; then
+			if [ "$(sha256sum "$data_mnt/$(partial_name "$f")" | cut -d' ' -f1)" != "${new_hashes[$n]}" ]; then
 				die "$f read back from the stick does not match; nothing from this run was installed"
 			fi
 		done
-		# Install only once every copy has verified.
-		for f in "${new_files[@]}"; do
-			mv "$data_mnt/.$f.partial" "$data_mnt/$f" || die "could not rename $f into place"
+		# Install only once every copy has verified, and remember what was
+		# installed until a record carrying it is published.
+		for n in "${!new_files[@]}"; do
+			f="${new_files[$n]}"
+			mv -- "$data_mnt/$(partial_name "$f")" "$data_mnt/$f" || die "could not rename $f into place"
+			pending_add "$f" "$data_mnt/$f" "${new_hashes[$n]}"
 		done
+		partials=()
 	fi
 	if [ ${#replaced[@]} -gt 0 ]; then
 		say "replaced or no longer wanted:"
 		printf '  %s\n' "${replaced[@]}" >&2
 		if confirm "Delete them from the stick?"; then
-			for f in "${replaced[@]}"; do rm -f "$data_mnt/$f" || die "could not delete $f"; done
+			for f in "${replaced[@]}"; do rm -f -- "$data_mnt/$f" || die "could not delete $f"; done
 		else
 			say "kept; they will be offered again next time"
 		fi
 	fi
 	sync
 
-	# 4. Record what is on the stick now.
+	# 4. Record what is on the stick now, against origin/main's record.
 	local final
-	stick_read "$prev"
+	stick_read "$base"
 	final="$stick_record"
-	for n in "${!new_files[@]}"; do
-		final="$(jq -c --arg t "${new_tracks[$n]}" --arg f "${new_files[$n]}" --arg h "${new_hashes[$n]}" \
-			--arg d "$(date -u +%F)" \
-			'if .isos[$t].file == $f then .isos[$t] += {sha256: $h, written: $d} else . end' <<<"$final")" ||
-			die "could not update the record"
-	done
-	if [ "$(jq -S . <<<"$final")" = "$(jq -S . <<<"$prev")" ]; then
-		say "ventoy/stick.json already matches the stick; no PR needed"
+	if [ "$(jq -S . <<<"$final")" = "$(jq -S . <<<"$base")" ]; then
+		say "the record on origin/main already matches the stick; no PR needed"
 		return
 	fi
 	open_record_pr "$final"

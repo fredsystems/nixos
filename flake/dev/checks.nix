@@ -363,6 +363,7 @@
           pkgs.gnupg
           pkgs.git
           pkgs.findutils
+          pkgs.util-linux
           pkgs.coreutils
         ];
         text = ''
