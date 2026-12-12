@@ -287,6 +287,21 @@ check_windows() {
 		add_finding windows11 "" "$want" manual "$link" "not on the stick; download by hand"
 		return
 	fi
+	# Two namings, two version forms. Win11_<release>_<Lang>_x64[_vN].iso
+	# carries the release ("25H2 v2"); Windows11_Client_x64_<lang>_<build>.iso
+	# (Microsoft's naming from 26H2) carries only the build ("26300.9457"),
+	# which Fido's label also gives: "26H2 (Build 26300.9457 - 2026.09)".
+	if [[ "$have" =~ ^[0-9]+\.[0-9]+$ ]]; then
+		local build
+		[[ "$label" =~ \(Build\ ([0-9]+\.[0-9]+)\  ]] ||
+			die "no build number in Fido's Windows 11 label '$label'"
+		build="${BASH_REMATCH[1]}"
+		# A stick ahead of Fido (a build Fido has not listed yet) is fine.
+		if older "$have" "$build"; then
+			add_finding windows11 "$have" "$build ($want)" manual "$link" "download by hand"
+		fi
+		return
+	fi
 	have="$(normalise_windows "$have")" || die "unexpected windows11 version in stick.json"
 	# A stick ahead of Fido (a refresh Fido has not listed yet) is fine.
 	if older "$have" "$want"; then
@@ -411,6 +426,9 @@ track_of_file() {
 		printf 'nixos-graphical\t%s\n' "${BASH_REMATCH[1]}"
 	elif [[ "$f" =~ ^Win11_([0-9]{2}H[12])_[A-Za-z]+_x64(_v([0-9]+))?\.iso$ ]]; then
 		printf 'windows11\t%s v%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]:-1}"
+	elif [[ "$f" =~ ^Windows11_Client_x64_[a-z]{2}-[a-z]{2}_([0-9]+)_([0-9]+)\.iso$ ]]; then
+		# Microsoft's naming from 26H2 on: the build, not the release.
+		printf 'windows11\t%s.%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
 	fi
 }
 
@@ -614,7 +632,7 @@ stick_record=""
 superseded=()
 unknown_files=()
 stick_read() {
-	local base="$1" ventoy entries="" f tv track version isos="{}" item built best listing extra
+	local base="$1" ventoy entries="" f tv track version isos="{}" item built best listing extra rows pick aside
 	superseded=()
 	unknown_files=()
 	ventoy="$(stick_ventoy_version)" || exit 1
@@ -639,13 +657,29 @@ stick_read() {
 		[ -n "$track" ] || continue
 		# Newest version of this track wins; the version is the whole first
 		# field ("26H2 v10"), compared as a version.
-		best="$(awk -F'\t' -v t="$track" '$1 == t { print $2 "\t" $3 }' <<<"$entries" |
-			sort -t $'\t' -k1,1V | tail -n 1)"
+		rows="$(awk -F'\t' -v t="$track" '$1 == t { print $2 "\t" $3 }' <<<"$entries")"
+		pick="$rows"
+		aside=""
+		# Windows comes in two namings with versions that do not compare:
+		# releases ("26H2 v2") and builds ("26300.9457"), and sort -V would
+		# put any build above any release. With both on the stick, neither
+		# supersedes the other: the build-named one (Microsoft's current
+		# naming) is recorded, the newest release-named one is kept aside,
+		# and deleting whichever is older is left to you.
+		if [ "$track" = windows11 ] &&
+			grep -qE "^[0-9]+\.[0-9]+"$'\t' <<<"$rows" && grep -qvE "^[0-9]+\.[0-9]+"$'\t' <<<"$rows"; then
+			pick="$(grep -E "^[0-9]+\.[0-9]+"$'\t' <<<"$rows")"
+			aside="$(grep -vE "^[0-9]+\.[0-9]+"$'\t' <<<"$rows" | sort -t $'\t' -k1,1V | tail -n 1 | cut -f2)"
+		fi
+		best="$(sort -t $'\t' -k1,1V <<<"$pick" | tail -n 1)"
 		version="${best%%$'\t'*}"
 		f="${best#*$'\t'}"
-		while IFS=$'\t' read -r _ _ other; do
-			[ "$other" = "$f" ] || superseded+=("$other")
-		done < <(awk -F'\t' -v t="$track" '$1 == t' <<<"$entries")
+		if [ -n "$aside" ]; then
+			say "windows11: $f and $aside use different namings whose order is unknown; recording $f and keeping both -- delete the older one by hand"
+		fi
+		while IFS=$'\t' read -r _ other; do
+			[ "$other" = "$f" ] || [ "$other" = "$aside" ] || superseded+=("$other")
+		done <<<"$rows"
 
 		item="$(jq -c --arg t "$track" --arg f "$f" '.isos[$t] // {} | select(.file == $f)' <<<"$base")" ||
 			die "could not read the base record"
