@@ -49,6 +49,9 @@ in
         unique_id = "firing_alerts";
         command = lib.getExe firing;
         value_template = "{{ value_json.count }}";
+        # A failed command leaves `value` None, which on its own renders
+        # "unknown" while the entity still counts as available.
+        availability = "{{ value is not none and value != '' }}";
         json_attributes = [ "alerts" ];
         unit_of_measurement = "alerts";
         state_class = "measurement";

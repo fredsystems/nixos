@@ -59,6 +59,9 @@ in
           unique_id = "aircraft_overhead";
           command = lib.getExe overhead;
           value_template = "{{ value_json.count }}";
+          # A failed command leaves `value` None, which on its own renders
+          # "unknown" while the entity still counts as available.
+          availability = "{{ value is not none and value != '' }}";
           json_attributes = [ "nearby" ];
           unit_of_measurement = "aircraft";
           state_class = "measurement";
