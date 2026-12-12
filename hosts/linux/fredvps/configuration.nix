@@ -213,6 +213,7 @@ in
     ./discord-backup.nix
     ./freminal-bot.nix
     ./imageapi-metrics.nix
+    ./zabnatca.nix
   ];
 
   # Tailscale MagicDNS name — fill in your tailnet name, e.g. "fredvps.tail1234.ts.net"

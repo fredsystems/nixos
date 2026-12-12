@@ -121,6 +121,13 @@
       enabled: false,
     },
     {
+      // zabnatca.org's WordPress and MySQL on fredvps are held at the exact
+      // versions its old VPS runs until the migration is finished, so both
+      // hosts stay interchangeable for rollback. Remove this rule afterwards.
+      matchPackageNames: ["wordpress", "mysql"],
+      enabled: false,
+    },
+    {
       // sdr-enthusiasts images publish several parallel tag TRACKS in one
       // repository -- `latest-build-N`, `telegraf-build-N`, `vX-latest-build-N`
       // -- and the build counter restarts per track. docker-acarshub is pinned

@@ -58,6 +58,13 @@
       # fredvps host
       fredSite = "ghcr.io/fredsystems/fred-site:latest-build-8@sha256:53659b897364c139dc504e6824ae999febdfe96616fbf306b8681a493510ed81";
 
+      # fredvps: zabnatca.org, migrated from its old VPS. Held at the exact
+      # versions that host runs (see the Renovate rule disabling these two)
+      # until the migration is finished.
+      zabnatcaWordpress = "wordpress:6.9.0@sha256:afa48d92726dff93424bee1e750aa7d0ed36b9eea9a660b36f772fe2b0056b86";
+
+      zabnatcaMysql = "mysql:9.6.0@sha256:6b18d01fb632c0f568ace1cc1ebffb42d1d21bc1de86f6d3e8b7eb18278444d9";
+
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 
       tar1090 = "ghcr.io/sdr-enthusiasts/docker-tar1090:telegraf-build-1518@sha256:cebdaf02933c9f97098043c9687da298a12b13102dba3516eab3f9748aa9f8e6";
