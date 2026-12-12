@@ -57,6 +57,9 @@ die() {
 	exit 1
 }
 
+# fetch and redirect_of run inside $(...), where die only ends the subshell,
+# so every caller must `|| exit 1`; otherwise a failed or partial transfer
+# would be parsed as if it were complete.
 fetch() {
 	curl -fsSL --retry 3 "$1" || die "could not fetch $1"
 }
@@ -88,7 +91,7 @@ stick_get() {
 # compare <track> <want> <link> [action]: report a missing or outdated item.
 compare() {
 	local track="$1" want="$2" link="$3" action="${4:-update}" have
-	have="$(stick_get "$track" version)"
+	have="$(stick_get "$track" version)" || exit 1
 	if [ -z "$have" ]; then
 		add_finding "$track" "" "$want" add "$link" "not on the stick"
 	elif older "$have" "$want"; then
@@ -108,8 +111,8 @@ check_ventoy() {
 }
 
 check_fedora() {
-	local releases variant pattern track link file version
-	releases="$(fetch https://fedoraproject.org/releases.json)"
+	local releases variant pattern track newest link file version
+	releases="$(fetch https://fedoraproject.org/releases.json)" || exit 1
 	for variant in Workstation Server; do
 		case "$variant" in
 		Workstation)
@@ -121,14 +124,21 @@ check_fedora() {
 			track=fedora-server
 			;;
 		esac
-		# Only numbered releases: betas carry a "Beta" version.
-		link="$(jq -r --arg v "$variant" --arg p "$pattern" '
-			[.[] | select(.arch == "x86_64" and .variant == $v
-				and (.version | test("^[0-9]+$"))
-				and (.link | split("/") | last | test($p)))]
-			| sort_by(.version | tonumber) | last | .link // ""' <<<"$releases")" ||
+		# Pick the newest release first, then require its image to have the
+		# expected name: filtering by name first would fall back to an older
+		# release if a new one renamed its ISOs. Only numbered releases count;
+		# betas carry a "Beta" version.
+		newest="$(jq -r --arg v "$variant" '
+			[.[] | select(.arch == "x86_64" and .variant == $v and (.version | test("^[0-9]+$")))
+				| .version | tonumber] | max // ""' <<<"$releases")" ||
 			die "could not parse fedoraproject.org/releases.json"
-		[ -n "$link" ] || die "no Fedora $variant x86_64 ISO in releases.json"
+		[ -n "$newest" ] || die "no Fedora $variant x86_64 release in releases.json"
+		link="$(jq -r --arg v "$variant" --arg n "$newest" --arg p "$pattern" '
+			[.[] | select(.arch == "x86_64" and .variant == $v and .version == $n
+				and (.link | split("/") | last | test($p))) | .link] | unique
+			| if length == 1 then .[0] else "" end' <<<"$releases")" ||
+			die "could not parse fedoraproject.org/releases.json"
+		[ -n "$link" ] || die "Fedora $newest $variant has no single x86_64 ISO named like $pattern"
 		file="${link##*/}"
 		[[ "$file" =~ $pattern ]] || die "unexpected Fedora $variant file name '$file'"
 		version="${BASH_REMATCH[1]}"
@@ -138,7 +148,7 @@ check_fedora() {
 
 check_ubuntu() {
 	local meta lts interim kind track have
-	meta="$(fetch https://changelogs.ubuntu.com/meta-release)"
+	meta="$(fetch https://changelogs.ubuntu.com/meta-release)" || exit 1
 	# One "version<TAB>lts" line per supported release.
 	local releases
 	releases="$(awk '
@@ -163,7 +173,7 @@ check_ubuntu() {
 	for kind in desktop server; do
 		compare "ubuntu-$kind-lts" "$lts" "https://releases.ubuntu.com/$lts/"
 		track="ubuntu-$kind-interim"
-		have="$(stick_get "$track" version)"
+		have="$(stick_get "$track" version)" || exit 1
 		if [ -n "$interim" ]; then
 			compare "$track" "$interim" "https://releases.ubuntu.com/$interim/"
 		elif [ -n "$have" ]; then
@@ -175,7 +185,7 @@ check_ubuntu() {
 check_nixos() {
 	local listing releases rel target file version have built release_of_have age_days now link
 	local latest="" latest_file=""
-	listing="$(fetch 'https://nix-releases.s3.amazonaws.com/?delimiter=/&prefix=nixos/')"
+	listing="$(fetch 'https://nix-releases.s3.amazonaws.com/?delimiter=/&prefix=nixos/')" || exit 1
 	grep -q '<IsTruncated>false</IsTruncated>' <<<"$listing" ||
 		die "the nix-releases bucket listing is truncated or no longer an S3 listing"
 	releases="$(grep -oE '<Prefix>nixos/[0-9]{2}\.(05|11)/</Prefix>' <<<"$listing" |
@@ -185,7 +195,7 @@ check_nixos() {
 	# The release folder exists from the beta onwards, so the newest release
 	# is the newest whose channel ISO is not a beta build.
 	for rel in $(tac <<<"$releases"); do
-		target="$(redirect_of "https://channels.nixos.org/nixos-$rel/latest-nixos-graphical-x86_64-linux.iso")"
+		target="$(redirect_of "https://channels.nixos.org/nixos-$rel/latest-nixos-graphical-x86_64-linux.iso")" || exit 1
 		file="${target##*/}"
 		if [[ "$file" =~ ^nixos-graphical-${rel//./\\.}\.[0-9]+\.[0-9a-f]+-x86_64-linux\.iso$ ]]; then
 			latest="$rel"
@@ -200,7 +210,7 @@ check_nixos() {
 	version="${version%-x86_64-linux.iso}"
 	link="https://channels.nixos.org/nixos-$latest/latest-nixos-graphical-x86_64-linux.iso"
 
-	have="$(stick_get nixos-graphical version)"
+	have="$(stick_get nixos-graphical version)" || exit 1
 	if [ -z "$have" ]; then
 		add_finding nixos-graphical "" "$version" add "$link" "not on the stick"
 		return
@@ -208,7 +218,7 @@ check_nixos() {
 	[[ "$have" =~ ^([0-9]{2}\.(05|11))\.[0-9]+\.[0-9a-f]+$ ]] ||
 		die "unexpected nixos-graphical version '$have' in stick.json"
 	release_of_have="${BASH_REMATCH[1]}"
-	built="$(stick_get nixos-graphical built)"
+	built="$(stick_get nixos-graphical built)" || exit 1
 	[ -n "$built" ] || die "nixos-graphical in stick.json has no \"built\" date"
 	built="$(date -u -d "$built" +%s)" || die "unparsable nixos-graphical built date"
 	now="${VENTOY_STICK_NOW:-$(date -u +%s)}"
@@ -232,7 +242,7 @@ normalise_windows() {
 
 check_windows() {
 	local fido label want have
-	fido="$(fetch https://raw.githubusercontent.com/pbatard/Fido/master/Fido.ps1)"
+	fido="$(fetch https://raw.githubusercontent.com/pbatard/Fido/master/Fido.ps1)" || exit 1
 	# The first release string after the Windows 11 header is the newest.
 	label="$(awk '
 		/@\("Windows 11", "windows11"\)/ { found = 1; next }
@@ -241,14 +251,15 @@ check_windows() {
 	[ -n "$label" ] || die "no Windows 11 release in Fido's release table"
 	want="$(normalise_windows "$label")" || die "unexpected Windows 11 release label '$label' in Fido"
 
-	have="$(stick_get windows11 version)"
+	have="$(stick_get windows11 version)" || exit 1
 	local link="https://www.microsoft.com/software-download/windows11"
 	if [ -z "$have" ]; then
 		add_finding windows11 "" "$want" manual "$link" "not on the stick; download by hand"
 		return
 	fi
 	have="$(normalise_windows "$have")" || die "unexpected windows11 version in stick.json"
-	if [ "$have" != "$want" ]; then
+	# A stick ahead of Fido (a refresh Fido has not listed yet) is fine.
+	if older "$have" "$want"; then
 		add_finding windows11 "$have" "$want" manual "$link" "download by hand"
 	fi
 }

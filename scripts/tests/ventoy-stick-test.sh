@@ -28,7 +28,8 @@ BASH_BIN="$(command -v bash)"
 
 # curl serves one fixture file per upstream URL (a missing file is an HTTP
 # error). For `-w %{redirect_url}` it prints the fixture's content, which is
-# the redirect target.
+# the redirect target. When $MOCK_PARTIAL names a fixture, curl prints it and
+# then fails, like a transfer cut off after a usable prefix.
 {
 	echo "#!$BASH_BIN"
 	cat <<'MOCK'
@@ -45,6 +46,7 @@ https://raw.githubusercontent.com/pbatard/Fido/master/Fido.ps1) f=fido ;;
 esac
 [ -f "$MOCK_FIXTURES/$f" ] || exit 22
 cat "$MOCK_FIXTURES/$f"
+[ "$f" != "${MOCK_PARTIAL:-}" ] || exit 18
 MOCK
 } >"$work/bin/curl"
 
@@ -157,7 +159,7 @@ stick_json() {
 # A world where the "current" stick below is up to date.
 reset() {
 	rm -f "$fx"/*
-	export MOCK_VENTOY=1.1.18
+	export MOCK_VENTOY=1.1.18 MOCK_PARTIAL=
 	fedora_fixture 45
 	ubuntu_fixture '26.04.1 LTS' '25.10'
 	s3_fixture 25.11 26.05 26.11
@@ -181,10 +183,11 @@ expect() {
 	jq -e "$2" "$work/out" >/dev/null || bad "$1: findings do not satisfy '$2': $(jq -c . "$work/out")"
 }
 
-# refused <name> <pattern expected on stderr>
+# refused <name> <pattern expected on stderr>: exit 1 and no findings.
 refused() {
 	run
 	[ "$status" -eq 1 ] || bad "$1: exit $status, expected 1"
+	[ ! -s "$work/out" ] || bad "$1: printed findings despite failing: $(cat "$work/out")"
 	grep -q -- "$2" "$work/err" || bad "$1: stderr lacks '$2': $(cat "$work/err")"
 }
 
@@ -202,6 +205,11 @@ expect 'current' '. == []'
 reset
 stick_json 1.1.18 45-1.4 26.04.1 26.11.937.dd3cfcafd316 2026-12-04 '26H2 v1'
 expect 'windows v1' '. == []'
+
+# Windows: a refresh Fido has not listed yet is ahead, not a downgrade.
+reset
+stick_json 1.1.18 45-1.4 26.04.1 26.11.937.dd3cfcafd316 2026-12-04 '26H2 v2'
+expect 'windows ahead of fido' '. == []'
 
 # --- Behind ---------------------------------------------------------------
 
@@ -290,7 +298,24 @@ refused 'fedora gone' 'could not fetch https://fedoraproject.org/releases.json'
 
 reset
 jq 'map(select(.link | test("Server-dvd") | not))' "$fx/fedora" >"$work/f" && mv "$work/f" "$fx/fedora"
-refused 'fedora dvd renamed' 'no Fedora Server x86_64 ISO'
+refused 'fedora dvd renamed' 'Fedora 45 Server has no single x86_64 ISO'
+
+# A new release that renamed its ISOs must not fall back to the older one
+# (which the stick already has, so it would read as "up to date").
+reset
+jq '. + [
+	{version: "46", arch: "x86_64", variant: "Workstation",
+	 link: "https://example.invalid/46/Fedora-Workstation-46-1.1-x86_64.iso"}
+]' "$fx/fedora" >"$work/f" && mv "$work/f" "$fx/fedora"
+refused 'fedora newest renamed' 'Fedora 46 Workstation has no single x86_64 ISO'
+
+# Transfers cut off after a usable prefix are errors, even where the prefix
+# alone would parse as "up to date".
+for f in fedora ubuntu s3 channel-26.11 fido; do
+	reset
+	export MOCK_PARTIAL="$f"
+	refused "partial $f" 'could not fetch'
+done
 
 reset
 ubuntu_fixture '26.04.1 LTS' '26.10.1beta'

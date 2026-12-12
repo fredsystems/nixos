@@ -32,6 +32,14 @@ permissions:
   contents: read
   issues: write
 
+# A push and the scheduled dispatch can overlap; serialise them so only one
+# run at a time looks up and changes the sticky issue (two concurrent runs
+# could each find none and open one). Never cancel: a cancelled run would
+# drop a check.
+concurrency:
+  group: track-ventoy-stick
+  cancel-in-progress: false
+
 jobs:
   check:
     name: Check the Ventoy stick
@@ -59,16 +67,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+        # No `|| true`: a failed lookup must fail the run, not read as "no
+        # issue" (which would open a duplicate or skip the close).
         run: |
           existing="$(gh issue list \
             --repo "$REPO" \
             --state open \
             --search 'in:body "track-ventoy-stick:sticky"' \
             --json number \
-            --jq '.[0].number' || true)"
-          if [[ "$existing" == "null" ]]; then
-            existing=""
-          fi
+            --jq '.[0].number // ""')"
           echo "number=$existing" >> "$GITHUB_OUTPUT"
           echo "Sticky issue: ${existing:-none}" >&2
 
