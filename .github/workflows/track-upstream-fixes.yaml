@@ -48,6 +48,14 @@ permissions:
   contents: read
   issues: write
 
+# The weekly dispatch and the push trigger (manifest or flake.lock changes)
+# can overlap; serialise them so only one run at a time looks up and changes
+# the sticky issue (two concurrent runs could each find none and open one).
+# Never cancel: a cancelled run would drop a check.
+concurrency:
+  group: track-upstream-fixes
+  cancel-in-progress: false
+
 jobs:
   check:
     name: Check tracked upstream fixes
@@ -84,16 +92,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+        # No `|| true`: a failed lookup must fail the run, not read as "no
+        # issue" (which would open a duplicate sticky issue, or skip closing
+        # the existing one).
         run: |
           existing="$(gh issue list \
             --repo "$REPO" \
             --state open \
             --search 'in:body "track-upstream-fixes:sticky"' \
             --json number \
-            --jq '.[0].number' || true)"
-          if [[ "$existing" == "null" ]]; then
-            existing=""
-          fi
+            --jq '.[0].number // ""')"
           echo "number=$existing" >> "$GITHUB_OUTPUT"
           echo "Sticky issue: ${existing:-none}" >&2
 
