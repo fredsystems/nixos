@@ -51,5 +51,8 @@ jobs:
           # default behaviour would leave the token in .git/config on disk.
           persist-credentials: false
 
+      # The runner's PATH has neither curl nor python3; take them from this
+      # repo's nixpkgs pin. (Without them the script used to report
+      # Prometheus "unreachable" and skip, so this check never ran in CI.)
       - name: Check referenced metrics resolve
-        run: ./scripts/check-alert-metrics.sh
+        run: nix shell --inputs-from . nixpkgs#curl nixpkgs#python3 -c ./scripts/check-alert-metrics.sh

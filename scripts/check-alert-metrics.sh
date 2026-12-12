@@ -44,7 +44,18 @@ if [[ ! -d ${RULES_DIR} ]]; then
     exit 1
 fi
 
-# Reachability probe first, so an unreachable Prometheus is reported as that
+# Tools first: the probe below is `if ! curl ...`, so a missing curl would
+# read as "Prometheus unreachable". That is how this check passed in CI for
+# weeks without running -- the self-hosted runner's PATH has no curl or
+# python3, and the old SKIPPED path turned "command not found" into a pass.
+for tool in curl python3; do
+    if ! command -v "${tool}" >/dev/null 2>&1; then
+        echo "error: ${tool} is not on PATH; the rules were NOT checked." >&2
+        exit 1
+    fi
+done
+
+# Reachability probe next, so an unreachable Prometheus is reported as that
 # rather than as every metric being missing.
 if ! curl -sfG --max-time 10 "${PROM_URL}/api/v1/status/buildinfo" >/dev/null 2>&1; then
     echo "error: Prometheus at ${PROM_URL} is unreachable; the rules were NOT checked." >&2
