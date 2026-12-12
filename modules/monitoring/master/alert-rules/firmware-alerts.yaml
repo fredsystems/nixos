@@ -4,7 +4,13 @@ groups:
       - alert: FwupdUpdatesAvailable
         # Long for: window — firmware updates appear continuously and we
         # only want a nudge, not an immediate page.
-        expr: fwupd_updates_available > 0
+        #
+        # Guarded on scrape_success == 1, like the other fwupd rules: the
+        # collector leaves the update metrics out when fwupdmgr fails, and
+        # FwupdUpdatesScrapeFailing reports that case.
+        expr: |
+          fwupd_updates_available > 0
+          and on (host) (fwupd_updates_scrape_success == 1)
         for: 24h
         labels:
           severity: info
@@ -35,10 +41,26 @@ groups:
       - alert: FwupdCriticalUpdate
         # Critical / high urgency firmware (per LVFS metadata) should not
         # sit for a full day before notification.
-        expr: max by (host) (fwupd_device_update_info{urgency=~"critical|high"}) > 0
+        expr: |
+          max by (host) (fwupd_device_update_info{urgency=~"critical|high"}) > 0
+          and on (host) (fwupd_updates_scrape_success == 1)
         for: 1h
         labels:
           severity: warning
         annotations:
           summary: "Critical firmware update available on {{ $labels.host }}"
           description: "fwupd reports at least one critical- or high-urgency firmware update on {{ $labels.host }}. Run `fwupdmgr get-updates` for details and `fwupdmgr update` to apply."
+
+      - alert: FwupdUpdatesScrapeFailing
+        # fwupdmgr get-updates failed (daemon down, D-Bus, metadata), so this
+        # host's firmware updates are unmonitored and the two rules above are
+        # suppressed for it. Before the scrape_success metric existed this
+        # read as "no updates" and nothing fired. 1h rides out a transient
+        # failure across the 30-minute collector interval.
+        expr: fwupd_updates_scrape_success == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cannot check firmware updates on {{ $labels.host }}"
+          description: "`fwupdmgr get-updates --json` is failing on {{ $labels.host }}, so its firmware updates are unmonitored and the fwupd update alerts are suppressed for it. Check `journalctl -u fwupd-updates-metric` and `systemctl status fwupd`."

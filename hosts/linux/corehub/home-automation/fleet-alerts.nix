@@ -24,9 +24,20 @@ let
     | { count: length, alerts: . }
   '';
 
-  firing = pkgs.writeShellScript "firing-alerts" ''
-    ${lib.getExe pkgs.curl} -sf -m 5 '${alertmanager}' | ${lib.getExe pkgs.jq} -c -f ${trim}
-  '';
+  # writeShellApplication for pipefail: without it the pipeline's status is
+  # jq's, and jq exits 0 on the empty input a failed curl leaves, so Home
+  # Assistant got a "successful" empty reading instead of marking the sensor
+  # unavailable.
+  firing = pkgs.writeShellApplication {
+    name = "firing-alerts";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = ''
+      curl -sf -m 5 '${alertmanager}' | jq -c -f ${trim}
+    '';
+  };
 in
 {
   services.home-assistant.extraComponents = [ "command_line" ];
@@ -36,8 +47,11 @@ in
       sensor = {
         name = "Firing alerts";
         unique_id = "firing_alerts";
-        command = toString firing;
+        command = lib.getExe firing;
         value_template = "{{ value_json.count }}";
+        # A failed command leaves `value` None, which on its own renders
+        # "unknown" while the entity still counts as available.
+        availability = "{{ value is not none and value != '' }}";
         json_attributes = [ "alerts" ];
         unit_of_measurement = "alerts";
         state_class = "measurement";

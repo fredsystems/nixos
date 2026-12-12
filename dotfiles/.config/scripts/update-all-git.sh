@@ -21,6 +21,7 @@ fi
 UPDATED_DIRS=()
 STASHED_DIRS=()
 SKIPPED_DIRS=()
+FAILED_DIRS=()
 
 echo "Working....."
 
@@ -76,8 +77,15 @@ for dir in $(find "$path" -name ".git" | cut -c 1- | rev | cut -c 6- | rev); do
     continue
   fi
 
-  # only output the result of the pull if there was changes
-  if git pull | grep -vq 'Already up to'; then
+  # Judge the pull by its exit status, not its output: a merge conflict
+  # prints no "Already up to", and a network or auth failure prints nothing
+  # on stdout at all, so grepping the output reported the first as "changes
+  # pulled" and silently dropped the second.
+  if ! pull_output="$(git pull 2>&1)"; then
+    echo "Pull FAILED in $dir:"
+    while IFS= read -r line; do echo "  $line"; done <<<"$pull_output"
+    FAILED_DIRS+=("$dir")
+  elif ! grep -q 'Already up to' <<<"$pull_output"; then
     echo "Changes pulled in $dir"
     UPDATED_DIRS+=("$dir")
   fi
@@ -109,4 +117,12 @@ else
   for dir in "${SKIPPED_DIRS[@]}"; do
     echo "$dir"
   done
+fi
+
+if [ ${#FAILED_DIRS[@]} -ne 0 ]; then
+  echo -e "\nPull FAILED in the following directories (conflict, network or auth; see above):"
+  for dir in "${FAILED_DIRS[@]}"; do
+    echo "$dir"
+  done
+  exit 1
 fi

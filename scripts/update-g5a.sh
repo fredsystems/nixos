@@ -62,7 +62,9 @@ hash="$(nix flake prefetch --json "github:gengwg/g5a/${tag}" | jq -er .hash)" ||
 
 # From here on the pin file is rewritten, so any exit other than the final
 # success puts the original back -- including a signal mid-build.
-original="$(cat "$pin_file")"
+# The trap restores from this, so an unreadable pin must stop here: an empty
+# $original would be written back over the real pin on any later exit.
+original="$(cat "$pin_file")" || die "could not read $pin_file"
 committed=0
 trap '[ "$committed" = 1 ] || printf "%s\n" "$original" >"$pin_file"' EXIT
 trap 'exit 1' INT TERM HUP

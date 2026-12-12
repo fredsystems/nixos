@@ -8,8 +8,8 @@
 # the PromQL is valid -- so this is the backstop.
 #
 # Runs on the self-hosted Linux runner because it needs to reach the
-# monitoring LAN. The script exits 0 with a SKIPPED notice if Prometheus is
-# unreachable, so this never fails spuriously.
+# monitoring LAN. If Prometheus is unreachable the script fails: the rules
+# were not checked, and a green run would say they had been.
 name: Check Alert Metrics
 
 on:
@@ -50,6 +50,18 @@ jobs:
           # The workspace persists between jobs on a self-hosted runner, so the
           # default behaviour would leave the token in .git/config on disk.
           persist-credentials: false
+          # Full history: on a pull request the script diffs against the base
+          # commit to tell metrics this PR introduces from missing ones.
+          fetch-depth: 0
 
+      # The runner's PATH has neither curl nor python3; take them from this
+      # repo's nixpkgs pin. (Without them the script used to report
+      # Prometheus "unreachable" and skip, so this check never ran in CI.)
+      #
+      # BASE_REF (pull requests only) lets a metric this PR adds together
+      # with its producer pass as PENDING: it cannot exist in Prometheus
+      # before the PR is deployed. workflow_dispatch checks strictly.
       - name: Check referenced metrics resolve
-        run: ./scripts/check-alert-metrics.sh
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: nix shell --inputs-from . nixpkgs#curl nixpkgs#python3 -c ./scripts/check-alert-metrics.sh
