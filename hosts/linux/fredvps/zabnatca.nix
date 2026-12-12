@@ -32,44 +32,63 @@ in
 {
   networking.firewall.allowedTCPPorts = [ testPort ];
 
-  services.nginx.virtualHosts."zabnatca-test" = {
-    serverName = "fredclausen.com";
-    onlySSL = true;
-    useACMEHost = "fredclausen.com";
-    listen = [
-      {
-        addr = "0.0.0.0";
-        port = testPort;
-        ssl = true;
-      }
-      {
-        addr = "[::]";
-        port = testPort;
-        ssl = true;
-      }
-    ];
+  services.nginx.virtualHosts = {
+    # A second name for the site. On the old host it proxied to the same
+    # WordPress, which 301'd its home page to zabnatca.org (the configured
+    # home URL) and served deep links under this name. A redirect that keeps
+    # the path reaches the same pages, and needs no change when zabnatca.org
+    # moves.
+    "natca.cloud" = {
+      forceSSL = true;
+      enableACME = true;
+      serverAliases = [ "www.natca.cloud" ];
 
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:${toString wordpressPort}";
-
-      # The recommended set, except Host carries the port. WordPress compares
-      # the request's host against WP_HOME and 301s on any mismatch, so with
-      # $host (which strips the port) every page redirected to itself forever.
-      # A literal rather than $http_host: that is client-controlled, and this
-      # vhost only ever serves one address anyway.
-      recommendedProxySettings = false;
-      extraConfig = ''
-        proxy_set_header Host "fredclausen.com:${toString testPort}";
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host "fredclausen.com:${toString testPort}";
-        proxy_set_header X-Forwarded-Server $hostname;
-        client_max_body_size 64m;
-      '';
+      globalRedirect = "zabnatca.org";
+      # The PHP guard even though nothing here runs PHP: wp-admin and
+      # wp-login.php were real pages under this name, and the default guard
+      # 444s them, which the nginx-probe jail turns into a host-wide ban.
+      extraConfig = hardenPhpVhost "";
     };
 
-    extraConfig = hardenPhpVhost "";
+    "zabnatca-test" = {
+      serverName = "fredclausen.com";
+      onlySSL = true;
+      useACMEHost = "fredclausen.com";
+      listen = [
+        {
+          addr = "0.0.0.0";
+          port = testPort;
+          ssl = true;
+        }
+        {
+          addr = "[::]";
+          port = testPort;
+          ssl = true;
+        }
+      ];
+
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${toString wordpressPort}";
+
+        # The recommended set, except Host carries the port. WordPress compares
+        # the request's host against WP_HOME and 301s on any mismatch, so with
+        # $host (which strips the port) every page redirected to itself forever.
+        # A literal rather than $http_host: that is client-controlled, and this
+        # vhost only ever serves one address anyway.
+        recommendedProxySettings = false;
+        extraConfig = ''
+          proxy_set_header Host "fredclausen.com:${toString testPort}";
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_set_header X-Forwarded-Host "fredclausen.com:${toString testPort}";
+          proxy_set_header X-Forwarded-Server $hostname;
+          client_max_body_size 64m;
+        '';
+      };
+
+      extraConfig = hardenPhpVhost "";
+    };
   };
 
   systemd.tmpfiles.rules = [
