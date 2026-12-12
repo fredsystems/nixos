@@ -3,7 +3,12 @@
 #
 # Both images are held at the versions that host runs (see
 # modules/data/docker-image-pins.nix and the matching Renovate rule) so the
-# two hosts stay interchangeable until DNS moves.
+# two hosts stay interchangeable while the old one is kept for rollback.
+#
+# Not here yet: daloRADIUS, which the old host served on :8888 (operators)
+# and :888 (user portal). Until RADIUS migrates, it is reached by the old
+# host's IP, http://86.38.218.239:8888, since zabnatca.org:8888 now lands
+# here, where nothing listens on either port.
 #
 # The database is not a copy of the old data directory. It is initialised
 # fresh from the env below and loaded from a `mysqldump` of the old host, so
@@ -18,21 +23,24 @@ let
 
   # Loopback only; nginx.nix fronts it.
   wordpressPort = 8090;
-
-  # TEMPORARY: until zabnatca.org points here, the site is tested at
-  # https://fredclausen.com:<testPort>, reusing that domain's certificate.
-  # WordPress redirects every request to its configured home URL, and the
-  # database says http://zabnatca.org, so without the WP_HOME override below
-  # the test port would bounce straight back to the old host. Overridden in
-  # env rather than in the database so the imported data stays identical to
-  # the old host's. Delete the port, the vhost and the override at cutover.
-  testPort = 8444;
-  testUrl = "https://fredclausen.com:${toString testPort}";
 in
 {
-  networking.firewall.allowedTCPPorts = [ testPort ];
-
   services.nginx.virtualHosts = {
+    "zabnatca.org" = {
+      forceSSL = true;
+      enableACME = true;
+      serverAliases = [ "www.zabnatca.org" ];
+
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${toString wordpressPort}";
+        extraConfig = ''
+          client_max_body_size 64m;
+        '';
+      };
+
+      extraConfig = hardenPhpVhost "";
+    };
+
     # A second name for the site. On the old host it proxied to the same
     # WordPress, which 301'd its home page to zabnatca.org (the configured
     # home URL) and served deep links under this name. A redirect that keeps
@@ -47,46 +55,6 @@ in
       # The PHP guard even though nothing here runs PHP: wp-admin and
       # wp-login.php were real pages under this name, and the default guard
       # 444s them, which the nginx-probe jail turns into a host-wide ban.
-      extraConfig = hardenPhpVhost "";
-    };
-
-    "zabnatca-test" = {
-      serverName = "fredclausen.com";
-      onlySSL = true;
-      useACMEHost = "fredclausen.com";
-      listen = [
-        {
-          addr = "0.0.0.0";
-          port = testPort;
-          ssl = true;
-        }
-        {
-          addr = "[::]";
-          port = testPort;
-          ssl = true;
-        }
-      ];
-
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:${toString wordpressPort}";
-
-        # The recommended set, except Host carries the port. WordPress compares
-        # the request's host against WP_HOME and 301s on any mismatch, so with
-        # $host (which strips the port) every page redirected to itself forever.
-        # A literal rather than $http_host: that is client-controlled, and this
-        # vhost only ever serves one address anyway.
-        recommendedProxySettings = false;
-        extraConfig = ''
-          proxy_set_header Host "fredclausen.com:${toString testPort}";
-          proxy_set_header X-Real-IP $remote_addr;
-          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-          proxy_set_header X-Forwarded-Proto $scheme;
-          proxy_set_header X-Forwarded-Host "fredclausen.com:${toString testPort}";
-          proxy_set_header X-Forwarded-Server $hostname;
-          client_max_body_size 64m;
-        '';
-      };
-
       extraConfig = hardenPhpVhost "";
     };
   };
@@ -128,7 +96,7 @@ in
       #
       # Memory caps. On the old host this image sat at 570 MB for a 3 MB
       # database, almost all of it performance_schema and the default 128 MB
-      # buffer pool, and this host has about 500 MB to spare.
+      # buffer pool. Capped, it runs at about 230 MB here.
       exec = "--performance-schema=OFF --innodb-buffer-pool-size=32M --max-connections=30";
     }
     {
@@ -140,7 +108,6 @@ in
         WORDPRESS_DB_HOST = "zabnatca-db";
         WORDPRESS_DB_USER = "zab";
         WORDPRESS_DB_NAME = "zabnatca";
-        WORDPRESS_CONFIG_EXTRA = "define('WP_HOME', '${testUrl}'); define('WP_SITEURL', '${testUrl}');";
       };
       environmentFiles = [ config.sops.secrets."docker/fredvps/zabnatca-wordpress.env".path ];
 
