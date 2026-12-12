@@ -95,9 +95,18 @@ jobs:
               "\(if .link == "" then .action else "[\(.action)](\(.link))" end) | " +
               "\(.note) |"' <<<"$FINDINGS"
             echo
-            echo "Then record what is on the stick in \`ventoy/stick.json\`"
-            echo "(version, file, and \`built\` for NixOS) and merge it; this"
-            echo "issue closes on the next check that finds nothing behind."
+            echo "Plug the stick into a desktop and run, from the nixos checkout:"
+            echo
+            echo '```sh'
+            echo "scripts/ventoy-stick.sh sync --dry-run   # the plan"
+            echo "scripts/ventoy-stick.sh sync             # do it"
+            echo '```'
+            echo
+            echo "It downloads and verifies the ISOs, upgrades Ventoy, updates the"
+            echo "stick and opens a PR recording it in \`ventoy/stick.json\`. Items"
+            echo "marked manual (Windows) must be copied to the stick by hand first;"
+            echo "sync then records them. This issue closes on the next check after"
+            echo "that PR merges."
             echo
             echo "<!-- track-ventoy-stick:sticky -->"
           } > "$RUNNER_TEMP/issue-body.md"
