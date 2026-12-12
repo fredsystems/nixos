@@ -8,8 +8,8 @@
 # the PromQL is valid -- so this is the backstop.
 #
 # Runs on the self-hosted Linux runner because it needs to reach the
-# monitoring LAN. The script exits 0 with a SKIPPED notice if Prometheus is
-# unreachable, so this never fails spuriously.
+# monitoring LAN. If Prometheus is unreachable the script fails: the rules
+# were not checked, and a green run would say they had been.
 name: Check Alert Metrics
 
 on:

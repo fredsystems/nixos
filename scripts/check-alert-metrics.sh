@@ -27,9 +27,12 @@
 # Usage:
 #   scripts/check-alert-metrics.sh [PROMETHEUS_BASE_URL]
 #
-# Exits 0 if all metrics resolve, or if Prometheus is unreachable (so CI on a
-# runner without LAN access does not fail spuriously). Exits 1 if any
-# referenced metric has no series.
+# Exits 0 if all metrics resolve. Exits 1 if any referenced metric has no
+# series, or if Prometheus is unreachable: a check that could not run is not a
+# pass. It used to exit 0 with a SKIPPED notice there, which put a green tick
+# on a PR whose rules had not been checked at all. The workflow runs on a
+# self-hosted runner on the monitoring LAN, so unreachable means Prometheus or
+# the network is down, which is worth a red run.
 set -euo pipefail
 
 PROM_URL="${1:-http://192.168.31.20:9090}"
@@ -41,12 +44,12 @@ if [[ ! -d ${RULES_DIR} ]]; then
     exit 1
 fi
 
-# Reachability probe first. A runner that cannot see the LAN must skip rather
-# than fail, otherwise this check becomes something people learn to ignore.
+# Reachability probe first, so an unreachable Prometheus is reported as that
+# rather than as every metric being missing.
 if ! curl -sfG --max-time 10 "${PROM_URL}/api/v1/status/buildinfo" >/dev/null 2>&1; then
-    echo "SKIPPED: Prometheus at ${PROM_URL} is unreachable."
-    echo "         This check only runs where the monitoring LAN is reachable."
-    exit 0
+    echo "error: Prometheus at ${PROM_URL} is unreachable; the rules were NOT checked." >&2
+    echo "       This check needs the monitoring LAN (the self-hosted runner)." >&2
+    exit 1
 fi
 
 echo "Prometheus: ${PROM_URL}"
