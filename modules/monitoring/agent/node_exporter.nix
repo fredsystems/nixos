@@ -900,6 +900,7 @@ in
           ExecStart = pkgs.writeShellScript "fwupd-updates-metric.sh" ''
             set -u
             FWUPDMGR=${config.services.fwupd.package}/bin/fwupdmgr
+            GDBUS=${lib.getExe' pkgs.glib.bin "gdbus"}
             JQ=${pkgs.jq}/bin/jq
             HOST="${config.networking.hostName}"
             OUT=/var/lib/node_exporter/textfiles/fwupd_updates.prom
@@ -925,6 +926,37 @@ in
               OK=1
             else
               echo "fwupdmgr get-updates --json failed (exit $RC) or returned no device list" >&2
+            fi
+
+            # That exit 0 is not the whole story: the JSON path asks for each
+            # supported device's upgrades and silently skips the device on ANY
+            # error -- including the normal "nothing to do", so its output
+            # cannot tell "no updates" from "lookup failed". Ask the daemon
+            # for each supported device directly and judge by the D-Bus error
+            # name, which is API: NothingToDo is the healthy answer, anything
+            # else means this device was not checked.
+            if [ "$OK" -eq 1 ]; then
+              # Two steps, not a pipe: this script has no pipefail, so a
+              # failing fwupdmgr would hide behind jq's exit 0 on empty input.
+              IDS=""
+              if ! DEVICES=$("$FWUPDMGR" get-devices --json) ||
+                ! IDS=$(printf '%s' "$DEVICES" | "$JQ" -r '
+                  if (.Devices | type) == "array" then .Devices[] else error("no device list") end
+                  | select((.Flags // []) | index("supported")) | .DeviceId'); then
+                OK=0
+                echo "fwupdmgr get-devices --json failed or returned no device list" >&2
+              fi
+              for ID in $IDS; do
+                ERR=$("$GDBUS" call --system --dest org.freedesktop.fwupd --object-path / \
+                  --method org.freedesktop.fwupd.GetUpgrades "$ID" 2>&1 >/dev/null) && continue
+                case "$ERR" in
+                  *GDBus.Error:org.freedesktop.fwupd.NothingToDo:*) ;;
+                  *)
+                    OK=0
+                    echo "GetUpgrades failed for device $ID: $ERR" >&2
+                    ;;
+                esac
+              done
             fi
 
             {

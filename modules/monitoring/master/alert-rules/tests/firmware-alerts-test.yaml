@@ -141,17 +141,21 @@ tests:
               description: "`fwupdmgr get-updates --json` is failing on daytona, so its firmware updates are unmonitored and the fwupd update alerts are suppressed for it. Check `journalctl -u fwupd-updates-metric` and `systemctl status fwupd`."
 
   # The guard itself: update series left over from an earlier good scrape
-  # must not fire while the current scrape is failing.
+  # must not fire while the current scrape is failing. Long enough to cover
+  # FwupdUpdatesAvailable's 24h `for`, so removing either guard fails here.
   - interval: 1m
     name: fwupd update rules suppressed while the scrape fails
     input_series:
       - series: 'fwupd_updates_scrape_success{host="daytona"}'
-        values: "0+0x120"
+        values: "0+0x1500"
       - series: 'fwupd_updates_available{host="daytona"}'
-        values: "2+0x120"
+        values: "2+0x1500"
       - series: 'fwupd_device_update_info{host="daytona",device="TPM",vendor="Infineon",version_current="1",version_available="2",urgency="high"}'
-        values: "1+0x120"
+        values: "1+0x1500"
     alert_rule_test:
       - eval_time: 90m
         alertname: FwupdCriticalUpdate
+        exp_alerts: []
+      - eval_time: 1450m
+        alertname: FwupdUpdatesAvailable
         exp_alerts: []
