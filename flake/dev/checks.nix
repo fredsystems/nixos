@@ -346,6 +346,24 @@
         '';
       };
 
+      # Hermetic tests for .github/scripts/check-upstream-fixes.sh with a
+      # mock gh and nix: "could not check" (exit 2) must never read as "not
+      # resolved yet", because track-upstream-fixes.yaml closes its sticky
+      # issue when nothing resolves.
+      checkUpstreamFixesCheck = pkgs.writeShellApplication {
+        name = "check-check-upstream-fixes";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.git
+          pkgs.gnugrep
+          pkgs.gnused
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/check-upstream-fixes-test.sh
+        '';
+      };
+
       # Hermetic tests for `scripts/ventoy-stick.sh check`, which
       # track-ventoy-stick.yaml runs, with a mock curl and nix: each track's
       # staleness rule, and that an upstream source that disappears or
@@ -714,6 +732,14 @@
               name = "g5a updater tests";
               entry = "${pkgs.lib.getExe updateG5aCheck}";
               files = "^scripts/(update-g5a|tests/update-g5a-test)\\.sh$";
+              pass_filenames = false;
+            };
+
+            check-upstream-fixes = {
+              enable = true;
+              name = "upstream-fix checker tests";
+              entry = "${pkgs.lib.getExe checkUpstreamFixesCheck}";
+              files = "^(\\.github/scripts/check-upstream-fixes|scripts/tests/check-upstream-fixes-test)\\.sh$";
               pass_filenames = false;
             };
 
@@ -1255,6 +1281,18 @@
           ''
             cd ${self}
             check-update-g5a
+            touch "$out"
+          '';
+
+      check-upstream-fixes =
+        pkgs.runCommand "check-upstream-fixes-check"
+          {
+            nativeBuildInputs = [ checkUpstreamFixesCheck ];
+          }
+          ''
+            cd ${self}
+            export HOME="$TMPDIR"
+            check-check-upstream-fixes
             touch "$out"
           '';
 
