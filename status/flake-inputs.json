@@ -52,6 +52,17 @@
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "d9e5477583b8de016461580559b96bf981ca05db"
     },
+    "nixpkgs-stable": {
+      "bases": {
+        "darwin": "6ad0cc700562af6fb02d1ce0c3f0d7fc3d5a0b71a75865c95b1647383d811906"
+      },
+      "classified_at": "2026-12-12T07:19:30Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "4d32be5ef474bfdd57d7074c70e61e1f029b62af",
+      "upstream_rev": "66c57d8321982360dbdfea29dc7815778ae28b97"
+    },
     "precommit-base": {
       "bases": {
         "darwin": "6ad0cc700562af6fb02d1ce0c3f0d7fc3d5a0b71a75865c95b1647383d811906",
