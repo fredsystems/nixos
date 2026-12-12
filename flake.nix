@@ -233,6 +233,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The Freminal project's Discord bot. Only fredvps runs it, and fredvps is
+    # a stable-channel server, so it follows nixpkgs-stable. Its Rust toolchain
+    # comes from the bot's own rust-overlay pin, not from nixpkgs.
+    freminal-bot = {
+      url = "github:fredsystems/freminal-bot";
+      #path on disk
+      #url = "git+file:/home/fred/GitHub/freminal-bot";
+      inputs.nixpkgs.follows = "nixpkgs-stable";
+    };
+
     # ADS-B receiver comparison recorder (plan 02). Only adsbhub runs it, and
     # adsbhub is a stable-channel server, so it follows nixpkgs-stable.
     beast-compare = {
