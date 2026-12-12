@@ -1871,6 +1871,11 @@
       house-watchdog = self.nixosConfigurations.nvrhub.pkgs.testers.runNixOSTest {
         imports = [ ../../hosts/linux/nvrhub/house-watchdog/test.nix ];
       };
+      # fredvps's FreeRADIUS + daloRADIUS (hosts/linux/fredvps/radius), built
+      # with fredvps's nixpkgs.
+      fredvps-radius = self.nixosConfigurations.fredvps.pkgs.testers.runNixOSTest {
+        imports = [ ../../hosts/linux/fredvps/radius/test.nix ];
+      };
     }
     // import ./channel-checks.nix {
       inherit

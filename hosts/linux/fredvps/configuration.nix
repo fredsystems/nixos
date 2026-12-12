@@ -214,6 +214,8 @@ in
     ./freminal-bot.nix
     ./imageapi-metrics.nix
     ./zabnatca.nix
+    ./radius
+    ./daloradius
   ];
 
   # Tailscale MagicDNS name — fill in your tailnet name, e.g. "fredvps.tail1234.ts.net"
