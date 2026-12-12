@@ -3,29 +3,49 @@
   "ventoy": "1.1.18",
   "isos": {
     "fedora-server": {
-      "version": "44-1.7",
-      "file": "Fedora-Server-dvd-x86_64-44-1.7.iso"
+      "version": "45-1.4",
+      "file": "Fedora-Server-dvd-x86_64-45-1.4.iso",
+      "sha256": "fcc0f623708ddbd7656df152510ba018bad618bfc99879e73809255fb11a48ff",
+      "written": "2026-12-12"
     },
     "fedora-workstation": {
-      "version": "44-1.7",
-      "file": "Fedora-Workstation-Live-44-1.7.x86_64.iso"
+      "version": "45-1.4",
+      "file": "Fedora-Workstation-Live-45-1.4.x86_64.iso",
+      "sha256": "68338c6bfe4f0d64151f2e47efe9f44a8855ad05b460e56b844fb3fa2c9a3beb",
+      "written": "2026-12-12"
     },
     "nixos-graphical": {
       "version": "26.11.937.dd3cfcafd316",
-      "built": "2026-12-04",
-      "file": "nixos-graphical-26.11.937.dd3cfcafd316-x86_64-linux.iso"
+      "file": "nixos-graphical-26.11.937.dd3cfcafd316-x86_64-linux.iso",
+      "built": "2026-12-04"
+    },
+    "ubuntu-desktop-interim": {
+      "version": "26.10",
+      "file": "ubuntu-26.10-desktop-amd64.iso",
+      "sha256": "19efc38dde60055b192526bfbba075ac1da23992f1b006ddd41cbd30db0d9b0c",
+      "written": "2026-12-12"
     },
     "ubuntu-desktop-lts": {
-      "version": "26.04",
-      "file": "ubuntu-26.04-desktop-amd64.iso"
+      "version": "26.04.1",
+      "file": "ubuntu-26.04.1-desktop-amd64.iso",
+      "sha256": "601e30fbf5d97759367c632e2c33630665039b7e2158fd068403da3ccf1bda1f",
+      "written": "2026-12-12"
+    },
+    "ubuntu-server-interim": {
+      "version": "26.10",
+      "file": "ubuntu-26.10-live-server-amd64.iso",
+      "sha256": "c8e9d797f718404bdb1e282f8466fe6f5f2e9f03c814bdf11b31326d45200929",
+      "written": "2026-12-12"
     },
     "ubuntu-server-lts": {
-      "version": "26.04",
-      "file": "ubuntu-26.04-live-server-amd64.iso"
+      "version": "26.04.1",
+      "file": "ubuntu-26.04.1-live-server-amd64.iso",
+      "sha256": "cc8a95cde20f6ced61a322420de00f10cc3c90ced545daa46cb9c1a117f1d927",
+      "written": "2026-12-12"
     },
     "windows11": {
-      "version": "25H2 v2",
-      "file": "Win11_25H2_English_x64_v2.iso"
+      "version": "26300.9457",
+      "file": "Windows11_Client_x64_en-us_26300_9457.iso"
     }
   }
 }
