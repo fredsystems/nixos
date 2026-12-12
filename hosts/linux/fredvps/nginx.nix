@@ -249,6 +249,39 @@ in
             globalRedirect = "fredclausen.com";
           };
 
+          # Short, stable invite link for the Freminal Discord, used by the
+          # freminal README. 302 rather than 301: Discord invites get
+          # replaced, and a cached permanent redirect would outlive the old
+          # one.
+          "discord.freminal.com" = {
+            forceSSL = true;
+            enableACME = true;
+
+            locations."/".return = "302 https://discord.gg/7tGaQV7nbT";
+          };
+
+          # GitHub webhook endpoint for freminal-bot (freminal-bot.nix). Only
+          # the webhook and health-check paths reach the bot; anything else on
+          # this name gets nginx's 404.
+          "bot.freminal.com" = {
+            forceSSL = true;
+            enableACME = true;
+
+            locations = {
+              "= /github/webhook" = {
+                proxyPass = "http://127.0.0.1:8787";
+                # nginx's 1 MB default is below the largest payloads GitHub
+                # sends; the bot itself caps bodies at 5 MB.
+                extraConfig = ''
+                  client_max_body_size 5m;
+                '';
+              };
+              "= /healthz".proxyPass = "http://127.0.0.1:8787";
+              # Without this, nginx's stock welcome page answers on `/`.
+              "/".return = "404";
+            };
+          };
+
           "sdr-e.org" = {
             forceSSL = true;
             enableACME = true;

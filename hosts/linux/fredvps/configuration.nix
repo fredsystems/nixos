@@ -211,6 +211,7 @@ in
     ../../../modules/system/docker-user-firewall.nix
     ./nginx.nix
     ./discord-backup.nix
+    ./freminal-bot.nix
     ./imageapi-metrics.nix
   ];
 
