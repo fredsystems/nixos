@@ -87,10 +87,6 @@ in
     defaults.email = "clausen.fred@me.com";
   };
 
-  systemd.tmpfiles.rules = [
-    "d /var/www 0755 root root -"
-  ];
-
   services.nginx = {
     enable = true;
     recommendedGzipSettings = true;
@@ -277,14 +273,6 @@ in
             locations = {
               "/" = {
                 proxyPass = "http://127.0.0.1:4200/";
-              };
-
-              "/cider-v3.1.8-linux-x64.AppImage" = {
-                root = "/var/www";
-                # extraConfig = ''
-                #   add_header Content-Type application/octet-stream;
-                #   add_header Content-Disposition "attachment; filename=cider-v3.1.8-linux-x64.AppImage";
-                # '';
               };
 
               "/acarshub/" = {

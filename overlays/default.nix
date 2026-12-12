@@ -28,8 +28,6 @@ final: prev: {
     inherit (prev) attic-server;
   };
 
-  cider3 = final.callPackage ./cider.nix { };
-
   # g5a Grafana dashboard TUI. Not in nixpkgs; pinned in overlays/g5a.json
   # and bumped daily by update-g5a.yaml.
   g5a = final.callPackage ./g5a.nix { };
