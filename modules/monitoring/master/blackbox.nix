@@ -39,6 +39,9 @@ let
     "https://fredclausen.com/" # nginx -> fredsite on 127.0.0.1:4200
     "https://acarshub.app/" # nginx -> acarshub on 127.0.0.1:8085
     "https://flipaholics.pro/" # nginx -> 127.0.0.1:8078
+    # freminal-bot on 127.0.0.1:8787. /healthz answers 503 once the bot has
+    # been cut off from Discord for five minutes, not only when it is down.
+    "https://bot.freminal.com/healthz"
   ];
 
   # Additional 2xx targets that share a certificate with a primary endpoint
@@ -91,6 +94,7 @@ let
     "https://atcfreq.com/" # -> fredclausen.com
     "https://epicspam.com/" # -> fredclausen.com
     "https://freminal.com/" # -> fredclausen.com
+    "https://discord.freminal.com/" # -> discord.gg invite
     "https://onemorefoot.com/" # -> fredclausen.com
     "https://politicalpileon.com/" # -> fredclausen.com
     "https://sdrdockerconfig.com/" # -> fredclausen.com
