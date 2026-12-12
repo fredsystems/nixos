@@ -349,6 +349,13 @@
               after = [ "nixos-update-flakes-auto" ];
             }
           )
+          # Same reason: the Ventoy track follows nixpkgs' ventoy.
+          (
+            (nixosJob "nixos-track-ventoy-stick" "track-ventoy-stick.yaml" "0 6 * * 0")
+            // {
+              after = [ "nixos-update-flakes-auto" ];
+            }
+          )
           (nixosJob "nixos-flake-input-watch" "flake-input-watch.yaml" "17 * * * *")
           (nixosJob "nixos-fleet-manifest" "fleet-manifest.yaml" "17 */6 * * *")
           (nixosJob "nixos-cache-flake-inputs" "cache-flake-inputs.yaml" "45 4 * * *")

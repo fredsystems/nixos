@@ -346,6 +346,24 @@
         '';
       };
 
+      # Hermetic tests for `scripts/ventoy-stick.sh check`, which
+      # track-ventoy-stick.yaml runs, with a mock curl and nix: each track's
+      # staleness rule, and that an upstream source that disappears or
+      # changes shape is an error rather than a silent "up to date".
+      ventoyStickCheck = pkgs.writeShellApplication {
+        name = "check-ventoy-stick";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.gawk
+          pkgs.gnugrep
+          pkgs.gnused
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/ventoy-stick-test.sh
+        '';
+      };
+
       # Hermetic tests for scripts/opencode-node-modules-hash.sh (relock,
       # hash recording keyed by release + toolchain) and the warning/error
       # gate in renovate-relock.yaml's relock step, with a mock nix. The
@@ -696,6 +714,14 @@
               name = "g5a updater tests";
               entry = "${pkgs.lib.getExe updateG5aCheck}";
               files = "^scripts/(update-g5a|tests/update-g5a-test)\\.sh$";
+              pass_filenames = false;
+            };
+
+            ventoy-stick = {
+              enable = true;
+              name = "ventoy stick checker tests";
+              entry = "${pkgs.lib.getExe ventoyStickCheck}";
+              files = "^scripts/(ventoy-stick|tests/ventoy-stick-test)\\.sh$";
               pass_filenames = false;
             };
 
@@ -1229,6 +1255,17 @@
           ''
             cd ${self}
             check-update-g5a
+            touch "$out"
+          '';
+
+      ventoy-stick =
+        pkgs.runCommand "ventoy-stick-check"
+          {
+            nativeBuildInputs = [ ventoyStickCheck ];
+          }
+          ''
+            cd ${self}
+            check-ventoy-stick
             touch "$out"
           '';
 

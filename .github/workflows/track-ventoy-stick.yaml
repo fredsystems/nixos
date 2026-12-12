@@ -1,0 +1,142 @@
+---
+name: track-ventoy-stick
+
+# Flags, via one sticky GitHub issue, when the Ventoy USB stick needs
+# updating: ventoy/stick.json records what is on the stick, and
+# `scripts/ventoy-stick.sh check` compares it with upstream (Fedora, Ubuntu,
+# NixOS, Windows via Fido's release table, and Ventoy as packaged in our
+# nixpkgs pin). See the script's header for each track's rule.
+#
+# The issue is driven by the checker in both directions, like
+# track-upstream-fixes.yaml: opened or updated while anything is behind,
+# closed once updating the stick and committing ventoy/stick.json leaves
+# nothing to report.
+
+on:
+  # Weekly, dispatched by github-ci-exporter's scheduler once the flake
+  # auto-update run has finished, so a Ventoy bump in nixpkgs is seen
+  # (nixos-track-ventoy-stick in modules/monitoring/master/github-ci-exporter.nix).
+  workflow_dispatch:
+  # Re-check when the stick record changes (so the issue closes as soon as an
+  # update is committed), when the checker changes, and when the nixpkgs pin
+  # moves (the Ventoy track follows it).
+  push:
+    branches: [main]
+    paths:
+      - ventoy/stick.json
+      - scripts/ventoy-stick.sh
+      - .github/workflows/track-ventoy-stick.yaml
+      - flake.lock
+
+permissions:
+  contents: read
+  issues: write
+
+# A push and the scheduled dispatch can overlap; serialise them so only one
+# run at a time looks up and changes the sticky issue (two concurrent runs
+# could each find none and open one). Never cancel: a cancelled run would
+# drop a check.
+concurrency:
+  group: track-ventoy-stick
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the Ventoy stick
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Evaluates nixpkgs#ventoy.version from this flake's pin.
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          extra-conf: accept-flake-config = true
+
+      - name: Run checker
+        id: check
+        run: |
+          findings="$(./scripts/ventoy-stick.sh check)"
+          echo "findings=$(jq -c . <<<"$findings")" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq length <<<"$findings")" >> "$GITHUB_OUTPUT"
+
+      - name: Find sticky issue
+        id: sticky
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # No `|| true`: a failed lookup must fail the run, not read as "no
+        # issue" (which would open a duplicate or skip the close).
+        run: |
+          existing="$(gh issue list \
+            --repo "$REPO" \
+            --state open \
+            --search 'in:body "track-ventoy-stick:sticky"' \
+            --json number \
+            --jq '.[0].number // ""')"
+          echo "number=$existing" >> "$GITHUB_OUTPUT"
+          echo "Sticky issue: ${existing:-none}" >&2
+
+      - name: Build issue body
+        if: steps.check.outputs.count != '0'
+        env:
+          FINDINGS: ${{ steps.check.outputs.findings }}
+        run: |
+          {
+            echo "The Ventoy stick is out of date. Grab it and update:"
+            echo
+            echo "| Item | On stick | Wanted | Action | Notes |"
+            echo "| ---- | -------- | ------ | ------ | ----- |"
+            jq -r '.[] |
+              "| `\(.id)` | \(if .have == "" then "-" else .have end) | " +
+              "\(if .want == "" then "-" else .want end) | " +
+              "\(if .link == "" then .action else "[\(.action)](\(.link))" end) | " +
+              "\(.note) |"' <<<"$FINDINGS"
+            echo
+            echo "Then record what is on the stick in \`ventoy/stick.json\`"
+            echo "(version, file, and \`built\` for NixOS) and merge it; this"
+            echo "issue closes on the next check that finds nothing behind."
+            echo
+            echo "<!-- track-ventoy-stick:sticky -->"
+          } > "$RUNNER_TEMP/issue-body.md"
+
+      - name: Open or update tracking issue
+        if: steps.check.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EXISTING: ${{ steps.sticky.outputs.number }}
+        run: |
+          title="Ventoy stick out of date"
+          body_file="$RUNNER_TEMP/issue-body.md"
+          if [[ -n "$EXISTING" ]]; then
+            echo "Updating existing tracking issue #$EXISTING" >&2
+            gh issue edit "$EXISTING" --repo "$REPO" \
+              --title "$title" --body-file "$body_file"
+          else
+            echo "Opening new tracking issue" >&2
+            gh issue create --repo "$REPO" \
+              --title "$title" --body-file "$body_file"
+          fi
+
+      - name: Close tracking issue
+        if: >-
+          steps.check.outputs.count == '0'
+          && steps.sticky.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EXISTING: ${{ steps.sticky.outputs.number }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            echo "\`ventoy/stick.json\` is now current with upstream, so"
+            echo "\`ventoy-stick.sh check\` reports nothing. Closing automatically."
+            echo
+            echo "Run: $run_url"
+          } > "$RUNNER_TEMP/close-comment.md"
+          gh issue comment "$EXISTING" --repo "$REPO" \
+            --body-file "$RUNNER_TEMP/close-comment.md"
+          gh issue close "$EXISTING" --repo "$REPO" --reason completed

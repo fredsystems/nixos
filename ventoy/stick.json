@@ -1,0 +1,31 @@
+{
+  "serial": "0401ea24157114fd0a9fefb00fee71fa0a22243435e7e3402c763343c157f5a722b100000000000000000000e8929d90ff9f95189555810718b23388",
+  "ventoy": "1.1.18",
+  "isos": {
+    "fedora-server": {
+      "version": "44-1.7",
+      "file": "Fedora-Server-dvd-x86_64-44-1.7.iso"
+    },
+    "fedora-workstation": {
+      "version": "44-1.7",
+      "file": "Fedora-Workstation-Live-44-1.7.x86_64.iso"
+    },
+    "nixos-graphical": {
+      "version": "26.11.937.dd3cfcafd316",
+      "built": "2026-12-04",
+      "file": "nixos-graphical-26.11.937.dd3cfcafd316-x86_64-linux.iso"
+    },
+    "ubuntu-desktop-lts": {
+      "version": "26.04",
+      "file": "ubuntu-26.04-desktop-amd64.iso"
+    },
+    "ubuntu-server-lts": {
+      "version": "26.04",
+      "file": "ubuntu-26.04-live-server-amd64.iso"
+    },
+    "windows11": {
+      "version": "25H2 v2",
+      "file": "Win11_25H2_English_x64_v2.iso"
+    }
+  }
+}
