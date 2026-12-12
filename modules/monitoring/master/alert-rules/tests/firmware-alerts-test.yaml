@@ -7,8 +7,9 @@
 # continuous pending period. Keep every interval <= 5m and make input_series
 # long enough to cover the rule's `for:` plus eval_time.
 #
-# Only EfivarsSpaceLow is covered here. FwupdUpdatesAvailable and
-# FwupdCriticalUpdate predate this file and remain untested.
+# The fwupd rules are covered for the scrape_success guard: a failed
+# fwupdmgr run must suppress the update rules and fire
+# FwupdUpdatesScrapeFailing, never read as "no updates".
 rule_files:
   - ../firmware-alerts.yaml
 
@@ -85,4 +86,72 @@ tests:
     alert_rule_test:
       - eval_time: 90m
         alertname: EfivarsSpaceLow
+        exp_alerts: []
+
+  # A healthy scrape with one critical update: both update rules fire, the
+  # scrape-failure rule does not.
+  - interval: 1m
+    name: fwupd update rules fire on a successful scrape
+    input_series:
+      - series: 'fwupd_updates_scrape_success{host="fredhub"}'
+        values: "1+0x1500"
+      - series: 'fwupd_updates_available{host="fredhub"}'
+        values: "1+0x1500"
+      - series: 'fwupd_device_update_info{host="fredhub",device="UEFI dbx",vendor="Linux Foundation",version_current="1",version_available="2",urgency="critical"}'
+        values: "1+0x1500"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: FwupdCriticalUpdate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: fredhub
+            exp_annotations:
+              summary: "Critical firmware update available on fredhub"
+              description: "fwupd reports at least one critical- or high-urgency firmware update on fredhub. Run `fwupdmgr get-updates` for details and `fwupdmgr update` to apply."
+      - eval_time: 1450m
+        alertname: FwupdUpdatesAvailable
+        exp_alerts:
+          - exp_labels:
+              severity: info
+              host: fredhub
+            exp_annotations:
+              summary: "Firmware updates available on fredhub"
+              description: "1 firmware update(s) available via fwupd on fredhub. Run `fwupdmgr update` to apply."
+      - eval_time: 90m
+        alertname: FwupdUpdatesScrapeFailing
+        exp_alerts: []
+
+  # fwupdmgr failing: the collector emits only scrape_success 0. The failure
+  # is reported as such, and nothing claims the host is up to date.
+  - interval: 1m
+    name: FwupdUpdatesScrapeFailing fires when fwupdmgr fails
+    input_series:
+      - series: 'fwupd_updates_scrape_success{host="daytona"}'
+        values: "0+0x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: FwupdUpdatesScrapeFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: daytona
+            exp_annotations:
+              summary: "Cannot check firmware updates on daytona"
+              description: "`fwupdmgr get-updates --json` is failing on daytona, so its firmware updates are unmonitored and the fwupd update alerts are suppressed for it. Check `journalctl -u fwupd-updates-metric` and `systemctl status fwupd`."
+
+  # The guard itself: update series left over from an earlier good scrape
+  # must not fire while the current scrape is failing.
+  - interval: 1m
+    name: fwupd update rules suppressed while the scrape fails
+    input_series:
+      - series: 'fwupd_updates_scrape_success{host="daytona"}'
+        values: "0+0x120"
+      - series: 'fwupd_updates_available{host="daytona"}'
+        values: "2+0x120"
+      - series: 'fwupd_device_update_info{host="daytona",device="TPM",vendor="Infineon",version_current="1",version_available="2",urgency="high"}'
+        values: "1+0x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: FwupdCriticalUpdate
         exp_alerts: []

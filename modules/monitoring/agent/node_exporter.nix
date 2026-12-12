@@ -907,42 +907,58 @@ in
 
             mkdir -p /var/lib/node_exporter/textfiles
 
-            # fwupdmgr exits non-zero when there are no updates AND when
-            # something goes wrong. Capture stdout regardless and fall back
-            # to an empty device list so the script always emits valid
-            # metrics for prometheus textfile collector consumption.
-            JSON=$("$FWUPDMGR" get-updates --json 2>/dev/null || echo '{"Devices":[]}')
-
-            # Validate JSON; treat malformed output as "no updates".
-            if ! echo "$JSON" | "$JQ" -e . >/dev/null 2>&1; then
-              JSON='{"Devices":[]}'
+            # With --json, `get-updates` prints the device list (empty
+            # Releases when there is nothing to install) and exits 0 whenever
+            # it could ask the daemon; the "nothing to do" exit 2 belongs to
+            # the human-readable mode only (fwupd 2.1 src/fu-util.c). So any
+            # non-zero exit, or output that is not a device list, is a failed
+            # scrape. It used to be read as "no updates", which silenced
+            # FwupdUpdatesAvailable / FwupdCriticalUpdate for as long as
+            # fwupd kept failing. Now the counts are left out and
+            # fwupd_updates_scrape_success says 0 (FwupdUpdatesScrapeFailing).
+            # stderr goes to the journal.
+            RC=0
+            JSON=$("$FWUPDMGR" get-updates --json) || RC=$?
+            OK=0
+            if [ "$RC" -eq 0 ] &&
+              printf '%s' "$JSON" | "$JQ" -e '.Devices | type == "array"' >/dev/null 2>&1; then
+              OK=1
+            else
+              echo "fwupdmgr get-updates --json failed (exit $RC) or returned no device list" >&2
             fi
 
-            COUNT=$(echo "$JSON" | "$JQ" '[.Devices[]?.Releases[0]?] | map(select(. != null)) | length')
-
             {
-              echo "# HELP fwupd_updates_available Total firmware updates available on this host."
-              echo "# TYPE fwupd_updates_available gauge"
-              echo "fwupd_updates_available{host=\"$HOST\"} $COUNT"
-              echo "# HELP fwupd_device_update_info Per-device firmware update info (value is always 1; metadata in labels)."
-              echo "# TYPE fwupd_device_update_info gauge"
-              # Prometheus exposition format requires label values to escape
-              # backslash, double-quote, and newline. Order matters: escape
-              # backslashes first or you'll double-escape the ones added by
-              # the quote/newline steps.
-              echo "$JSON" | "$JQ" -r --arg host "$HOST" '
-                def promesc:
-                  tostring
-                  | gsub("\\\\"; "\\\\")
-                  | gsub("\""; "\\\"")
-                  | gsub("\n"; "\\n");
-                .Devices[]?
-                | select(.Releases[0]? != null)
-                | . as $d
-                | .Releases[0] as $r
-                | "fwupd_device_update_info{host=\"\($host | promesc)\",device=\"\(($d.Name // "unknown") | promesc)\",vendor=\"\(($d.Vendor // "unknown") | promesc)\",version_current=\"\(($d.Version // "") | promesc)\",version_available=\"\(($r.Version // "") | promesc)\",urgency=\"\(($r.Urgency // "unknown") | ascii_downcase | promesc)\"} 1"
-              '
+              echo "# HELP fwupd_updates_scrape_success Whether fwupdmgr get-updates succeeded; the update metrics are only present when it did."
+              echo "# TYPE fwupd_updates_scrape_success gauge"
+              echo "fwupd_updates_scrape_success{host=\"$HOST\"} $OK"
             } > "$TMP"
+
+            if [ "$OK" -eq 1 ]; then
+              COUNT=$(printf '%s' "$JSON" | "$JQ" '[.Devices[]?.Releases[0]?] | map(select(. != null)) | length')
+              {
+                echo "# HELP fwupd_updates_available Total firmware updates available on this host."
+                echo "# TYPE fwupd_updates_available gauge"
+                echo "fwupd_updates_available{host=\"$HOST\"} $COUNT"
+                echo "# HELP fwupd_device_update_info Per-device firmware update info (value is always 1; metadata in labels)."
+                echo "# TYPE fwupd_device_update_info gauge"
+                # Prometheus exposition format requires label values to escape
+                # backslash, double-quote, and newline. Order matters: escape
+                # backslashes first or you'll double-escape the ones added by
+                # the quote/newline steps.
+                echo "$JSON" | "$JQ" -r --arg host "$HOST" '
+                  def promesc:
+                    tostring
+                    | gsub("\\\\"; "\\\\")
+                    | gsub("\""; "\\\"")
+                    | gsub("\n"; "\\n");
+                  .Devices[]?
+                  | select(.Releases[0]? != null)
+                  | . as $d
+                  | .Releases[0] as $r
+                  | "fwupd_device_update_info{host=\"\($host | promesc)\",device=\"\(($d.Name // "unknown") | promesc)\",vendor=\"\(($d.Vendor // "unknown") | promesc)\",version_current=\"\(($d.Version // "") | promesc)\",version_available=\"\(($r.Version // "") | promesc)\",urgency=\"\(($r.Urgency // "unknown") | ascii_downcase | promesc)\"} 1"
+                '
+              } >> "$TMP"
+            fi
             mv "$TMP" "$OUT"
           '';
         };

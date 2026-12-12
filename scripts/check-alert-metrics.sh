@@ -212,9 +212,9 @@ fi
 #   fwupd_device_update_info
 #     modules/monitoring/agent/node_exporter.nix emits one series per device
 #     that has a pending firmware release. With no updates outstanding the
-#     jq filter produces nothing. The companion fwupd_updates_available is
-#     always emitted and is checked normally, so a broken exporter is still
-#     caught.
+#     jq filter produces nothing. fwupd_updates_scrape_success is emitted on
+#     every run and fwupd_updates_available on every successful one, and
+#     both are checked normally, so a broken exporter is still caught.
 #
 #   github_flake_input_update_pr_open
 #     github-ci-exporter emits one series per open update-<input> PR of a
