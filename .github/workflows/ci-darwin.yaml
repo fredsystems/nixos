@@ -41,6 +41,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The skipper assumes every required check passed when its secret is
+      # empty ("secret input not set, assuming all checks have passed"), which
+      # would skip this build in the merge queue without checking anything.
+      # merge_group runs always receive secrets (fork PRs do not, so this is
+      # not applied to pull_request), so an empty one here is a
+      # misconfiguration: fail rather than skip.
+      - name: Require the merge-queue skipper secret
+        if: github.event_name == 'merge_group'
+        env:
+          SECRET_SET: ${{ secrets.GH_ACCESS_TOKEN != '' }}
+        run: |
+          if [ "$SECRET_SET" != "true" ]; then
+            echo "::error::GH_ACCESS_TOKEN is empty, so merge-queue-ci-skipper would assume every required check passed and skip this build." >&2
+            exit 1
+          fi
+
       - name: Merge Queue CI Check Skipper
         id: merge-queue-ci-skipper
         uses: ./.github/merge-queue-ci-skipper
