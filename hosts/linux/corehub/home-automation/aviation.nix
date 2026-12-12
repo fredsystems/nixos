@@ -33,9 +33,20 @@ let
       }
   '';
 
-  overhead = pkgs.writeShellScript "aircraft-overhead" ''
-    ${lib.getExe pkgs.curl} -sf -m 5 ${aircraftJson} | ${lib.getExe pkgs.jq} -c -f ${trim}
-  '';
+  # writeShellApplication for pipefail: without it the pipeline's status is
+  # jq's, and jq exits 0 on the empty input a failed curl leaves, so Home
+  # Assistant got a "successful" empty reading instead of marking the sensor
+  # unavailable.
+  overhead = pkgs.writeShellApplication {
+    name = "aircraft-overhead";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = ''
+      curl -sf -m 5 '${aircraftJson}' | jq -c -f ${trim}
+    '';
+  };
 in
 {
   services.home-assistant = {
@@ -46,7 +57,7 @@ in
         sensor = {
           name = "Aircraft overhead";
           unique_id = "aircraft_overhead";
-          command = toString overhead;
+          command = lib.getExe overhead;
           value_template = "{{ value_json.count }}";
           json_attributes = [ "nearby" ];
           unit_of_measurement = "aircraft";
