@@ -155,7 +155,13 @@ expect 'unknown base' 1 'is not a commit in this checkout'
 # Unreachable Prometheus and missing tools fail; they never skip.
 run BASE_REF="$BASE" MOCK_DOWN=1
 expect 'unreachable' 1 'the rules were NOT checked'
-run PATH="$(dirname "$(readlink -f "$(command -v bash)")"):$(dirname "$(readlink -f "$(command -v git)")"):$(dirname "$(readlink -f "$(command -v dirname)")")"
+# A PATH of exactly what the checker needs to start (bash, dirname), never
+# whole host directories that might also hold the real curl.
+mkdir -p "$work/minimal-bin"
+for tool in bash dirname; do
+	ln -sf "$(command -v "$tool")" "$work/minimal-bin/$tool"
+done
+run PATH="$work/minimal-bin"
 expect 'no curl' 1 'curl is not on PATH'
 
 if [ "$FAIL" -ne 0 ]; then
