@@ -26,6 +26,28 @@
       "locked_rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
       "upstream_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e"
     },
+    "niri": {
+      "bases": {
+        "darwin": "6ad0cc700562af6fb02d1ce0c3f0d7fc3d5a0b71a75865c95b1647383d811906"
+      },
+      "classified_at": "2026-12-12T08:20:14Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "f8053dcb51c6f16ba315c34054fbd508a8c25433",
+      "upstream_rev": "bc171c4dc4f617dbe4a8912e7aef7c4bba7faa11"
+    },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "6ad0cc700562af6fb02d1ce0c3f0d7fc3d5a0b71a75865c95b1647383d811906"
+      },
+      "classified_at": "2026-12-12T08:20:14Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
+      "upstream_rev": "4af3e4de5036a74747709c0fe3fd20b5a202faf6"
+    },
     "precommit-base": {
       "bases": {
         "darwin": "6ad0cc700562af6fb02d1ce0c3f0d7fc3d5a0b71a75865c95b1647383d811906",
