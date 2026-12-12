@@ -154,7 +154,7 @@ upstream() {
 	printf '%s' "$N/$NISO" >"$fx/$(key_of https://channels.nixos.org/nixos-26.11/latest-nixos-graphical-x86_64-linux.iso).redirect"
 	printf '%s' "$N/$NISO" >"$fx/$(key_of https://channels.nixos.org/nixos-26.05/latest-nixos-graphical-x86_64-linux.iso).redirect"
 	serve https://raw.githubusercontent.com/pbatard/Fido/master/Fido.ps1 \
-		"$(printf '@("Windows 11", "windows11"),\n@(\n"26H2 (Build 1 - 2026.09)",\n')"
+		"$(printf '@("Windows 11", "windows11"),\n@(\n"26H2 (Build 26300.9457 - 2026.09)",\n')"
 
 	# ISO bodies, and the signed lists that vouch for them.
 	local body name
@@ -543,6 +543,20 @@ run --yes
 [ "$status" -eq 0 ] || bad "manual windows: exit $status: $(tail -3 "$work/out")"
 [ ! -e "$work/stick/data/Win11_25H2_English_x64_v2.iso" ] || bad 'manual windows: superseded ISO kept'
 [ "$(jq -r '.isos.windows11.version' <<<"$(pushed_record)")" = '26H2 v1' ] || bad 'manual windows: new ISO not recorded'
+
+# Microsoft's 26H2 naming carries the build, not the release: the ISO is
+# recognised, recorded by build, current against Fido's 26H2 build, and it
+# supersedes the old-style 25H2 file.
+reset "$OLD_RECORD"
+echo new >"$work/stick/data/Windows11_Client_x64_en-us_26300_9457.iso"
+run --yes
+[ "$status" -eq 0 ] || bad "windows build naming: exit $status: $(tail -3 "$work/out")"
+! grep -q 'not tracked, left alone: Windows11' "$work/out" || bad 'windows build naming: not recognised'
+! grep -q 'windows11: .*(manual)' "$work/out" || bad 'windows build naming: still reported behind'
+[ ! -e "$work/stick/data/Win11_25H2_English_x64_v2.iso" ] || bad 'windows build naming: old 25H2 file kept'
+rec="$(pushed_record)"
+[ "$(jq -r '.isos.windows11.version' <<<"$rec")" = 26300.9457 ] || bad "windows build naming: recorded $(jq -c .isos.windows11 <<<"$rec")"
+[ "$(jq -r '.isos.windows11.file' <<<"$rec")" = Windows11_Client_x64_en-us_26300_9457.iso ] || bad 'windows build naming: wrong file recorded'
 
 # Two refreshes of one release: v10 is newer than v2.
 reset "$OLD_RECORD"

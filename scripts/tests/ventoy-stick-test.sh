@@ -211,6 +211,19 @@ reset
 stick_json 1.1.18 45-1.4 26.04.1 26.11.937.dd3cfcafd316 2026-12-04 '26H2 v2'
 expect 'windows ahead of fido' '. == []'
 
+# Windows by build (Windows11_Client_x64_<lang>_<build>.iso naming): the
+# build in Fido's label is current, a newer one is fine, an older one is
+# behind, and a label without a build cannot be compared.
+reset
+stick_json 1.1.18 45-1.4 26.04.1 26.11.937.dd3cfcafd316 2026-12-04 '26300.9457'
+expect 'windows build current' '. == []'
+stick_json 1.1.18 45-1.4 26.04.1 26.11.937.dd3cfcafd316 2026-12-04 '26300.9600'
+expect 'windows build ahead' '. == []'
+stick_json 1.1.18 45-1.4 26.04.1 26.11.937.dd3cfcafd316 2026-12-04 '26200.7000'
+expect 'windows build behind' '[.[].id] == ["windows11"] and .[0].action == "manual" and .[0].want == "26300.9457 (26H2 v1)"'
+fido_fixture '26H2'
+refused 'windows build, no build in fido' 'no build number in Fido'
+
 # --- Behind ---------------------------------------------------------------
 
 # The stick as seeded: Fedora 44, Ubuntu 26.04, Windows 25H2 v2, and an

@@ -287,6 +287,21 @@ check_windows() {
 		add_finding windows11 "" "$want" manual "$link" "not on the stick; download by hand"
 		return
 	fi
+	# Two namings, two version forms. Win11_<release>_<Lang>_x64[_vN].iso
+	# carries the release ("25H2 v2"); Windows11_Client_x64_<lang>_<build>.iso
+	# (Microsoft's naming from 26H2) carries only the build ("26300.9457"),
+	# which Fido's label also gives: "26H2 (Build 26300.9457 - 2026.09)".
+	if [[ "$have" =~ ^[0-9]+\.[0-9]+$ ]]; then
+		local build
+		[[ "$label" =~ \(Build\ ([0-9]+\.[0-9]+)\  ]] ||
+			die "no build number in Fido's Windows 11 label '$label'"
+		build="${BASH_REMATCH[1]}"
+		# A stick ahead of Fido (a build Fido has not listed yet) is fine.
+		if older "$have" "$build"; then
+			add_finding windows11 "$have" "$build ($want)" manual "$link" "download by hand"
+		fi
+		return
+	fi
 	have="$(normalise_windows "$have")" || die "unexpected windows11 version in stick.json"
 	# A stick ahead of Fido (a refresh Fido has not listed yet) is fine.
 	if older "$have" "$want"; then
@@ -411,6 +426,9 @@ track_of_file() {
 		printf 'nixos-graphical\t%s\n' "${BASH_REMATCH[1]}"
 	elif [[ "$f" =~ ^Win11_([0-9]{2}H[12])_[A-Za-z]+_x64(_v([0-9]+))?\.iso$ ]]; then
 		printf 'windows11\t%s v%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]:-1}"
+	elif [[ "$f" =~ ^Windows11_Client_x64_[a-z]{2}-[a-z]{2}_([0-9]+)_([0-9]+)\.iso$ ]]; then
+		# Microsoft's naming from 26H2 on: the build, not the release.
+		printf 'windows11\t%s.%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
 	fi
 }
 
