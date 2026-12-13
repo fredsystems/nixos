@@ -117,6 +117,9 @@ in
     fail2ban.jails.radius-probe.settings = {
       enabled = true;
       filter = "radius-probe";
+      # Jails default to tcp, and the ban action keeps that in its DROP rule,
+      # so a banned prober's UDP would still reach the LOG rule.
+      protocol = "all";
       # One packet is enough, as with port-decoy: nothing legitimate is outside
       # allowedSources.
       maxretry = 1;

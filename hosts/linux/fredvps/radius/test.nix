@@ -65,12 +65,23 @@ in
   name = "fredvps-radius";
 
   nodes = {
-    fresh = {
-      imports = [ common ];
-      # Only here: upgraded doubles as an outside prober of fresh, and the
-      # radius-probe jail should ban it.
-      services.fail2ban.enable = true;
-    };
+    fresh =
+      { pkgs, ... }:
+      {
+        imports = [
+          common
+          ../fail2ban-ban-action.nix
+        ];
+        # Only here: upgraded doubles as an outside prober of fresh, and the
+        # radius-probe jail should ban it. With fredvps's ban action, since
+        # the jail's protocol setting is about what that action generates.
+        services.fail2ban = {
+          enable = true;
+          banaction = "iptables-ipset-allports-drop";
+          banaction-allports = "iptables-ipset-allports-drop";
+          extraPackages = [ pkgs.ipset ];
+        };
+      };
 
     upgraded =
       { config, pkgs, ... }:
@@ -273,12 +284,36 @@ in
 
       with subtest("anyone else probing RADIUS is logged, never reaches FreeRADIUS, and is banned"):
           prober = "${nodes.upgraded.networking.primaryIPAddress}"
-          upgraded.succeed(
-              "echo 'User-Name = \"probe\"' | radclient -r 1 -t 1 ${nodes.fresh.networking.primaryIPAddress}:1812 auth anything || true"
+          target = "${nodes.fresh.networking.primaryIPAddress}"
+          probe = (
+              "(echo 'User-Name = \"alice\", User-Password = \"alice-pass\"' "
+              f"| radclient -r 1 -t 2 {target}:1812 auth probe-secret || true) 2>&1"
           )
+          # A registered NAS, so that a probe the firewall let through would be
+          # answered and logged: otherwise FreeRADIUS drops an unknown sender
+          # itself and this check could not fail.
+          sql(fresh, f"INSERT INTO nas (nasname, shortname, type, secret) VALUES ('{prober}', 'prober', 'other', 'probe-secret')")
+          fresh.succeed("systemctl restart freeradius")
+          fresh.wait_for_unit("freeradius.service")
+          fresh.wait_until_succeeds("radtest alice alice-pass localhost 0 ${secret} | grep -q Access-Accept")
+
+          reply = upgraded.succeed(probe)
+          assert "Access-Accept" not in reply, reply
           fresh.wait_until_succeeds(f"journalctl -k | grep -q 'radius-probe: .*SRC={prober} .*DPT=1812'")
           fresh.wait_until_succeeds(f"fail2ban-client status radius-probe | grep -q '{prober}'")
           fresh.fail(f"ls /var/log/radius/radacct/{prober}")
+
+      with subtest("the ban drops all of the prober's traffic, not just TCP"):
+          rule = fresh.succeed("iptables -S INPUT | grep -- '--match-set f2b-radius-probe'").strip()
+          assert "-p tcp" not in rule, rule
+
+      with subtest("control: once let through, the same probe is answered"):
+          fresh.succeed(f"fail2ban-client set radius-probe unbanip {prober}")
+          fresh.succeed(f"iptables -I nixos-fw -p udp -s {prober} --dport 1812 -j nixos-fw-accept")
+          reply = upgraded.succeed(probe)
+          assert "Access-Accept" in reply, reply
+          fresh.succeed(f"ls /var/log/radius/radacct/{prober}")
+          fresh.succeed(f"iptables -D nixos-fw -p udp -s {prober} --dport 1812 -j nixos-fw-accept")
 
       with subtest("fresh: daloRADIUS login works and the user list comes from the database"):
           owner = fresh.succeed("stat -c %U /var/lib/daloradius/daloradius.conf.php").strip()
