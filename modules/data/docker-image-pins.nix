@@ -58,12 +58,13 @@
       # fredvps host
       fredSite = "ghcr.io/fredsystems/fred-site:latest-build-8@sha256:53659b897364c139dc504e6824ae999febdfe96616fbf306b8681a493510ed81";
 
-      # fredvps: zabnatca.org, migrated from its old VPS. Held at the exact
-      # versions that host runs (see the Renovate rule disabling these two)
-      # until the migration is finished.
-      zabnatcaWordpress = "wordpress:6.9.0@sha256:afa48d92726dff93424bee1e750aa7d0ed36b9eea9a660b36f772fe2b0056b86";
+      # fredvps: zabnatca.org. The WordPress tag sets PHP and Apache only:
+      # WordPress core updates itself in the data volume (major auto-updates
+      # are on), so the tag says nothing about the WordPress version running.
+      zabnatcaWordpress = "wordpress:7.2.0@sha256:4970ecc8fd82e1372e52efe925e438ab9dbe53059778a1607954802c07cf4b5b";
 
-      zabnatcaMysql = "mysql:9.6.0@sha256:6b18d01fb632c0f568ace1cc1ebffb42d1d21bc1de86f6d3e8b7eb18278444d9";
+      # Held on the 9.7 LTS line by a Renovate rule; see .github/renovate.json5.
+      zabnatcaMysql = "mysql:9.7.4@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb";
 
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 

@@ -1,14 +1,15 @@
 { config, ... }:
 # zabnatca.org's WordPress site, migrated from its old VPS (86.38.218.239).
 #
-# Both images are held at the versions that host runs (see
-# modules/data/docker-image-pins.nix and the matching Renovate rule) so the
-# two hosts stay interchangeable while the old one is kept for rollback.
+# Image pins are in modules/data/docker-image-pins.nix. The WordPress image
+# only sets PHP and Apache; WordPress core updates itself inside
+# /opt/zabnatca/wordpress. MySQL upgrades its data directory in place on the
+# first start of a newer version and cannot be started by an older one
+# afterwards, so a MySQL bump needs a stopped-container backup of
+# /opt/zabnatca/wordpress-db to be reversible.
 #
-# Not here yet: daloRADIUS, which the old host served on :8888 (operators)
-# and :888 (user portal). Until RADIUS migrates, it is reached by the old
-# host's IP, http://86.38.218.239:8888, since zabnatca.org:8888 now lands
-# here, where nothing listens on either port.
+# The old host's other service, daloRADIUS, is ./daloradius, at
+# https://radius.zabnatca.org rather than the old :8888/:888 ports.
 #
 # The database is not a copy of the old data directory. It is initialised
 # fresh from the env below and loaded from a `mysqldump` of the old host, so
