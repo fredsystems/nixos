@@ -113,9 +113,14 @@ let
   #     friends are heavily probed, but they are probed for AMPLIFICATION, and
   #     amplification probes carry a SPOOFED source -- the address in the
   #     packet is the intended victim, not the attacker. Banning it would ban
-  #     an innocent third party, and our bans are host-wide and escalate to a
-  #     week. TCP-SYN-only keeps the "the source address is really the sender"
-  #     assumption that the whole ban ladder rests on.
+  #     an innocent third party, routinely and by accident, and our bans are
+  #     host-wide and escalate to a week.
+  #
+  #     A lone SYN can be forged as easily, so these decoys can still be
+  #     abused on purpose to ban a chosen address; what they avoid is the
+  #     accidental case. The one UDP jail, radius-probe (./radius), is on the
+  #     same footing: nothing sends RADIUS with a victim's address by accident,
+  #     since FreeRADIUS never answers an unknown sender.
   #   - A blanket "log every refused SYN" rule. That is the logical endpoint of
   #     this reasoning and it was considered, but it converts the curated
   #     zero-false-positive set into an open-ended one: any port this host ever
