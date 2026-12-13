@@ -28,11 +28,13 @@
     },
     "niri": {
       "bases": {
-        "darwin": "e0a47a738160ab250ab46d81e42e9fb272d13c1d3f88c8fabad135c883ca8e18"
+        "darwin": "e0a47a738160ab250ab46d81e42e9fb272d13c1d3f88c8fabad135c883ca8e18",
+        "linux": "874a00e0d6d8a28da379ac9598a87f4d4c2889a890b9d461c31e7a8d9f5f2ccf"
       },
-      "classified_at": "2026-12-13T00:19:15Z",
+      "classified_at": "2026-12-13T00:21:38Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "f8053dcb51c6f16ba315c34054fbd508a8c25433",
       "upstream_rev": "14c54fc654a0300454ff3ef991517c82e369d490"
