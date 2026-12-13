@@ -2,11 +2,13 @@
   "inputs": {
     "freminal": {
       "bases": {
-        "darwin": "d153ad483fe465d1de811ed2b88751b7989dcf099e3dd37186fe5fd72ad02604"
+        "darwin": "d153ad483fe465d1de811ed2b88751b7989dcf099e3dd37186fe5fd72ad02604",
+        "linux": "8b3bfbf95bf78d229c7f715c1331069ce2960e12e1c7f89e4529f5e0b737cb2e"
       },
-      "classified_at": "2026-12-13T21:20:22Z",
+      "classified_at": "2026-12-13T21:23:35Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "49698003a6814fd0f442c0b848db92204eac6aa0",
       "upstream_rev": "3bb82186e135060379e39e0ac265ea8c598ced36"
@@ -14,9 +16,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "d153ad483fe465d1de811ed2b88751b7989dcf099e3dd37186fe5fd72ad02604",
-        "linux": "fd04ada18b4f40f8d688fd53e18659775b9f0793ca3728411ed31fa6d8c60152"
+        "linux": "8b3bfbf95bf78d229c7f715c1331069ce2960e12e1c7f89e4529f5e0b737cb2e"
       },
-      "classified_at": "2026-12-13T21:20:22Z",
+      "classified_at": "2026-12-13T21:23:35Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
