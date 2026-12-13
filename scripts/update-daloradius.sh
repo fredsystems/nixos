@@ -114,8 +114,9 @@ hash="$(nix flake prefetch --json "github:${repo}/${rev}" | jq -er .hash)" ||
 old_migrations="$(migrations_at "$current_rev")" || die "could not list migrations at $current_rev"
 new_migrations="$(migrations_at "$rev")" || die "could not list migrations at $rev"
 
-added="$(join -t $'\t' -v 2 <(cut -f1 <<<"$old_migrations") <(cut -f1 <<<"$new_migrations") || true)"
-edited="$(join -t $'\t' <(echo "$old_migrations") <(echo "$new_migrations") | awk -F'\t' '$2 != $3 { print $1 }')"
+# join needs its input in its own collation; migrations_at sorts in C.
+added="$(LC_ALL=C join -t $'\t' -v 2 <(cut -f1 <<<"$old_migrations") <(cut -f1 <<<"$new_migrations") || true)"
+edited="$(LC_ALL=C join -t $'\t' <(echo "$old_migrations") <(echo "$new_migrations") | awk -F'\t' '$2 != $3 { print $1 }')"
 
 old_index="$(index_sha_at "$current_rev")" || die "could not read the index script at $current_rev"
 new_index="$(index_sha_at "$rev")" || die "could not read the index script at $rev"
