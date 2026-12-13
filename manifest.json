@@ -1,5 +1,5 @@
 {
-  "generated_at": 1797173118,
+  "generated_at": 1797176642,
   "hosts": {
     "Daytona": {
       "history": [
@@ -649,6 +649,11 @@
     "fredvps": {
       "history": [
         {
+          "at": 1797176642,
+          "rev": "e615de5406a392f855646966e8a32b0fb74e30f8",
+          "toplevel": "/nix/store/rl28cn0wd16xc904gqpx8r5b1yycqsvf-nixos-system-fredvps-26.11.20261212.ff8c166"
+        },
+        {
           "at": 1797129055,
           "rev": "aa8695f6a70f6d242320ee65ff1d56b63e377c46",
           "toplevel": "/nix/store/hz1f99fsvcc5winwnra139ijzl6jjxls-nixos-system-fredvps-26.11.20261212.ff8c166"
@@ -767,11 +772,6 @@
           "at": 1796266106,
           "rev": "e9554e8679761b0e625f45f5fce17df5a3b1f844",
           "toplevel": "/nix/store/g1z46vj1922zl08my310fw9ccvdb1nfz-nixos-system-fredvps-26.11.20261202.ddb397f"
-        },
-        {
-          "at": 1796244619,
-          "rev": "82bdce8758be548dfd6f04e607214b324fb440aa",
-          "toplevel": "/nix/store/9d7d2vvk6268n2phhkgb5d6lw3nkmklk-nixos-system-fredvps-26.11.20261202.ddb397f"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "f18dabe81abe49b547c0fed44247ea94f1ac8fff",
+  "rev": "e615de5406a392f855646966e8a32b0fb74e30f8",
   "schema": 1
 }
