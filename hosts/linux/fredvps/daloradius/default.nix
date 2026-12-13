@@ -5,8 +5,24 @@
 # on :888. The user portal is deliberately not carried over.
 #
 # It reaches MariaDB over the local socket as the daloradius system user, so
-# it has no database password. Its settings file is state, not Nix: the UI
-# rewrites it from its config pages. ./daloradius.conf.php seeds it once.
+# it has no database password.
+#
+# Two oneshots run before PHP-FPM, and it does not start if either fails
+# (FreeRADIUS is unaffected, so logins carry on):
+#
+#   daloradius-config   The settings file is state, not Nix: the UI rewrites
+#                       it from its config pages. This seeds it from
+#                       ./daloradius.conf.php, or adds keys a newer release
+#                       introduced, never changing existing values.
+#   daloradius-migrate  Applies upstream's SQL migrations once each, recorded
+#                       in daloradius_migrations, after dumping the database to
+#                       ${stateDir}/backups. An upgrade is a source.json bump and
+#                       a deploy.
+#
+# Rolling back an upgrade is the previous source.json plus restoring only
+# daloRADIUS's own tables (operators*, userinfo) from the dump: FreeRADIUS has
+# kept writing radacct and radpostauth since, and those migrations only add
+# indexes there.
 let
   inherit (import ../nginx-harden.nix) hardenPhpVhost;
 
@@ -14,8 +30,43 @@ let
 
   stateDir = "/var/lib/daloradius";
 
-  seedConfig = pkgs.replaceVars ./daloradius.conf.php {
-    templates = "${package}/app/common/templates";
+  # The version upstream's own image is built on (Debian 13).
+  php = pkgs.php84;
+
+  configScript = pkgs.writeShellApplication {
+    name = "daloradius-config";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.gnugrep
+      php
+    ];
+    text = builtins.readFile ./config.sh;
+  };
+
+  migrateScript = pkgs.writeShellApplication {
+    name = "daloradius-migrate";
+    runtimeInputs = [
+      config.services.mysql.package
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gzip
+    ];
+    text = builtins.readFile ./migrate.sh;
+  };
+
+  # Both act on daloRADIUS's own state as its own user.
+  stateService = {
+    before = [ "phpfpm-daloradius.service" ];
+    requiredBy = [ "phpfpm-daloradius.service" ];
+    after = [ "systemd-tmpfiles-setup.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      User = "daloradius";
+      Group = "daloradius";
+      UMask = "0027";
+    };
   };
 
   pool = config.services.phpfpm.pools.daloradius;
@@ -29,39 +80,70 @@ in
     groups.daloradius = { };
   };
 
-  systemd.tmpfiles.settings."10-daloradius" = {
-    ${stateDir}.d = {
-      user = "daloradius";
-      group = "daloradius";
-      mode = "0750";
+  systemd = {
+    tmpfiles.settings."10-daloradius" = {
+      ${stateDir}.d = {
+        user = "daloradius";
+        group = "daloradius";
+        mode = "0750";
+      };
+      "${stateDir}/var".d = {
+        user = "daloradius";
+        group = "daloradius";
+        mode = "0750";
+      };
+      "${stateDir}/var/log".d = {
+        user = "daloradius";
+        group = "daloradius";
+        mode = "0750";
+      };
+      "${stateDir}/var/backup".d = {
+        user = "daloradius";
+        group = "daloradius";
+        mode = "0750";
+      };
+      # Stable across upgrades, unlike the store path it points at; the
+      # settings file stores this path.
+      "${stateDir}/templates"."L+".argument = "${package}/app/common/templates";
+      "${stateDir}/backups".d = {
+        user = "daloradius";
+        group = "daloradius";
+        mode = "0700";
+      };
     };
-    "${stateDir}/var".d = {
-      user = "daloradius";
-      group = "daloradius";
-      mode = "0750";
-    };
-    "${stateDir}/var/log".d = {
-      user = "daloradius";
-      group = "daloradius";
-      mode = "0750";
-    };
-    "${stateDir}/var/backup".d = {
-      user = "daloradius";
-      group = "daloradius";
-      mode = "0750";
-    };
-  };
 
-  # Only if absent, so the UI's own edits survive deploys.
-  systemd.services.daloradius-seed-config = {
-    description = "Seed daloRADIUS settings file";
-    wantedBy = [ "phpfpm-daloradius.service" ];
-    before = [ "phpfpm-daloradius.service" ];
-    after = [ "systemd-tmpfiles-setup.service" ];
-    unitConfig.ConditionPathExists = "!${stateDir}/daloradius.conf.php";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.coreutils}/bin/install -m 0640 -o daloradius -g daloradius ${seedConfig} ${stateDir}/daloradius.conf.php";
+    services = {
+      daloradius-config = stateService // {
+        description = "Seed or extend daloRADIUS's settings file";
+        environment = {
+          SEED = "${./daloradius.conf.php}";
+          LIVE = "${stateDir}/daloradius.conf.php";
+          TEMPLATES = "${stateDir}/templates";
+        };
+        serviceConfig = stateService.serviceConfig // {
+          ExecStart = "${configScript}/bin/daloradius-config";
+        };
+      };
+
+      daloradius-migrate = stateService // {
+        description = "Apply daloRADIUS database migrations";
+        requires = [ "mysql.service" ];
+        after = stateService.after ++ [ "mysql.service" ];
+        environment = {
+          MIGRATIONS_DIR = package.migrationsDir;
+          INDEX_SCRIPT = package.indexScript;
+          TABLE_SQL = "${./migrations-table.sql}";
+          BACKUP_DIR = "${stateDir}/backups";
+          KEEP = "5";
+        };
+        serviceConfig = stateService.serviceConfig // {
+          ExecStart = "${migrateScript}/bin/daloradius-migrate";
+        };
+      };
+
+      # A new release must not be served by workers started against the old
+      # one, nor before its migrations have run.
+      phpfpm-daloradius.restartTriggers = [ package ];
     };
   };
 
@@ -76,12 +158,10 @@ in
     phpfpm.pools.daloradius = {
       user = "daloradius";
       group = "daloradius";
-
-      # Oldest PHP in nixpkgs; the old host ran 8.1.
-      phpPackage = pkgs.php83;
+      phpPackage = php;
 
       phpOptions = {
-        include_path = ".:${package.pearLibs}";
+        "pdo_mysql.default_socket" = "/run/mysqld/mysqld.sock";
         "mysqli.default_socket" = "/run/mysqld/mysqld.sock";
         # Its timestamps come from the database, which is UTC (see ../radius).
         "date.timezone" = "UTC";

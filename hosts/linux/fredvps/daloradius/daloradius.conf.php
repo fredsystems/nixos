@@ -17,16 +17,10 @@
  *
  * Description:          daloRADIUS Configuration File
  *
- * Modification Date:    Wed Feb 5 17:37:55 UTC 2025
+ * Modification Date:    Mon Mar 13 15:55:00 CET 2023
  *
  *********************************************************************************************************
  */
-
-// prevent this file to be directly accessed
-if (strpos($_SERVER['PHP_SELF'], '/common/includes/daloradius.conf.php') !== false) {
-    http_response_code(404);
-    exit;
-}
 
 $configValues['FREERADIUS_VERSION'] = '3';
 $configValues['CONFIG_DB_ENGINE'] = 'mysqli';
@@ -41,10 +35,13 @@ $configValues['CONFIG_DB_TBL_RADGROUPREPLY'] = 'radgroupreply';
 $configValues['CONFIG_DB_TBL_RADGROUPCHECK'] = 'radgroupcheck';
 $configValues['CONFIG_DB_TBL_RADUSERGROUP'] = 'radusergroup';
 $configValues['CONFIG_DB_TBL_RADNAS'] = 'nas';
+$configValues['CONFIG_DB_TBL_NASRELOAD'] = 'nasreload';
 $configValues['CONFIG_DB_TBL_RADHG'] = 'radhuntgroup';
 $configValues['CONFIG_DB_TBL_RADPOSTAUTH'] = 'radpostauth';
 $configValues['CONFIG_DB_TBL_RADACCT'] = 'radacct';
 $configValues['CONFIG_DB_TBL_RADIPPOOL'] = 'radippool';
+$configValues['CONFIG_DB_TBL_CUI'] = 'cui';
+$configValues['CONFIG_DB_TBL_WIMAX'] = 'wimax';
 $configValues['CONFIG_DB_TBL_DALOOPERATORS'] = 'operators';
 $configValues['CONFIG_DB_TBL_DALOOPERATORS_ACL'] = 'operators_acl';
 $configValues['CONFIG_DB_TBL_DALOOPERATORS_ACL_FILES'] = 'operators_acl_files';
@@ -73,7 +70,7 @@ $configValues['CONFIG_DB_TBL_DALOMESSAGES'] = 'messages';
 $configValues['CONFIG_FILE_RADIUS_PROXY'] = '/etc/freeradius/3.0/proxy.conf';
 $configValues['CONFIG_PATH_RADIUS_DICT'] = '';
 $configValues['CONFIG_PATH_DALO_VARIABLE_DATA'] = '/var/lib/daloradius/var';
-$configValues['CONFIG_PATH_DALO_TEMPLATES_DIR'] = '@templates@';
+$configValues['CONFIG_PATH_DALO_TEMPLATES_DIR'] = '/var/lib/daloradius/templates';
 $configValues['CONFIG_DB_PASSWORD_ENCRYPTION'] = 'yes';
 $configValues['CONFIG_LANG'] = 'en';
 $configValues['CONFIG_LOG_PAGES'] = 'no';
@@ -104,6 +101,7 @@ $configValues['CONFIG_MAIL_SMTP_SENDER_NAME'] = 'daloRADIUS Mailer';
 $configValues['CONFIG_MAIL_SMTP_SUBJECT_PREFIX'] = '[daloRADIUS]';
 $configValues['CONFIG_MAIL_SMTP_USERNAME'] = '';
 $configValues['CONFIG_MAIL_SMTP_PASSWORD'] = '';
+$configValues['CONFIG_MAIL_CHARSET'] = 'utf-8';
 $configValues['CONFIG_DASHBOARD_DALO_SECRETKEY'] = 'sillykey';
 $configValues['CONFIG_DASHBOARD_DALO_DEBUG'] = '1';
 $configValues['CONFIG_DASHBOARD_DALO_DELAYSOFT'] = '5';
@@ -119,5 +117,66 @@ $configValues['CONFIG_USER_TRAFFIC_MONITOR_ENABLED'] = 'no';
 $configValues['CONFIG_USER_TRAFFIC_MONITOR_HARDLIMIT'] = '1073741824';
 $configValues['CONFIG_USER_TRAFFIC_MONITOR_SOFTLIMIT'] = '536870912';
 $configValues['CONFIG_USER_VPN_SERVER'] = 'vpn.company.com';
+
+// Operator authentication. Keep local authentication enabled as the recovery
+// path until LDAP has been tested and a local break-glass operator is verified.
+$configValues['CONFIG_OPERATOR_AUTH_LOCAL_ENABLED'] = true;
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_ENABLED'] = false;
+$configValues['CONFIG_OPERATOR_AUTH_DEFAULT'] = 'local';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_URI'] = array();
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_SECURITY'] = 'starttls';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_TLS_VERIFY'] = true;
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_TLS_CA_FILE'] = '';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_BASE_DN'] = '';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_USER_BASE_DN'] = '';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_BIND_DN'] = '';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_BIND_PASSWORD'] = '';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_FILTER'] = '(&(objectClass=person)(uid={username}))';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_EXTERNAL_ID_ATTRIBUTE'] = '';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_TIMEOUT'] = 5;
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_ALLOWED_GROUPS'] = array();
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_GROUP_ATTRIBUTE'] = 'memberOf';
+$configValues['CONFIG_OPERATOR_AUTH_LDAP_GROUP_MATCHING_RULE'] = '';
+
+// Set a stable external ID attribute explicitly before enabling LDAP. A
+// protected DALORADIUS_LDAP_BIND_PASSWORD environment value is applied only
+// by the login path and is intentionally not loaded into $configValues.
+
+
+
+// invoice templates - optional
+// note: the notification builder appends the billing plan currency code to the
+// money placeholders when a currency is known - per line item, and on the
+// invoice-wide totals only when every line item shares one currency. A custom
+// template must NOT add its own currency symbol after the [Invoice*] /
+// [InvoiceItem*] money placeholders.
 $configValues['CONFIG_INVOICE_TEMPLATE'] = 'invoice_template.html';
 $configValues['CONFIG_INVOICE_ITEM_TEMPLATE'] = 'invoice_item_template.html';
+
+/*
+// Locations Configuration directives
+// Locations directives are support for accessing different databases from the daloRADIUS Login console
+// adjust the locations below for databases you are running (if you are running more than one).
+// You could configure invoice templates for each location - optional.
+$configValues['CONFIG_LOCATIONS'] = array(
+    "Location Example 1" => array(
+                                    "Engine"   => "mysql",
+                                    "Username" => "root",
+                                    "Password" => "",
+                                    "Database" => "radius",
+                                    "Hostname" => "127.0.0.1",
+                                    "Port"     => "3306",
+                                    "CONFIG_INVOICE_TEMPLATE" => "invoice_template_location_1.html",
+                                    "CONFIG_INVOICE_ITEM_TEMPLATE" => "invoice_item_template_location_1.html"
+                                 ),
+
+    "Location Example 2" => array(
+                                    "Engine"   => "mysql",
+                                    "Username" => "db_usertest",
+                                    "Password" => "db_passtest",
+                                    "Database" => "test_db1",
+                                    "Hostname" => "localhost",
+                                    "Port"     => "3306"
+                                 )
+);
+*/
