@@ -214,6 +214,7 @@ in
     ./freminal-bot.nix
     ./imageapi-metrics.nix
     ./zabnatca.nix
+    ./zabnatca-site.nix
     ./radius
     ./daloradius
   ];

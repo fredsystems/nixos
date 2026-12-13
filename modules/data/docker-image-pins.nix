@@ -66,6 +66,10 @@
       # Held on the 9.7 LTS line by a Renovate rule; see .github/renovate.json5.
       zabnatcaMysql = "mysql:9.7.4.1@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb";
 
+      # fredvps: the static replacement for zabnatca.org, on a test subdomain.
+      # Only `latest` is published, so Renovate follows its digest.
+      zabnatcaSite = "ghcr.io/fredsystems/zabnatca-site:latest@sha256:309e160dbca7580ca5110bd51fa4a5ce9c8d9352b9e2e13be59e74119ed03d14";
+
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 
       tar1090 = "ghcr.io/sdr-enthusiasts/docker-tar1090:telegraf-build-1518@sha256:cebdaf02933c9f97098043c9687da298a12b13102dba3516eab3f9748aa9f8e6";
