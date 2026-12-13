@@ -164,6 +164,16 @@
       automerge: true,
     },
     {
+      // zabnatca-site publishes only `latest` (plus branch and sha-<commit>
+      // tags), not latest-build-N, so the rule above cannot parse its tag.
+      // Docker versioning keeps the `latest` tag and offers digest updates,
+      // which automerge like every other fredsystems image.
+      matchDatasources: ["docker"],
+      versioning: "docker",
+      matchPackageNames: ["ghcr.io/fredsystems/zabnatca-site"],
+      automerge: true,
+    },
+    {
       matchDatasources: ["docker"],
       versioning: "regex:^(trixie-)?latest-build-(?<major>\\d+)?$",
       matchPackageNames: ["ghcr.io/fredclausen/{/,}**"],
