@@ -28,11 +28,15 @@
     },
     "github-ci-exporter": {
       "bases": {
-        "darwin": "54e1fd58d2169e71de6293379e937bc2ce692228afeaa9e432e76bd9dd7b1945"
+        "darwin": "54e1fd58d2169e71de6293379e937bc2ce692228afeaa9e432e76bd9dd7b1945",
+        "linux": "c6506f9c6b8b012a0a45ac30efc59f6b72d2956e7ae2495a23274e163da850e0"
       },
-      "classified_at": "2026-12-13T12:19:29Z",
+      "classified_at": "2026-12-13T12:21:32Z",
+      "dispatched_at": "2026-12-13T12:21:32Z",
+      "dispatched_rev": "4a38651b287905d8e92c62b365c0d7ffc2c1bf8c",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "bf2a1446994ee1257a6a0088f1840160aaaa8826",
       "upstream_rev": "4a38651b287905d8e92c62b365c0d7ffc2c1bf8c"
