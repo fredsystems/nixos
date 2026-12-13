@@ -13,6 +13,19 @@
       "locked_rev": "8e779551eb4dc95c2e0fcede4799789430f80f00",
       "upstream_rev": "72d7629877507f489ec31405d7794133428a3cc8"
     },
+    "darwin": {
+      "bases": {
+        "darwin": "945dc6a34e93ae575156876a818a95ae63d9434d554a20c5134cba7f25c515cf"
+      },
+      "classified_at": "2026-12-13T03:19:38Z",
+      "dispatched_at": "2026-12-13T03:19:38Z",
+      "dispatched_rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "7204741c725648d4b954553c856139a7569a379f",
+      "upstream_rev": "0f13334274c6c670d300fbe7d1fef7d806e43465"
+    },
     "disko": {
       "bases": {
         "darwin": "945dc6a34e93ae575156876a818a95ae63d9434d554a20c5134cba7f25c515cf",
