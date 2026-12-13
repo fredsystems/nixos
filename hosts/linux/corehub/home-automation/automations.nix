@@ -191,6 +191,25 @@ in
         alias = "Good Morning";
         icon = "mdi:weather-sunny";
         sequence = [
+          # Lights first: the alarm disarm below waits on Alarm.com, which
+          # waits on the panel, and holds the script for up to 30 seconds.
+          # A light that fails must not keep the house armed.
+          {
+            action = "light.turn_on";
+            # light.turn_on: lights only, so the rooms' fans never start.
+            target.area_id = [
+              "master_bedroom"
+              "living_room"
+              "kitchen"
+              "upstairs_hallway"
+            ];
+            continue_on_error = true;
+          }
+          {
+            action = "light.turn_on";
+            target.entity_id = "light.master_vanity";
+            continue_on_error = true;
+          }
           # Disarms (cameras and alarm) only with Fred home: run through Siri
           # away from home, it still turns the lights on but leaves both
           # armed.
@@ -221,20 +240,6 @@ in
                 continue_on_error = true;
               }
             ];
-          }
-          {
-            action = "light.turn_on";
-            # light.turn_on: lights only, so the rooms' fans never start.
-            target.area_id = [
-              "master_bedroom"
-              "living_room"
-              "kitchen"
-              "upstairs_hallway"
-            ];
-          }
-          {
-            action = "light.turn_on";
-            target.entity_id = "light.master_vanity";
           }
         ];
       };
