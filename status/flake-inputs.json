@@ -3,9 +3,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "98232c2c5f9499c6c30878fc8562e759d302faae222947a08d8647a82713cf5e",
-        "linux": "8b3bfbf95bf78d229c7f715c1331069ce2960e12e1c7f89e4529f5e0b737cb2e"
+        "linux": "da78e5301fe1fd78f12bfa91c6694db56cc59ee973e1171d549c7672eef8271b"
       },
-      "classified_at": "2026-12-13T23:19:39Z",
+      "classified_at": "2026-12-13T23:21:14Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
