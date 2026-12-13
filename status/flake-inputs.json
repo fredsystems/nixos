@@ -26,6 +26,17 @@
       "locked_rev": "72d7629877507f489ec31405d7794133428a3cc8",
       "upstream_rev": "7b40180a94fa63d2d29386bc0835f531f33b0710"
     },
+    "github-ci-exporter": {
+      "bases": {
+        "darwin": "54e1fd58d2169e71de6293379e937bc2ce692228afeaa9e432e76bd9dd7b1945"
+      },
+      "classified_at": "2026-12-13T13:18:49Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "4a38651b287905d8e92c62b365c0d7ffc2c1bf8c",
+      "upstream_rev": "4aacbef31f87de5c475f65c6408be536e8947e5f"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "54e1fd58d2169e71de6293379e937bc2ce692228afeaa9e432e76bd9dd7b1945",
