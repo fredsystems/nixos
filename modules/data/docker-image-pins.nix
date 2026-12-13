@@ -64,7 +64,7 @@
       zabnatcaWordpress = "wordpress:7.2.0@sha256:4970ecc8fd82e1372e52efe925e438ab9dbe53059778a1607954802c07cf4b5b";
 
       # Held on the 9.7 LTS line by a Renovate rule; see .github/renovate.json5.
-      zabnatcaMysql = "mysql:9.7.4@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb";
+      zabnatcaMysql = "mysql:9.7.4.1@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb";
 
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 
