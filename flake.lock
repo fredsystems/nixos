@@ -698,11 +698,11 @@
         "precommit": "precommit_4"
       },
       "locked": {
-        "lastModified": 1796533939,
-        "narHash": "sha256-CnHQr7X1dmRULoxOT5KR+bCcCnvVSoRXhipkoqWGSLU=",
+        "lastModified": 1797164156,
+        "narHash": "sha256-Hsd0yinUE42f32ajorpnyFCVMz1EvTm6tXmQJguVWBI=",
         "owner": "FredSystems",
         "repo": "github-ci-exporter",
-        "rev": "bf2a1446994ee1257a6a0088f1840160aaaa8826",
+        "rev": "4a38651b287905d8e92c62b365c0d7ffc2c1bf8c",
         "type": "github"
       },
       "original": {
