@@ -137,6 +137,8 @@ in
             "log"
             "fish"
             "glsl"
+            "astro"
+            "php"
           ];
           mutableUserSettings = false;
           userSettings = {
