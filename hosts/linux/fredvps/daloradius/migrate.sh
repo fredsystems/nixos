@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Apply pending daloRADIUS SQL migrations, oldest first, recording each in
 # daloradius_migrations. Upstream ships them as loose files with no record of
 # its own; they are written to be re-runnable, but that is not promised, so
@@ -12,7 +13,11 @@ db=radius
 
 query() { mariadb -N -B "$db" -e "$1"; }
 
-if [ -z "$(query "SELECT 1 FROM information_schema.tables WHERE table_schema = '$db' AND table_name = 'operators'")" ]; then
+# Every lookup is assigned before it is tested. A failing command substitution
+# inside `[ ]` does not trip errexit and reads as empty, which here would mean
+# re-seeding over live tables or re-running recorded migrations.
+has_tables=$(query "SELECT 1 FROM information_schema.tables WHERE table_schema = '$db' AND table_name = 'operators'")
+if [ -z "$has_tables" ]; then
   echo "no daloRADIUS tables; seeding them from $SCHEMA"
   mariadb "$db" <"$SCHEMA"
 fi
@@ -27,7 +32,8 @@ while IFS= read -r path; do
     echo "refusing unexpected migration name: $name" >&2
     exit 1
   }
-  if [ -z "$(query "SELECT 1 FROM daloradius_migrations WHERE name = '$name'")" ]; then
+  recorded=$(query "SELECT 1 FROM daloradius_migrations WHERE name = '$name'")
+  if [ -z "$recorded" ]; then
     pending+=("$path")
   fi
 done < <(

@@ -43,18 +43,20 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     # daloRADIUS's own tables, for seeding an empty database, without the
     # stock operator (administrator / radius): on a public login page a
-    # well-known default is an open door until real data is imported.
+    # well-known default is an open door until real data is imported. Its
+    # grant of every page to operator id 1 goes too, or the first operator
+    # anyone creates would inherit it.
     #
     # The schema already contains every migration this release ships, so
     # they are recorded as applied; ./default.nix's migration service would
     # otherwise run them again on a fresh install.
     schema = runCommand "daloradius-schema.sql" { } ''
-      awk '/^INSERT INTO `operators` \(/ { skip = 1 }
+      awk '/^INSERT INTO `operators(_acl)?` / { skip = 1 }
            !skip { print }
-           skip && /\);[[:space:]]*$/ { skip = 0 }' \
+           skip && /;[[:space:]]*$/ { skip = 0 }' \
         ${finalAttrs.src}/contrib/db/mariadb-daloradius.sql > $out
-      if grep -q "'administrator','radius'" $out; then
-        echo "default operator still present in the seed schema" >&2
+      if grep -qE "'administrator','radius'|^INSERT INTO .operators(_acl)?. " $out; then
+        echo "a default operator or its grants survived in the seed schema" >&2
         exit 1
       fi
       cat ${finalAttrs.src}/contrib/db/mariadb-daloradius-dictionaries.sql >> $out

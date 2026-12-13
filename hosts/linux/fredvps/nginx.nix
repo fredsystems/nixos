@@ -122,10 +122,12 @@ in
       # xmlrpc stays blocked. Nothing these sites run needs it, and it is the
       # main brute-force target on any WordPress install: zabnatca.org's old
       # host answered 4,000-8,000 password-guessing POSTs to it every day.
+      # `(/|$)` because Apache runs /xmlrpc.php/anything as xmlrpc.php, with
+      # the rest as PATH_INFO.
       map $uri $blocked_probe_php {
         default 0;
         "~*^/\.(?!well-known/)"                     1;
-        "~*^/xmlrpc\.php$"                          1;
+        "~*^/xmlrpc\.php(/|$)"                      1;
         "~*^/(phpmyadmin|pma|adminer|cgi-bin|vendor/phpunit|_profiler)"  1;
         "~*^/(config|configuration|settings|credentials|secrets)\.(json|ya?ml|xml|bak|old)$"  1;
       }

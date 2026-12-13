@@ -14,6 +14,18 @@ let
   secret = "test-nas-secret";
   operatorPass = "test-operator-pass";
 
+  # MS-CHAPv2 as UniFi's portal sends it: the RFC 2759 section 9.2 test
+  # vector, so the expected NT-Response comes from the RFC, not from this
+  # server. radtest -t mschap would not do: it sends MS-CHAP v1.
+  mschapv2 = {
+    user = "User";
+    password = "clientPass";
+    challenge = "5B5D7C7D7B3F2F3E3C2C602132262628";
+    # Ident, Flags, Peer-Challenge, 8 reserved bytes, then the NT-Response.
+    response = "0100" + "21402324255E262A28295F2B3A337C7E" + "0000000000000000";
+    ntResponse = "82309ECD8D708B5EA08FAA3981CD83544233114A3D85D6DF";
+  };
+
   common =
     { config, ... }:
     {
@@ -41,7 +53,7 @@ let
         commonHttpConfig = ''
           map $uri $blocked_probe_php {
             default 0;
-            "~*^/xmlrpc\.php$" 1;
+            "~*^/xmlrpc\.php(/|$)" 1;
           }
         '';
       };
@@ -73,6 +85,7 @@ in
           INSERT INTO operators_acl (operator_id, file, access)
             SELECT id, 'mng_list_all', 1 FROM operators WHERE username = 'tester';
           INSERT INTO radcheck (username, attribute, op, value) VALUES ('alice', 'Cleartext-Password', ':=', 'alice-pass');
+          INSERT INTO radcheck (username, attribute, op, value) VALUES ('${mschapv2.user}', 'Cleartext-Password', ':=', '${mschapv2.password}');
           INSERT INTO userinfo (username) VALUES ('alice');
           INSERT INTO nas (nasname, shortname, type, secret) VALUES ('localhost', 'test', 'other', '${secret}');
         '';
@@ -139,6 +152,22 @@ in
               where = node.succeed(f"{curl} -o /dev/null -w '%{{http_code}} %{{redirect_url}}' http://127.0.0.1/mng-list-all.php")
               raise AssertionError(f"user list missing alice ({where}): {users[-1500:]!r}\n{php_log(node)}")
 
+      def mschapv2(node, nt_response):
+          request = (
+              'User-Name = "${mschapv2.user}", NAS-IP-Address = 127.0.0.1, '
+              'Calling-Station-Id = "AA-BB-CC-DD-EE-01", Called-Station-Id = "44-D9-E7-00-00-01:NATCA One", '
+              'MS-CHAP-Challenge = 0x${mschapv2.challenge}, '
+              f"MS-CHAP2-Response = 0x${mschapv2.response}{nt_response}"
+          )
+          return node.succeed(f"(echo '{request}' | radclient -x localhost:1812 auth ${secret} || true) 2>&1")
+
+      def mschapv2_accepted(node):
+          reply = mschapv2(node, "${mschapv2.ntResponse}")
+          return "Access-Accept" in reply and "MS-CHAP2-Success" in reply
+
+      # The vector's NT-Response with its last byte changed.
+      wrong_nt_response = "${builtins.substring 0 46 mschapv2.ntResponse}00"
+
       migrations = int(fresh.succeed("ls ${migrationsDir}/*.sql | wc -l").strip())
 
       start_all()
@@ -150,8 +179,9 @@ in
 
       # ---- fresh install -----------------------------------------------------
 
-      with subtest("fresh: seed schema has no default operator"):
+      with subtest("fresh: seed schema has no default operator, nor its grants"):
           assert sql(fresh, "SELECT COUNT(*) FROM operators") == "0"
+          assert sql(fresh, "SELECT COUNT(*) FROM operators_acl") == "0"
 
       with subtest("fresh: daloRADIUS seeds its tables, recording its migrations; only the index script ran"):
           fresh.succeed("journalctl -u daloradius-migrate | grep -q 'no daloRADIUS tables; seeding'")
@@ -168,6 +198,7 @@ in
       with subtest("fresh: seed a NAS, a user and an operator, as the migrated data has"):
           sql(fresh, "INSERT INTO nas (nasname, shortname, type, secret) VALUES ('localhost', 'test', 'other', '${secret}')")
           sql(fresh, "INSERT INTO radcheck (username, attribute, op, value) VALUES ('alice', 'Cleartext-Password', ':=', 'alice-pass')")
+          sql(fresh, "INSERT INTO radcheck (username, attribute, op, value) VALUES ('${mschapv2.user}', 'Cleartext-Password', ':=', '${mschapv2.password}')")
           # daloRADIUS creates both rows for a user, and its lists join them.
           sql(fresh, "INSERT INTO userinfo (username) VALUES ('alice')")
           sql(
@@ -184,15 +215,16 @@ in
           fresh.succeed("systemctl restart freeradius")
           fresh.wait_for_unit("freeradius.service")
 
-      with subtest("MS-CHAPv2, as the UniFi portal sends, is accepted"):
-          fresh.wait_until_succeeds("radtest -t mschap alice alice-pass localhost 0 ${secret} | grep -q Access-Accept")
+      with subtest("MS-CHAPv2, as the UniFi portal sends, is accepted; a wrong response is rejected"):
+          retry(lambda _: mschapv2_accepted(fresh))
+          reply = mschapv2(fresh, wrong_nt_response)
+          assert "Access-Reject" in reply, reply
 
-      with subtest("PAP is accepted and a wrong password rejected"):
+      with subtest("PAP is accepted"):
           fresh.succeed("radtest alice alice-pass localhost 0 ${secret} | grep -q Access-Accept")
-          fresh.succeed("(radtest -t mschap alice wrong localhost 0 ${secret} || true) 2>&1 | grep -q 'got Access-Reject'")
 
       with subtest("a client with the wrong secret gets nothing"):
-          fresh.fail("radtest -t mschap alice alice-pass localhost 0 wrong-secret 2>&1 | grep -q Access-Accept")
+          fresh.fail("radtest alice alice-pass localhost 0 wrong-secret 2>&1 | grep -q Access-Accept")
 
       with subtest("post-auth rows are written in UTC despite the local timezone"):
           assert sql(fresh, "SELECT COUNT(*) FROM radpostauth WHERE reply = 'Access-Accept'") == "2", "accepts"
@@ -217,10 +249,11 @@ in
           assert skew < 300, f"acctstarttime is {skew}s off UTC"
 
       with subtest("raw logs: accounting kept, login requests kept without MS-CHAP material"):
-          fresh.succeed("radtest -t mschap alice alice-pass localhost 0 ${secret} | grep -q Access-Accept")
+          assert mschapv2_accepted(fresh)
           fresh.succeed("ls /var/log/radius/radacct/127.0.0.1/detail-*")
           auth = fresh.succeed("cat /var/log/radius/radacct/127.0.0.1/auth-detail-*")
-          assert 'User-Name = "alice"' in auth, auth
+          assert 'User-Name = "${mschapv2.user}"' in auth, auth
+          assert 'Calling-Station-Id = "AA-BB-CC-DD-EE-01"' in auth, auth
           for attr in ("MS-CHAP-Challenge", "MS-CHAP2-Response", "User-Password"):
               assert attr not in auth, f"{attr} leaked into auth-detail"
 
@@ -234,6 +267,10 @@ in
           target = dalo_login(fresh, "${operatorPass}")
           assert "login.php" not in target, f"login failed, redirected to {target!r}\n{php_log(fresh)}"
           user_list_shows_alice(fresh)
+
+      with subtest("daloRADIUS's heartbeat endpoint is not served"):
+          code = fresh.succeed(f"{curl} -o /dev/null -w '%{{http_code}}' 'http://127.0.0.1/heartbeat.php?secret_key=sillykey' || true")
+          assert code == "404", code
 
       with subtest("fresh: a wrong operator password does not log in"):
           target = dalo_login(fresh, "wrong")
@@ -270,13 +307,33 @@ in
           assert "login.php" not in target, "login with the re-hashed password failed"
 
       with subtest("upgraded: RADIUS still authenticates against the upgraded database"):
-          upgraded.wait_until_succeeds("radtest -t mschap alice alice-pass localhost 0 ${secret} | grep -q Access-Accept")
+          retry(lambda _: mschapv2_accepted(upgraded))
 
       with subtest("upgraded: a second run changes nothing"):
           dumps = upgraded.succeed("ls /var/lib/daloradius/backups/").split()
           upgraded.succeed("systemctl restart daloradius-config daloradius-migrate")
           upgraded.succeed("journalctl -u daloradius-migrate | tail -n 3 | grep -q 'nothing to apply'")
           upgraded.succeed("journalctl -u daloradius-config | tail -n 3 | grep -q 'nothing to add'")
+          assert upgraded.succeed("ls /var/lib/daloradius/backups/").split() == dumps
+
+      with subtest("upgraded: with MariaDB unreachable, the migration service fails without seeding or applying"):
+          dumps = upgraded.succeed("ls /var/lib/daloradius/backups/").split()
+          upgraded.succeed("systemctl stop mysql")
+          out = upgraded.fail(
+              "runuser -u daloradius -- env ${
+                lib.concatStringsSep " " (
+                  lib.mapAttrsToList (
+                    k: v: "${k}=${v}"
+                  ) nodes.upgraded.systemd.services.daloradius-migrate.environment
+                )
+              } "
+              "${nodes.upgraded.systemd.services.daloradius-migrate.serviceConfig.ExecStart} 2>&1"
+          )
+          assert "seeding" not in out and "applying" not in out, out
+          upgraded.succeed("systemctl start mysql freeradius")
+          upgraded.wait_for_unit("freeradius.service")
+          assert sql(upgraded, "SELECT COUNT(*) FROM operators") == "1"
+          assert sql(upgraded, "SELECT COUNT(*) FROM daloradius_migrations") == str(migrations + 1)
           assert upgraded.succeed("ls /var/lib/daloradius/backups/").split() == dumps
 
       with subtest("no PHP errors on either"):

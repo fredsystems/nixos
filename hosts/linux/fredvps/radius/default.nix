@@ -18,6 +18,11 @@
 #
 # Client shared secrets live in the nas table, as on the old host, so this
 # module holds no secrets at all.
+#
+# FreeRADIUS reads the nas table once, at startup. A NAS added or edited in
+# daloRADIUS is ignored, its requests dropped as from an unknown client, until
+# `systemctl restart freeradius`. daloRADIUS has no reload hook: it names a
+# nasreload table but never writes to it, and FreeRADIUS does not watch it.
 let
   # The office's public address, where the UniFi controller's RADIUS traffic
   # comes from. Also in the nas table, which is what FreeRADIUS actually

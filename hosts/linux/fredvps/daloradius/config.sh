@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Seed daloRADIUS's settings file, or add the keys a newer release introduced.
 #
 # The file is state: the operator UI rewrites it from its config pages, so

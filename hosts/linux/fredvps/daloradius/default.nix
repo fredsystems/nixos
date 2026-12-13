@@ -11,9 +11,10 @@
 # (FreeRADIUS is unaffected, so logins carry on):
 #
 #   daloradius-config   The settings file is state, not Nix: the UI rewrites
-#                       it from its config pages. This seeds it from
-#                       ./daloradius.conf.php, or adds keys a newer release
-#                       introduced, never changing existing values.
+#                       it from its config pages. This seeds it from the
+#                       release's sample plus ./settings-overrides.php, or adds
+#                       keys a newer release introduced, never changing
+#                       existing values.
 #   daloradius-migrate  Seeds daloRADIUS's tables on a fresh install, then
 #                       applies upstream's SQL migrations once each, recorded
 #                       in daloradius_migrations, after dumping the database to
@@ -36,6 +37,34 @@ let
 
   # The version upstream's own image is built on (Debian 13).
   php = pkgs.php84;
+
+  # The pinned release's sample settings with ./settings-overrides.php applied:
+  # a release that adds keys changes this, which reruns daloradius-config and
+  # carries them into the live file.
+  seedConfig =
+    pkgs.runCommand "daloradius.conf.php"
+      {
+        nativeBuildInputs = [
+          pkgs.gawk
+          php
+        ];
+      }
+      ''
+        gawk '
+          match($0, /^[[:space:]]*\$configValues\[\x27([A-Z0-9_]+)\x27\][[:space:]]*=.*;[[:space:]]*$/, m) {
+            if (FNR == NR) { override[m[1]] = $0; next }
+            if (m[1] in override) { print override[m[1]]; used[m[1]] = 1; next }
+          }
+          FNR == NR { next }
+          { print }
+          END {
+            for (k in override) if (!(k in used)) { print "override for " k " has no key in the sample" > "/dev/stderr"; bad = 1 }
+            exit bad
+          }
+        ' ${./settings-overrides.php} \
+          ${package}/app/common/includes/daloradius.conf.php.sample > $out
+        php -l $out
+      '';
 
   configScript = pkgs.writeShellApplication {
     name = "daloradius-config";
@@ -120,7 +149,7 @@ in
       daloradius-config = stateService // {
         description = "Seed or extend daloRADIUS's settings file";
         environment = {
-          SEED = "${./daloradius.conf.php}";
+          SEED = "${seedConfig}";
           LIVE = "${stateDir}/daloradius.conf.php";
           TEMPLATES = "${stateDir}/templates";
         };
@@ -195,6 +224,11 @@ in
 
       locations = {
         "/".index = "index.php";
+
+        # Node-monitoring telemetry, authenticated by a shared key instead of
+        # an operator session, and the key is upstream's default (sillykey)
+        # unless changed in the UI. Nothing here reports to it.
+        "= /heartbeat.php".return = "404";
 
         "~ \\.php$".extraConfig = ''
           try_files $uri =404;
