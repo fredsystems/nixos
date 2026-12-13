@@ -391,6 +391,9 @@
           # GitHub's hosted runners.
           (freminalJob "freminal-bench" "bench.yml" "0 6 * * 1")
           (freminalJob "freminal-gl-pixel" "gl-pixel.yml" "0 7 * * 1")
+          # Live clipboard test on headless sway (llvmpipe), also noise- and
+          # runner-sensitive, so an hour after gl-pixel.
+          (freminalJob "freminal-wayland-test" "wayland-test.yml" "0 8 * * 1")
           # A few HTTP fetches; the time is its old `schedule:` trigger's.
           (freminalJob "freminal-unicode-version-watch" "unicode-version-watch.yaml" "17 6 * * 1")
 
