@@ -1,5 +1,18 @@
 {
   "inputs": {
+    "freminal": {
+      "bases": {
+        "darwin": "d153ad483fe465d1de811ed2b88751b7989dcf099e3dd37186fe5fd72ad02604"
+      },
+      "classified_at": "2026-12-13T22:19:20Z",
+      "dispatched_at": "2026-12-13T22:19:20Z",
+      "dispatched_rev": "a9356affb898e54cf3150820d357504bbf6e326f",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "49698003a6814fd0f442c0b848db92204eac6aa0",
+      "upstream_rev": "a9356affb898e54cf3150820d357504bbf6e326f"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "d153ad483fe465d1de811ed2b88751b7989dcf099e3dd37186fe5fd72ad02604",
