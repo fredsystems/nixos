@@ -73,6 +73,9 @@
     # session could start against the empty directory before the bind
     # lands. x-systemd.before restores the ordering (boot waits for the
     # attempt) without making its success required.
+    #
+    # x-gvfs-hide keeps it out of the Nautilus sidebar, where its eject
+    # button would unmount it; the directory itself is unaffected.
     "/home/fred/GitHub" = {
       device = "/data/GitHub";
       fsType = "none";
@@ -81,6 +84,7 @@
         "bind"
         "nofail"
         "x-systemd.before=local-fs.target"
+        "x-gvfs-hide"
       ];
     };
   };
