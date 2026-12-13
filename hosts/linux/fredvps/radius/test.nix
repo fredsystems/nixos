@@ -153,9 +153,17 @@ in
       with subtest("fresh: seed schema has no default operator"):
           assert sql(fresh, "SELECT COUNT(*) FROM operators") == "0"
 
-      with subtest("fresh: the schema's migrations are recorded, only the index script ran"):
+      with subtest("fresh: daloRADIUS seeds its tables, recording its migrations; only the index script ran"):
+          fresh.succeed("journalctl -u daloradius-migrate | grep -q 'no daloRADIUS tables; seeding'")
           assert sql(fresh, "SELECT COUNT(*) FROM daloradius_migrations") == str(migrations + 1)
           fresh.succeed("journalctl -u daloradius-migrate | grep -q 'applied 1 migration'")
+
+      with subtest("MariaDB's unit holds nothing from daloRADIUS"):
+          # Otherwise every daloRADIUS release restarts MariaDB, and FreeRADIUS
+          # with it, on deploy.
+          assert "${
+            lib.boolToString (lib.hasInfix "daloradius" nodes.fresh.systemd.units."mysql.service".text)
+          }" == "false"
 
       with subtest("fresh: seed a NAS, a user and an operator, as the migrated data has"):
           sql(fresh, "INSERT INTO nas (nasname, shortname, type, secret) VALUES ('localhost', 'test', 'other', '${secret}')")

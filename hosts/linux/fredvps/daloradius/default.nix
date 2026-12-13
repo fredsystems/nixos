@@ -14,10 +14,14 @@
 #                       it from its config pages. This seeds it from
 #                       ./daloradius.conf.php, or adds keys a newer release
 #                       introduced, never changing existing values.
-#   daloradius-migrate  Applies upstream's SQL migrations once each, recorded
+#   daloradius-migrate  Seeds daloRADIUS's tables on a fresh install, then
+#                       applies upstream's SQL migrations once each, recorded
 #                       in daloradius_migrations, after dumping the database to
 #                       ${stateDir}/backups. An upgrade is a source.json bump and
-#                       a deploy.
+#                       a deploy. The seeding lives here rather than in
+#                       ../radius's initialDatabases so a release never changes
+#                       mysql.service, which would restart MariaDB and
+#                       FreeRADIUS on every bump.
 #
 # Rolling back an upgrade is the previous source.json plus restoring only
 # daloRADIUS's own tables (operators*, userinfo) from the dump: FreeRADIUS has
@@ -130,6 +134,7 @@ in
         requires = [ "mysql.service" ];
         after = stateService.after ++ [ "mysql.service" ];
         environment = {
+          SCHEMA = "${package.schema}";
           MIGRATIONS_DIR = package.migrationsDir;
           INDEX_SCRIPT = package.indexScript;
           TABLE_SQL = "${./migrations-table.sql}";

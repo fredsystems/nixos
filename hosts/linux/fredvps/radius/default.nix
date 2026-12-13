@@ -69,15 +69,14 @@ in
     enable = true;
     package = pkgs.mariadb;
 
-    # A fresh install gets an empty schema so FreeRADIUS and daloRADIUS start.
-    # The migration replaces every table with a dump from the old host.
+    # A fresh install gets FreeRADIUS's empty schema so it starts.
+    # daloRADIUS seeds its own tables (daloradius-migrate): this value is part
+    # of mysql.service, so anything here that changed with a daloRADIUS
+    # release would restart MariaDB, and FreeRADIUS with it, on every bump.
     initialDatabases = [
       {
         name = "radius";
-        schema = pkgs.concatText "radius-schema.sql" [
-          "${package}/etc/raddb/mods-config/sql/main/mysql/schema.sql"
-          (pkgs.callPackage ../daloradius/package.nix { }).schema
-        ];
+        schema = "${package}/etc/raddb/mods-config/sql/main/mysql/schema.sql";
       }
     ];
 

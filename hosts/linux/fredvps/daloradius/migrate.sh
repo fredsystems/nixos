@@ -3,10 +3,19 @@
 # its own; they are written to be re-runnable, but that is not promised, so
 # each runs once. A dump is taken first whenever anything is pending.
 #
-# Environment: MIGRATIONS_DIR, INDEX_SCRIPT, TABLE_SQL, BACKUP_DIR, KEEP.
+# A database without daloRADIUS's tables (a fresh install) is seeded from
+# SCHEMA first, which records the release's own migrations as applied.
+#
+# Environment: SCHEMA, MIGRATIONS_DIR, INDEX_SCRIPT, TABLE_SQL, BACKUP_DIR,
+# KEEP.
 db=radius
 
 query() { mariadb -N -B "$db" -e "$1"; }
+
+if [ -z "$(query "SELECT 1 FROM information_schema.tables WHERE table_schema = '$db' AND table_name = 'operators'")" ]; then
+  echo "no daloRADIUS tables; seeding them from $SCHEMA"
+  mariadb "$db" <"$SCHEMA"
+fi
 
 mariadb "$db" <"$TABLE_SQL"
 
