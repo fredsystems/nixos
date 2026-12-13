@@ -2,10 +2,10 @@
   "inputs": {
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "d153ad483fe465d1de811ed2b88751b7989dcf099e3dd37186fe5fd72ad02604",
+        "darwin": "98232c2c5f9499c6c30878fc8562e759d302faae222947a08d8647a82713cf5e",
         "linux": "8b3bfbf95bf78d229c7f715c1331069ce2960e12e1c7f89e4529f5e0b737cb2e"
       },
-      "classified_at": "2026-12-13T21:23:35Z",
+      "classified_at": "2026-12-13T23:19:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
