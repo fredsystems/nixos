@@ -13,21 +13,6 @@
       "locked_rev": "8e779551eb4dc95c2e0fcede4799789430f80f00",
       "upstream_rev": "72d7629877507f489ec31405d7794133428a3cc8"
     },
-    "darwin": {
-      "bases": {
-        "darwin": "945dc6a34e93ae575156876a818a95ae63d9434d554a20c5134cba7f25c515cf",
-        "linux": "b308fb5a3e3543feedaae99722361b82182d327632d2caaaccdf1b8d4e5b1331"
-      },
-      "classified_at": "2026-12-13T03:39:15Z",
-      "dispatched_at": "2026-12-13T03:19:38Z",
-      "dispatched_rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
-      "kinds": {
-        "darwin": "source",
-        "linux": "none"
-      },
-      "locked_rev": "7204741c725648d4b954553c856139a7569a379f",
-      "upstream_rev": "0f13334274c6c670d300fbe7d1fef7d806e43465"
-    },
     "disko": {
       "bases": {
         "darwin": "945dc6a34e93ae575156876a818a95ae63d9434d554a20c5134cba7f25c515cf",
@@ -107,6 +92,6 @@
       "upstream_rev": "c60841d57ffe90c58b845298e873b63cca15afdd"
     }
   },
-  "planned_at": "2026-12-13T03:18:06Z",
+  "planned_at": "2026-12-13T04:18:05Z",
   "version": 1
 }
