@@ -361,6 +361,9 @@
           (nixosJob "nixos-cache-flake-inputs" "cache-flake-inputs.yaml" "45 4 * * *")
           (nixosJob "nixos-cve-scan" "cve-scan.yaml" "0 7 * * 1")
           (nixosJob "nixos-update-apple-fonts" "update-apple-fonts.yaml" "15 5 * * 1")
+          # Weekly: daloRADIUS releases a few times a year, and its PRs are
+          # reviewed by hand (migrations), so a daily check buys nothing.
+          (nixosJob "nixos-update-daloradius" "update-daloradius.yaml" "25 5 * * 1")
           (nixosJob "nixos-update-g5a" "update-g5a.yaml" "35 4 * * *")
           (nixosJob "nixos-update-ha-components" "update-ha-components.yaml" "50 4 * * *")
           (nixosJob "nixos-update-multiviewer" "update-multiviewer.yaml" "50 4 * * *")
