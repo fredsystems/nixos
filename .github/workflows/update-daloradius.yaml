@@ -1,0 +1,115 @@
+---
+name: update-daloradius
+# Keeps hosts/linux/fredvps/daloradius/source.json pinned to the latest
+# daloRADIUS release. It is a fetchFromGitHub pin with a hash, which Renovate
+# cannot recompute, and nothing else watches upstream's releases.
+#
+# Never automerged. daloRADIUS is the admin UI for the NATCA office's live
+# RADIUS data, and a release can ship SQL migrations. fredvps applies those
+# itself on deploy (daloradius-migrate, after a dump), but a person should
+# read the list first. scripts/update-daloradius.sh writes it into the PR
+# description, and the PR is labelled needs-migration when there are any.
+# The fredvps-radius VM test, run by lint.yaml on the PR, applies them to the
+# pre-upgrade schema.
+
+on:
+  # Dispatched weekly by github-ci-exporter's scheduler
+  # (nixos-update-daloradius in modules/monitoring/master/github-ci-exporter.nix).
+  workflow_dispatch:
+
+# Static group name: the scheduled dispatch and a manual one open/update the
+# same PR branch. cancel-in-progress must stay false so a cancelled run
+# cannot leave a pushed branch with no PR attached.
+concurrency:
+  group: update-daloradius
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-daloradius:
+    name: Update daloRADIUS pin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.PAT }}
+          persist-credentials: true
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          extra-conf: accept-flake-config = true
+
+      - name: Configure Git identity
+        run: |
+          git config --global user.email "noreply@github.com"
+          git config --global user.name "github[bot]"
+
+      - name: Re-pin to the latest upstream release
+        id: update
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
+          DALORADIUS_NOTES: ${{ runner.temp }}/daloradius-update-notes.md
+        run: |
+          set -uo pipefail
+          if nix shell nixpkgs#jq nixpkgs#curl -c ./scripts/update-daloradius.sh; then
+            rc=0
+          else
+            rc=$?
+          fi
+          case "$rc" in
+            0) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "changed=true"  >> "$GITHUB_OUTPUT" ;;
+            *) echo "update failed with exit $rc" >&2; exit "$rc" ;;
+          esac
+          echo "version=$(jq -r .version hosts/linux/fredvps/daloradius/source.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the package builds
+        if: steps.update.outputs.changed == 'true'
+        # Proves the hash. The migration unit's closure contains the package,
+        # its migrations and its index script.
+        run: nix build '.#nixosConfigurations.fredvps.config.systemd.units."daloradius-migrate.service".unit' --no-link
+
+      - name: Commit, push, and open a PR
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
+          NEW_VERSION: ${{ steps.update.outputs.version }}
+          NOTES: ${{ runner.temp }}/daloradius-update-notes.md
+        run: |
+          set -euo pipefail
+
+          branch="update-daloradius-${NEW_VERSION}"
+
+          # Ask "have I already filed this?", not "does a branch exist?".
+          # Any PR for this branch (open, closed, or merged) means the
+          # workflow has done its job or a human has ruled on the bump, so a
+          # deliberately closed PR is not reopened weekly. See the longer
+          # note in update-syncclipboard.yaml.
+          existing="$(gh pr list --head "$branch" --state all --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "PR #${existing} already exists for $branch; nothing to do"
+            exit 0
+          fi
+
+          git checkout -b "$branch"
+          git add hosts/linux/fredvps/daloradius/source.json
+          git commit -m "chore(daloradius): update to ${NEW_VERSION}"
+
+          # --force is reachable only when no PR exists for this branch, so
+          # there is nothing under review to clobber.
+          git push --force -u origin "$branch"
+
+          labels=(--label dependencies)
+          if grep -q '^### Migrations that will run on deploy' "$NOTES"; then
+            gh label create needs-migration --force --color D93F0B \
+              --description "Ships database migrations; read them before merging"
+            labels+=(--label needs-migration)
+          fi
+
+          gh pr create \
+            --title "chore(daloradius): update to ${NEW_VERSION}" \
+            --body-file "$NOTES" \
+            "${labels[@]}"

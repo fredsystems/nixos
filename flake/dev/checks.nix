@@ -346,6 +346,24 @@
         '';
       };
 
+      # Hermetic tests for scripts/update-daloradius.sh, the updater
+      # update-daloradius.yaml runs weekly, with a mock GitHub API and nix: the
+      # 0/1/2 exit contract, the migrations it lists in the PR description
+      # (including an old pin with no migrations directory, and C-collation
+      # joins), and that a failed run never rewrites source.json.
+      updateDaloradiusCheck = pkgs.writeShellApplication {
+        name = "check-update-daloradius";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.gawk
+          pkgs.gnugrep
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/update-daloradius-test.sh
+        '';
+      };
+
       # Hermetic tests for scripts/check-alert-metrics.sh with a mock
       # Prometheus and a scratch repo: a metric a PR adds with its producer
       # is PENDING, while a typo, a metric main's rules already used, a run
@@ -758,6 +776,14 @@
               name = "g5a updater tests";
               entry = "${pkgs.lib.getExe updateG5aCheck}";
               files = "^scripts/(update-g5a|tests/update-g5a-test)\\.sh$";
+              pass_filenames = false;
+            };
+
+            update-daloradius = {
+              enable = true;
+              name = "daloRADIUS updater tests";
+              entry = "${pkgs.lib.getExe updateDaloradiusCheck}";
+              files = "^scripts/(update-daloradius|tests/update-daloradius-test)\\.sh$";
               pass_filenames = false;
             };
 
@@ -1304,6 +1330,17 @@
           ''
             cd ${self}
             check-nix-build-no-warnings
+            touch "$out"
+          '';
+
+      update-daloradius =
+        pkgs.runCommand "update-daloradius-check"
+          {
+            nativeBuildInputs = [ updateDaloradiusCheck ];
+          }
+          ''
+            cd ${self}
+            check-update-daloradius
             touch "$out"
           '';
 
@@ -1870,6 +1907,11 @@
       # with nvrhub's nixpkgs.
       house-watchdog = self.nixosConfigurations.nvrhub.pkgs.testers.runNixOSTest {
         imports = [ ../../hosts/linux/nvrhub/house-watchdog/test.nix ];
+      };
+      # fredvps's FreeRADIUS + daloRADIUS (hosts/linux/fredvps/radius), built
+      # with fredvps's nixpkgs.
+      fredvps-radius = self.nixosConfigurations.fredvps.pkgs.testers.runNixOSTest {
+        imports = [ ../../hosts/linux/fredvps/radius/test.nix ];
       };
     }
     // import ./channel-checks.nix {

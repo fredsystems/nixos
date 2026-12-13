@@ -121,6 +121,15 @@
       enabled: false,
     },
     {
+      // zabnatca.org's MySQL stays on the 9.7 LTS line. Without this Renovate
+      // offers 26.x, which sorts higher but is the Innovation track: supported
+      // only until the next Innovation release, with behaviour changes between
+      // releases and no in-place downgrade. 9.7 is supported to April 2031;
+      // moving to the next LTS (28.4) is a deliberate change, not a bump.
+      matchPackageNames: ["mysql"],
+      allowedVersions: "/^9\\.7\\./",
+    },
+    {
       // sdr-enthusiasts images publish several parallel tag TRACKS in one
       // repository -- `latest-build-N`, `telegraf-build-N`, `vX-latest-build-N`
       // -- and the build counter restarts per track. docker-acarshub is pinned

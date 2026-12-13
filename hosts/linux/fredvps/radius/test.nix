@@ -1,0 +1,343 @@
+# VM test of fredvps's RADIUS stack (./default.nix) and its daloRADIUS UI
+# (../daloradius), as configured.
+#
+#   fresh     A new install: empty database seeded from the schemas.
+#   upgraded  fredvps as it was before daloRADIUS 2.4: the 2.2-era schema
+#             holding a plain-text operator, and the old settings file, which
+#             lacks 2.4's keys and points its templates into the store.
+#             Booting it is the upgrade.
+#
+# Both run on America/Denver like fredvps, so the UTC pinning is actually
+# exercised: on a UTC test VM it would pass by accident.
+{ lib, ... }:
+let
+  secret = "test-nas-secret";
+  operatorPass = "test-operator-pass";
+
+  # MS-CHAPv2 as UniFi's portal sends it: the RFC 2759 section 9.2 test
+  # vector, so the expected NT-Response comes from the RFC, not from this
+  # server. radtest -t mschap would not do: it sends MS-CHAP v1.
+  mschapv2 = {
+    user = "User";
+    password = "clientPass";
+    challenge = "5B5D7C7D7B3F2F3E3C2C602132262628";
+    # Ident, Flags, Peer-Challenge, 8 reserved bytes, then the NT-Response.
+    response = "0100" + "21402324255E262A28295F2B3A337C7E" + "0000000000000000";
+    ntResponse = "82309ECD8D708B5EA08FAA3981CD83544233114A3D85D6DF";
+  };
+
+  common =
+    { config, ... }:
+    {
+      imports = [
+        ./default.nix
+        ../daloradius
+      ];
+
+      time.timeZone = "America/Denver";
+      virtualisation.memorySize = 1536;
+
+      environment.systemPackages = [ config.services.freeradius.package ];
+
+      # On fredvps the certificate comes from ACME, and nginx.nix defines the
+      # probe map and rate-limit zone that nginx-harden.nix's snippet uses.
+      services.nginx = {
+        enable = true;
+        virtualHosts."radius.zabnatca.org" = {
+          forceSSL = lib.mkForce false;
+          enableACME = lib.mkForce false;
+        };
+        appendHttpConfig = ''
+          limit_req_zone $binary_remote_addr zone=general:10m rate=30r/s;
+        '';
+        commonHttpConfig = ''
+          map $uri $blocked_probe_php {
+            default 0;
+            "~*^/xmlrpc\.php(/|$)" 1;
+          }
+        '';
+      };
+    };
+in
+{
+  name = "fredvps-radius";
+
+  nodes = {
+    fresh = common;
+
+    upgraded =
+      { config, pkgs, ... }:
+      let
+        # The release fredvps ran before 2.4.
+        oldSource = pkgs.fetchFromGitHub {
+          owner = "lirantal";
+          repo = "daloradius";
+          rev = "5d001a1179eef80660212ef6c20eb942a0e5ba53";
+          hash = "sha256-Rt+TEMlpuKD74lofCWHs9krtkeAABf+n1C8Q4ukvdls=";
+        };
+
+        # What the migrated data looks like: an operator with a plain-text
+        # password and one page grant, a user, a NAS.
+        oldData = pkgs.writeText "old-data.sql" ''
+          INSERT INTO operators (username, password, firstname, lastname, title, department, company,
+            phone1, phone2, email1, email2, messenger1, messenger2, notes)
+            VALUES ('tester', '${operatorPass}', ${"''" + lib.concatStrings (lib.replicate 11 ", ''")});
+          INSERT INTO operators_acl (operator_id, file, access)
+            SELECT id, 'mng_list_all', 1 FROM operators WHERE username = 'tester';
+          INSERT INTO radcheck (username, attribute, op, value) VALUES ('alice', 'Cleartext-Password', ':=', 'alice-pass');
+          INSERT INTO radcheck (username, attribute, op, value) VALUES ('${mschapv2.user}', 'Cleartext-Password', ':=', '${mschapv2.password}');
+          INSERT INTO userinfo (username) VALUES ('alice');
+          INSERT INTO nas (nasname, shortname, type, secret) VALUES ('localhost', 'test', 'other', '${secret}');
+        '';
+      in
+      {
+        imports = [ common ];
+
+        services.mysql.initialDatabases = lib.mkForce [
+          {
+            name = "radius";
+            schema = pkgs.runCommand "radius-schema-2.2.sql" { } ''
+              cat ${config.services.freeradius.package}/etc/raddb/mods-config/sql/main/mysql/schema.sql > $out
+              grep -v "^INSERT INTO \`operators\` VALUES" ${oldSource}/contrib/db/mariadb-daloradius.sql >> $out
+              cat ${oldData} >> $out
+            '';
+          }
+        ];
+
+        # The settings file as the 2.2 deployment seeded it.
+        systemd.services.preseed-old-config = {
+          wantedBy = [ "daloradius-config.service" ];
+          before = [ "daloradius-config.service" ];
+          after = [ "systemd-tmpfiles-setup.service" ];
+          unitConfig.ConditionPathExists = "!/var/lib/daloradius/daloradius.conf.php";
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${pkgs.coreutils}/bin/install -m 0640 -o daloradius -g daloradius ${./fixtures/daloradius-2.2.conf.php} /var/lib/daloradius/daloradius.conf.php";
+          };
+        };
+      };
+  };
+
+  testScript =
+    { nodes, ... }:
+    let
+      migrationsDir = nodes.fresh.systemd.services.daloradius-migrate.environment.MIGRATIONS_DIR;
+    in
+    ''
+      import re
+
+      def sql(node, query):
+          return node.succeed(f"mariadb -N radius -e \"{query}\"").strip()
+
+      curl = "curl -sf -H 'Host: radius.zabnatca.org' -b /tmp/jar -c /tmp/jar"
+
+      def php_log(node):
+          return node.succeed("journalctl -u phpfpm-daloradius --no-pager | tail -n 30")
+
+      def dalo_login(node, password):
+          node.succeed("rm -f /tmp/jar")
+          page = node.succeed(f"{curl} http://127.0.0.1/login.php")
+          match = re.search(r'name="csrf_token" type="hidden" value="([^"]+)"', page)
+          assert match, f"no CSRF token on the login page: {page[-2000:]}"
+          # dologin.php answers with a redirect: index on success, login on failure.
+          return node.succeed(
+              f"{curl} -o /dev/null -w '%{{redirect_url}}' --data-urlencode operator_user=tester "
+              f"--data-urlencode operator_pass={password} --data-urlencode csrf_token={match.group(1)} "
+              "http://127.0.0.1/dologin.php"
+          )
+
+      def user_list_shows_alice(node):
+          users = node.succeed(f"{curl} http://127.0.0.1/mng-list-all.php")
+          if "alice" not in users:
+              where = node.succeed(f"{curl} -o /dev/null -w '%{{http_code}} %{{redirect_url}}' http://127.0.0.1/mng-list-all.php")
+              raise AssertionError(f"user list missing alice ({where}): {users[-1500:]!r}\n{php_log(node)}")
+
+      def mschapv2(node, nt_response):
+          request = (
+              'User-Name = "${mschapv2.user}", NAS-IP-Address = 127.0.0.1, '
+              'Calling-Station-Id = "AA-BB-CC-DD-EE-01", Called-Station-Id = "44-D9-E7-00-00-01:NATCA One", '
+              'MS-CHAP-Challenge = 0x${mschapv2.challenge}, '
+              f"MS-CHAP2-Response = 0x${mschapv2.response}{nt_response}"
+          )
+          return node.succeed(f"(echo '{request}' | radclient -x localhost:1812 auth ${secret} || true) 2>&1")
+
+      def mschapv2_accepted(node):
+          reply = mschapv2(node, "${mschapv2.ntResponse}")
+          return "Access-Accept" in reply and "MS-CHAP2-Success" in reply
+
+      # The vector's NT-Response with its last byte changed.
+      wrong_nt_response = "${builtins.substring 0 46 mschapv2.ntResponse}00"
+
+      migrations = int(fresh.succeed("ls ${migrationsDir}/*.sql | wc -l").strip())
+
+      start_all()
+      for node in (fresh, upgraded):
+          node.wait_for_unit("mysql.service")
+          node.wait_for_unit("freeradius.service")
+          node.wait_for_unit("phpfpm-daloradius.service")
+          node.wait_for_unit("nginx.service")
+
+      # ---- fresh install -----------------------------------------------------
+
+      with subtest("fresh: seed schema has no default operator, nor its grants"):
+          assert sql(fresh, "SELECT COUNT(*) FROM operators") == "0"
+          assert sql(fresh, "SELECT COUNT(*) FROM operators_acl") == "0"
+
+      with subtest("fresh: daloRADIUS seeds its tables, recording its migrations; only the index script ran"):
+          fresh.succeed("journalctl -u daloradius-migrate | grep -q 'no daloRADIUS tables; seeding'")
+          assert sql(fresh, "SELECT COUNT(*) FROM daloradius_migrations") == str(migrations + 1)
+          fresh.succeed("journalctl -u daloradius-migrate | grep -q 'applied 1 migration'")
+
+      with subtest("MariaDB's unit holds nothing from daloRADIUS"):
+          # Otherwise every daloRADIUS release restarts MariaDB, and FreeRADIUS
+          # with it, on deploy.
+          assert "${
+            lib.boolToString (lib.hasInfix "daloradius" nodes.fresh.systemd.units."mysql.service".text)
+          }" == "false"
+
+      with subtest("fresh: seed a NAS, a user and an operator, as the migrated data has"):
+          sql(fresh, "INSERT INTO nas (nasname, shortname, type, secret) VALUES ('localhost', 'test', 'other', '${secret}')")
+          sql(fresh, "INSERT INTO radcheck (username, attribute, op, value) VALUES ('alice', 'Cleartext-Password', ':=', 'alice-pass')")
+          sql(fresh, "INSERT INTO radcheck (username, attribute, op, value) VALUES ('${mschapv2.user}', 'Cleartext-Password', ':=', '${mschapv2.password}')")
+          # daloRADIUS creates both rows for a user, and its lists join them.
+          sql(fresh, "INSERT INTO userinfo (username) VALUES ('alice')")
+          sql(
+              fresh,
+              "INSERT INTO operators (username, password, firstname, lastname, title, department, company, "
+              "phone1, phone2, email1, email2, messenger1, messenger2, notes) "
+              "VALUES ('tester', '${operatorPass}', ${
+                "''" + lib.concatStrings (lib.replicate 11 ", ''")
+              })",
+          )
+          # Pages are gated per operator, keyed by script name with - as _.
+          sql(fresh, "INSERT INTO operators_acl (operator_id, file, access) SELECT id, 'mng_list_all', 1 FROM operators WHERE username = 'tester'")
+          # Clients are read from the nas table at startup.
+          fresh.succeed("systemctl restart freeradius")
+          fresh.wait_for_unit("freeradius.service")
+
+      with subtest("MS-CHAPv2, as the UniFi portal sends, is accepted; a wrong response is rejected"):
+          retry(lambda _: mschapv2_accepted(fresh))
+          reply = mschapv2(fresh, wrong_nt_response)
+          assert "Access-Reject" in reply, reply
+
+      with subtest("PAP is accepted"):
+          fresh.succeed("radtest alice alice-pass localhost 0 ${secret} | grep -q Access-Accept")
+
+      with subtest("a client with the wrong secret gets nothing"):
+          fresh.fail("radtest alice alice-pass localhost 0 wrong-secret 2>&1 | grep -q Access-Accept")
+
+      with subtest("post-auth rows are written in UTC despite the local timezone"):
+          assert sql(fresh, "SELECT COUNT(*) FROM radpostauth WHERE reply = 'Access-Accept'") == "2", "accepts"
+          assert sql(fresh, "SELECT COUNT(*) FROM radpostauth WHERE reply = 'Access-Reject'") == "1", "reject"
+          skew = int(sql(fresh, "SELECT MAX(ABS(TIMESTAMPDIFF(SECOND, authdate, UTC_TIMESTAMP()))) FROM radpostauth"))
+          assert skew < 300, f"authdate is {skew}s off UTC"
+
+      with subtest("accounting Start/Interim/Stop land in radacct, in UTC"):
+          common = (
+              'User-Name = "alice", Acct-Session-Id = "sess1", NAS-IP-Address = 127.0.0.1, '
+              'Calling-Station-Id = "AA-BB-CC-DD-EE-FF", Called-Station-Id = "44-D9-E7-00-00-01:NATCA One", '
+              'Framed-IP-Address = 10.0.0.5'
+          )
+          for status, t in (("Start", 0), ("Interim-Update", 300), ("Stop", 600)):
+              fresh.succeed(
+                  f"echo '{common}, Acct-Status-Type = {status}, Acct-Session-Time = {t}' "
+                  "| radclient -x localhost:1813 acct ${secret} | grep -q Accounting-Response"
+              )
+          row = sql(fresh, "SELECT callingstationid, acctsessiontime, acctstoptime IS NOT NULL FROM radacct WHERE acctsessionid = 'sess1'")
+          assert row.split("\t") == ["AA-BB-CC-DD-EE-FF", "600", "1"], row
+          skew = int(sql(fresh, "SELECT ABS(TIMESTAMPDIFF(SECOND, acctstarttime, UTC_TIMESTAMP())) FROM radacct WHERE acctsessionid = 'sess1'"))
+          assert skew < 300, f"acctstarttime is {skew}s off UTC"
+
+      with subtest("raw logs: accounting kept, login requests kept without MS-CHAP material"):
+          assert mschapv2_accepted(fresh)
+          fresh.succeed("ls /var/log/radius/radacct/127.0.0.1/detail-*")
+          auth = fresh.succeed("cat /var/log/radius/radacct/127.0.0.1/auth-detail-*")
+          assert 'User-Name = "${mschapv2.user}"' in auth, auth
+          assert 'Calling-Station-Id = "AA-BB-CC-DD-EE-01"' in auth, auth
+          for attr in ("MS-CHAP-Challenge", "MS-CHAP2-Response", "User-Password"):
+              assert attr not in auth, f"{attr} leaked into auth-detail"
+
+      with subtest("UDP 1812/1813 are opened for the office address only"):
+          rules = fresh.succeed("iptables -S nixos-fw")
+          assert re.search(r"-s 209\.181\.112\.106/32 -p udp .*--dports 1812,1813 -j nixos-fw-accept", rules), rules
+
+      with subtest("fresh: daloRADIUS login works and the user list comes from the database"):
+          owner = fresh.succeed("stat -c %U /var/lib/daloradius/daloradius.conf.php").strip()
+          assert owner == "daloradius", owner
+          target = dalo_login(fresh, "${operatorPass}")
+          assert "login.php" not in target, f"login failed, redirected to {target!r}\n{php_log(fresh)}"
+          user_list_shows_alice(fresh)
+
+      with subtest("daloRADIUS's heartbeat endpoint is not served"):
+          code = fresh.succeed(f"{curl} -o /dev/null -w '%{{http_code}}' 'http://127.0.0.1/heartbeat.php?secret_key=sillykey' || true")
+          assert code == "404", code
+
+      with subtest("fresh: a wrong operator password does not log in"):
+          target = dalo_login(fresh, "wrong")
+          assert "login.php" in target, f"wrong password redirected to {target!r}"
+
+      # ---- upgrade from the 2.2-era state ------------------------------------
+
+      with subtest("upgraded: every migration and the index script ran, after a dump"):
+          assert sql(upgraded, "SELECT COUNT(*) FROM daloradius_migrations") == str(migrations + 1)
+          upgraded.succeed(f"journalctl -u daloradius-migrate | grep -q 'applied {migrations + 1} migration'")
+          upgraded.succeed("ls /var/lib/daloradius/backups/radius-*-pre-migrate.sql.gz")
+          upgraded.succeed("zgrep -q 'INSERT INTO `operators`' /var/lib/daloradius/backups/radius-*-pre-migrate.sql.gz")
+          assert sql(upgraded, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='radius' AND table_name='operators' AND column_name IN ('totp_enabled','auth_source')") == "2"
+          assert sql(upgraded, "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema='radius' AND index_name='idx_radacct_username_time'") != "0"
+
+      with subtest("upgraded: settings keep their values, gain 2.4's keys, templates leave the store"):
+          conf = upgraded.succeed("cat /var/lib/daloradius/daloradius.conf.php")
+          assert "$configValues['CONFIG_DB_USER'] = 'daloradius';" in conf
+          assert "CONFIG_OPERATOR_AUTH_LOCAL_ENABLED" in conf
+          assert "$configValues['CONFIG_PATH_DALO_TEMPLATES_DIR'] = '/var/lib/daloradius/templates';" in conf
+          assert "/nix/store/" not in conf
+          upgraded.succeed("ls /var/lib/daloradius/daloradius.conf.php.*.bak")
+          upgraded.succeed("test -f /var/lib/daloradius/templates/user-welcome.html")
+          owner = upgraded.succeed("stat -c %U /var/lib/daloradius/daloradius.conf.php").strip()
+          assert owner == "daloradius", owner
+
+      with subtest("upgraded: the existing plain-text operator logs in and is re-hashed"):
+          target = dalo_login(upgraded, "${operatorPass}")
+          assert "login.php" not in target, f"login failed, redirected to {target!r}\n{php_log(upgraded)}"
+          user_list_shows_alice(upgraded)
+          stored = sql(upgraded, "SELECT password FROM operators WHERE username = 'tester'")
+          assert stored != "${operatorPass}" and stored.startswith("$"), f"operator password not hashed: {stored!r}"
+          target = dalo_login(upgraded, "${operatorPass}")
+          assert "login.php" not in target, "login with the re-hashed password failed"
+
+      with subtest("upgraded: RADIUS still authenticates against the upgraded database"):
+          retry(lambda _: mschapv2_accepted(upgraded))
+
+      with subtest("upgraded: a second run changes nothing"):
+          dumps = upgraded.succeed("ls /var/lib/daloradius/backups/").split()
+          upgraded.succeed("systemctl restart daloradius-config daloradius-migrate")
+          upgraded.succeed("journalctl -u daloradius-migrate | tail -n 3 | grep -q 'nothing to apply'")
+          upgraded.succeed("journalctl -u daloradius-config | tail -n 3 | grep -q 'nothing to add'")
+          assert upgraded.succeed("ls /var/lib/daloradius/backups/").split() == dumps
+
+      with subtest("upgraded: with MariaDB unreachable, the migration service fails without seeding or applying"):
+          dumps = upgraded.succeed("ls /var/lib/daloradius/backups/").split()
+          upgraded.succeed("systemctl stop mysql")
+          out = upgraded.fail(
+              "runuser -u daloradius -- env ${
+                lib.concatStringsSep " " (
+                  lib.mapAttrsToList (
+                    k: v: "${k}=${v}"
+                  ) nodes.upgraded.systemd.services.daloradius-migrate.environment
+                )
+              } "
+              "${nodes.upgraded.systemd.services.daloradius-migrate.serviceConfig.ExecStart} 2>&1"
+          )
+          assert "seeding" not in out and "applying" not in out, out
+          upgraded.succeed("systemctl start mysql freeradius")
+          upgraded.wait_for_unit("freeradius.service")
+          assert sql(upgraded, "SELECT COUNT(*) FROM operators") == "1"
+          assert sql(upgraded, "SELECT COUNT(*) FROM daloradius_migrations") == str(migrations + 1)
+          assert upgraded.succeed("ls /var/lib/daloradius/backups/").split() == dumps
+
+      with subtest("no PHP errors on either"):
+          for node in (fresh, upgraded):
+              node.fail("journalctl -u phpfpm-daloradius | grep -iE 'PHP (Fatal|Warning|Parse)'")
+    '';
+}
