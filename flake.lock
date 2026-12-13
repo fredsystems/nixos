@@ -36,11 +36,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796476879,
-        "narHash": "sha256-6NQSTZeRqEEPIpruHT+5IOV1CER+m3An1SaNOBjKlJ8=",
+        "lastModified": 1796533504,
+        "narHash": "sha256-E0jTXaUKjCwk3ShkwYeuy5ZeQ/8LATeuLQlCDm/ru9s=",
         "owner": "fredsystems",
         "repo": "beast-compare",
-        "rev": "8e779551eb4dc95c2e0fcede4799789430f80f00",
+        "rev": "72d7629877507f489ec31405d7794133428a3cc8",
         "type": "github"
       },
       "original": {
