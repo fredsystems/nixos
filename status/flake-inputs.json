@@ -1,5 +1,16 @@
 {
   "inputs": {
+    "airframes-desktop": {
+      "bases": {
+        "darwin": "d89b78241984d15ee11ba714b44dbf15317809a2e12651f7fbac88d2f131406b"
+      },
+      "classified_at": "2026-12-13T05:20:32Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "a6aa6810649eeffe78fad7a85f91d8d4349891f2",
+      "upstream_rev": "44d95381a4bbacf545ed660942a795a04765ed6c"
+    },
     "beast-compare": {
       "dispatched_at": "2026-12-13T05:18:09Z",
       "dispatched_rev": "7b40180a94fa63d2d29386bc0835f531f33b0710",
@@ -19,6 +30,19 @@
       },
       "locked_rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
       "upstream_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e"
+    },
+    "frext": {
+      "bases": {
+        "darwin": "d89b78241984d15ee11ba714b44dbf15317809a2e12651f7fbac88d2f131406b"
+      },
+      "classified_at": "2026-12-13T05:20:32Z",
+      "dispatched_at": "2026-12-13T05:20:32Z",
+      "dispatched_rev": "13e549d0d625b55da87df4e64f58cf42ba6bbd77",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "fd968ecdcb9439cfab3bb24343b8946866424e23",
+      "upstream_rev": "13e549d0d625b55da87df4e64f58cf42ba6bbd77"
     },
     "home-manager": {
       "dispatched_at": "2026-12-13T05:18:09Z",
