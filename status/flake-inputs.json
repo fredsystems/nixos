@@ -2,10 +2,10 @@
   "inputs": {
     "lan-mouse": {
       "bases": {
-        "darwin": "0b8ba20bc3e44cb7919d7eb2c15183b93f4a0f896180c738bc109dd86c4e7917",
+        "darwin": "1c40747106ce06445180717f5a90f4666342c4c2c08344bc4d9c543087ec0848",
         "linux": "df034a7c583505111f7a247cbce7ceeae6a4c0838dd4cf554a37d7486b16aeb7"
       },
-      "classified_at": "2026-12-14T09:25:56Z",
+      "classified_at": "2026-12-14T10:20:43Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,10 +15,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "0b8ba20bc3e44cb7919d7eb2c15183b93f4a0f896180c738bc109dd86c4e7917",
+        "darwin": "1c40747106ce06445180717f5a90f4666342c4c2c08344bc4d9c543087ec0848",
         "linux": "df034a7c583505111f7a247cbce7ceeae6a4c0838dd4cf554a37d7486b16aeb7"
       },
-      "classified_at": "2026-12-14T09:25:56Z",
+      "classified_at": "2026-12-14T10:20:43Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
