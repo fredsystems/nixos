@@ -1,20 +1,5 @@
 {
   "inputs": {
-    "freminal": {
-      "bases": {
-        "darwin": "0b8ba20bc3e44cb7919d7eb2c15183b93f4a0f896180c738bc109dd86c4e7917",
-        "linux": "df034a7c583505111f7a247cbce7ceeae6a4c0838dd4cf554a37d7486b16aeb7"
-      },
-      "classified_at": "2026-12-14T09:25:56Z",
-      "dispatched_at": "2026-12-14T09:21:35Z",
-      "dispatched_rev": "a5373afda0d57468c15145c1a7a2b4209f842e9b",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "7b512164e4866e7ae41ceac700df708cfc7da360",
-      "upstream_rev": "a5373afda0d57468c15145c1a7a2b4209f842e9b"
-    },
     "lan-mouse": {
       "bases": {
         "darwin": "0b8ba20bc3e44cb7919d7eb2c15183b93f4a0f896180c738bc109dd86c4e7917",
@@ -42,6 +27,6 @@
       "upstream_rev": "0f42dccda3f69ffcd1718480562286c792ea4f22"
     }
   },
-  "planned_at": "2026-12-14T09:18:00Z",
+  "planned_at": "2026-12-14T10:18:02Z",
   "version": 1
 }
