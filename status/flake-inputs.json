@@ -1,5 +1,18 @@
 {
   "inputs": {
+    "airframes-desktop": {
+      "bases": {
+        "darwin": "98232c2c5f9499c6c30878fc8562e759d302faae222947a08d8647a82713cf5e"
+      },
+      "classified_at": "2026-12-14T07:19:13Z",
+      "dispatched_at": "2026-12-14T07:19:13Z",
+      "dispatched_rev": "848c2acc907abc9b79b9de8a8123155791bbc5b1",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "44d95381a4bbacf545ed660942a795a04765ed6c",
+      "upstream_rev": "848c2acc907abc9b79b9de8a8123155791bbc5b1"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "98232c2c5f9499c6c30878fc8562e759d302faae222947a08d8647a82713cf5e",
