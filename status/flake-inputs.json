@@ -13,6 +13,19 @@
       "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
       "upstream_rev": "6a4d8dfe4ae5803b9a16c7312cd37376afe2cdcb"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "99271da33fdb2fa07c861e073b8e7d2411549e9e90ac9186e3e9ccb528ebabf1"
+      },
+      "classified_at": "2026-12-14T20:19:24Z",
+      "dispatched_at": "2026-12-14T20:19:24Z",
+      "dispatched_rev": "d2fdc5d6df137f53a8b9115390dace7303e967f5",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "9c16af1a32c8dc0940033ad8a4f35d35ffa85436",
+      "upstream_rev": "d2fdc5d6df137f53a8b9115390dace7303e967f5"
+    },
     "lan-mouse": {
       "bases": {
         "darwin": "99271da33fdb2fa07c861e073b8e7d2411549e9e90ac9186e3e9ccb528ebabf1",
