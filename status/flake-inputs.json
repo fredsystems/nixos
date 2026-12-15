@@ -15,13 +15,15 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "d919188ea7542467e673c4f10291ff18eae10bd8415d4ca55688025778bcb335"
+        "darwin": "d919188ea7542467e673c4f10291ff18eae10bd8415d4ca55688025778bcb335",
+        "linux": "d70941e150127bfa7af05ed755c230b788b14535608785e7770b60df6e53be68"
       },
-      "classified_at": "2026-12-15T02:23:09Z",
+      "classified_at": "2026-12-15T02:26:49Z",
       "dispatched_at": "2026-12-15T02:23:09Z",
       "dispatched_rev": "2af17ea233873d4b8dcc9bdc32197366ebedbc6a",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "5942137a3b97ace25a7708174ef09d3af7c56fce",
       "upstream_rev": "2af17ea233873d4b8dcc9bdc32197366ebedbc6a"
@@ -41,22 +43,28 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "d919188ea7542467e673c4f10291ff18eae10bd8415d4ca55688025778bcb335"
+        "darwin": "d919188ea7542467e673c4f10291ff18eae10bd8415d4ca55688025778bcb335",
+        "linux": "d70941e150127bfa7af05ed755c230b788b14535608785e7770b60df6e53be68"
       },
-      "classified_at": "2026-12-15T02:23:09Z",
+      "classified_at": "2026-12-15T02:26:49Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "abef85924e9abe4de326ba8574e6aefaa791aae9"
     },
     "nixpkgs-stable": {
       "bases": {
-        "darwin": "d919188ea7542467e673c4f10291ff18eae10bd8415d4ca55688025778bcb335"
+        "darwin": "d919188ea7542467e673c4f10291ff18eae10bd8415d4ca55688025778bcb335",
+        "linux": "d70941e150127bfa7af05ed755c230b788b14535608785e7770b60df6e53be68"
       },
-      "classified_at": "2026-12-15T02:23:09Z",
+      "classified_at": "2026-12-15T02:26:49Z",
+      "dispatched_at": "2026-12-15T02:26:49Z",
+      "dispatched_rev": "93e159b2eb4521db5e8710e175eec9cbbe4043c5",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
       "upstream_rev": "93e159b2eb4521db5e8710e175eec9cbbe4043c5"
