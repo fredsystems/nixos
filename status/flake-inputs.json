@@ -2,10 +2,10 @@
   "inputs": {
     "disko": {
       "bases": {
-        "darwin": "cf75dce4b7cc971e31ae81b1be114523f33180d8fc218bb5841edc6c2da9b4f8",
+        "darwin": "493e2084600f1d906e6d1bbfeaef2c7484399855e64586fb774dc02e1a907816",
         "linux": "7ad8eb32af4de8c5a7e726bda8a2a0a47d34e5e6cea59f8da039f3fd3688be37"
       },
-      "classified_at": "2026-12-15T05:25:09Z",
+      "classified_at": "2026-12-15T09:20:47Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,10 +15,10 @@
     },
     "lan-mouse": {
       "bases": {
-        "darwin": "cf75dce4b7cc971e31ae81b1be114523f33180d8fc218bb5841edc6c2da9b4f8",
+        "darwin": "493e2084600f1d906e6d1bbfeaef2c7484399855e64586fb774dc02e1a907816",
         "linux": "7ad8eb32af4de8c5a7e726bda8a2a0a47d34e5e6cea59f8da039f3fd3688be37"
       },
-      "classified_at": "2026-12-15T05:25:09Z",
+      "classified_at": "2026-12-15T09:20:47Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -28,10 +28,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "cf75dce4b7cc971e31ae81b1be114523f33180d8fc218bb5841edc6c2da9b4f8",
+        "darwin": "493e2084600f1d906e6d1bbfeaef2c7484399855e64586fb774dc02e1a907816",
         "linux": "7ad8eb32af4de8c5a7e726bda8a2a0a47d34e5e6cea59f8da039f3fd3688be37"
       },
-      "classified_at": "2026-12-15T05:25:09Z",
+      "classified_at": "2026-12-15T09:20:47Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
