@@ -217,6 +217,7 @@ in
     ./nginx.nix
     ./discord-backup.nix
     ./freminal-bot.nix
+    ./freminal-site.nix
     ./imageapi-metrics.nix
     ./fail2ban-ban-action.nix
     ./zabnatca.nix
