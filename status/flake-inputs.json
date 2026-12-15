@@ -13,6 +13,19 @@
       "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
       "upstream_rev": "6a4d8dfe4ae5803b9a16c7312cd37376afe2cdcb"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "cf75dce4b7cc971e31ae81b1be114523f33180d8fc218bb5841edc6c2da9b4f8"
+      },
+      "classified_at": "2026-12-15T08:19:19Z",
+      "dispatched_at": "2026-12-15T08:19:19Z",
+      "dispatched_rev": "e2161c597c8ffcb518c28dd47bbd16db28a7cc9c",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "e07373d2912055ee814b53067971ab098ac153d6",
+      "upstream_rev": "e2161c597c8ffcb518c28dd47bbd16db28a7cc9c"
+    },
     "lan-mouse": {
       "bases": {
         "darwin": "cf75dce4b7cc971e31ae81b1be114523f33180d8fc218bb5841edc6c2da9b4f8",
