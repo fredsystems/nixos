@@ -64,7 +64,7 @@
       zabnatcaWordpress = "wordpress:7.2.0@sha256:4970ecc8fd82e1372e52efe925e438ab9dbe53059778a1607954802c07cf4b5b";
 
       # Held on the 9.7 LTS line by a Renovate rule; see .github/renovate.json5.
-      zabnatcaMysql = "mysql:9.7.4.1@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb";
+      zabnatcaMysql = "mysql:9.7.4.1@sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0";
 
       # fredvps: the static replacement for zabnatca.org, on a test subdomain.
       # Only `latest` is published, so Renovate follows its digest.
