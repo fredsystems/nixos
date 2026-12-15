@@ -1,6 +1,6 @@
 diff -ruN a/mods-available/detail.log b/mods-available/detail.log
---- a/mods-available/detail.log	2026-12-12 16:40:50.354746978 -0700
-+++ b/mods-available/detail.log	2026-12-12 16:40:50.367986278 -0700
+--- a/mods-available/detail.log	2026-12-15 06:40:53.980573198 -0700
++++ b/mods-available/detail.log	2026-12-15 06:40:53.988229078 -0700
 @@ -25,6 +25,10 @@
  	# You may also strip out passwords completely
  	suppress {
@@ -13,8 +13,8 @@ diff -ruN a/mods-available/detail.log b/mods-available/detail.log
  }
 
 diff -ruN a/mods-available/sql b/mods-available/sql
---- a/mods-available/sql	2026-12-12 16:40:50.351361156 -0700
-+++ b/mods-available/sql	2026-12-12 16:40:50.367961672 -0700
+--- a/mods-available/sql	2026-12-15 06:40:53.980961187 -0700
++++ b/mods-available/sql	2026-12-15 06:40:53.988334426 -0700
 @@ -37,7 +37,7 @@
  	#	sqlite
  	#	mongo
@@ -80,8 +80,8 @@ diff -ruN a/mods-available/sql b/mods-available/sql
  	# Table to keep radius client info
  	client_table = "nas"
 diff -ruN a/sites-available/default b/sites-available/default
---- a/sites-available/default	2026-12-12 16:40:50.348307395 -0700
-+++ b/sites-available/default	2026-12-12 16:40:50.367751169 -0700
+--- a/sites-available/default	2026-12-15 06:40:53.982790095 -0700
++++ b/sites-available/default	2026-12-15 06:40:59.771214482 -0700
 @@ -344,7 +344,7 @@
  	#
  	#  If you want to have a log of authentication requests,
@@ -91,7 +91,7 @@ diff -ruN a/sites-available/default b/sites-available/default
 
  	#
  	#  The chap module will set 'Auth-Type := CHAP' if we are
-@@ -458,10 +458,8 @@
+@@ -478,10 +478,8 @@
  	#  uncomment it as well; this will further reduce the number of
  	#  LDAP and/or SQL queries for TTLS or PEAP.
  	#
@@ -104,17 +104,44 @@ diff -ruN a/sites-available/default b/sites-available/default
 
  	#
  	#  Pull crypt'd passwords from /etc/passwd or /etc/shadow,
-@@ -641,8 +639,7 @@
+@@ -681,35 +679,7 @@
  #	}
 
  	#
 -	#  Allow EAP authentication.
--	eap
+-	Auth-Type eap {
+-		#
+-		#  Note that some EAP methods allow "fast resumption",
+-		#  i.e. TLS session tickets.  This means that once a
+-		#  user has a session ticket, they can use it to
+-		#  resume the session.  See mods-available/eap, and
+-		#  the "cache" subsection.
+-		#
+-		#  This behavior has some surprising consequences.  If
+-		#  the user is deleted from a database, then they
+-		#  still have a session ticket, and can resume their
+-		#  session, up to the cache "lifetime".
+-		#
+-		#  The fix is to either delete the cache entry when
+-		#  the user is deleted from the database, or add a
+-		#  database lookup here.
+-		#
+-#		if (user not found in database) {
+-#			reject
+-#		}
+-#
+-		eap
+-
+-		#
+-		#  If you want to filter attributes in the Access-Challenge,
+-		#  see the Post-Auth-Type Challenge section below.
+-		#
+-	}
 +	#  No EAP (see authorize).
+ }
 
- 	#
- 	#  The older configurations sent a number of attributes in
-@@ -1024,11 +1021,6 @@
+
+@@ -1075,11 +1045,6 @@
  		-sql
  		attr_filter.access_reject
 
