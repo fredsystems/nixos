@@ -203,11 +203,17 @@ in
             enableACME = true;
             serverAliases = [
               "www.freminal.dev"
-              "freminal.org"
-              "www.freminal.org"
               "freminal.app"
               "www.freminal.app"
             ];
+
+            globalRedirect = "freminal.com";
+          };
+
+          "freminal.org" = {
+            forceSSL = true;
+            enableACME = true;
+            serverAliases = [ "www.freminal.org" ];
 
             globalRedirect = "freminal.com";
           };
