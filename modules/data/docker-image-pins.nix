@@ -70,6 +70,10 @@
       # Only `latest` is published, so Renovate follows its digest.
       zabnatcaSite = "ghcr.io/fredsystems/zabnatca-site:latest@sha256:309e160dbca7580ca5110bd51fa4a5ce9c8d9352b9e2e13be59e74119ed03d14";
 
+      # fredvps: freminal.com. Only `latest` is published, so Renovate follows
+      # its digest; every data sync from freminal produces a new image.
+      freminalSite = "ghcr.io/fredsystems/freminal-website:latest@sha256:a9737d87b69e4b44e6d8683b4410417ee1cee0cb570e5e7b8a59703b25b4e373";
+
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 
       tar1090 = "ghcr.io/sdr-enthusiasts/docker-tar1090:telegraf-build-1519@sha256:758bd53b82748df31bfa2a30b726c3c6559beeeb118cedc23d932417730d4ab8";

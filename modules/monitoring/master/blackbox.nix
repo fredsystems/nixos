@@ -39,6 +39,7 @@ let
     "https://fredclausen.com/" # nginx -> fredsite on 127.0.0.1:4200
     "https://acarshub.app/" # nginx -> acarshub on 127.0.0.1:8085
     "https://flipaholics.pro/" # nginx -> 127.0.0.1:8078
+    "https://freminal.com/" # nginx -> freminal-site on 127.0.0.1:8092
     # freminal-bot on 127.0.0.1:8787. /healthz answers 503 once the bot has
     # been cut off from Discord for five minutes, not only when it is down.
     "https://bot.freminal.com/healthz"
@@ -72,6 +73,7 @@ let
     "https://www.fredclausen.com/"
     "https://www.acarshub.app/"
     "https://www.flipaholics.pro/"
+    "https://www.freminal.com/"
 
     # tar1090 container on 127.0.0.1:8081.
     "https://fredclausen.com/tar1090/"
@@ -93,7 +95,8 @@ let
     "https://adsb-pi.com/" # -> fredclausen.com
     "https://atcfreq.com/" # -> fredclausen.com
     "https://epicspam.com/" # -> fredclausen.com
-    "https://freminal.com/" # -> fredclausen.com
+    "https://freminal.dev/" # -> freminal.com
+    "https://freminal.org/" # -> freminal.com
     "https://discord.freminal.com/" # -> discord.gg invite
     "https://onemorefoot.com/" # -> fredclausen.com
     "https://politicalpileon.com/" # -> fredclausen.com
@@ -105,13 +108,17 @@ let
 
   # www aliases of the redirect vhosts. Same rationale as
   # publicAppSecondaryEndpoints: shared certificate, so availability-only.
-  # All eleven were verified to answer 301, identically to their apex.
+  # Each answers 301, identically to its apex. freminal.app shares
+  # freminal.dev's certificate, so it is here rather than a primary.
   publicRedirectSecondaryEndpoints = [
     "https://www.acarshub.com/"
     "https://www.adsb-pi.com/"
     "https://www.atcfreq.com/"
     "https://www.epicspam.com/"
-    "https://www.freminal.com/"
+    "https://www.freminal.dev/"
+    "https://freminal.app/"
+    "https://www.freminal.app/"
+    "https://www.freminal.org/"
     "https://www.onemorefoot.com/"
     "https://www.politicalpileon.com/"
     "https://www.sdrdockerconfig.com/"

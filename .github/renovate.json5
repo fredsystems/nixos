@@ -164,13 +164,17 @@
       automerge: true,
     },
     {
-      // zabnatca-site publishes only `latest` (plus branch and sha-<commit>
-      // tags), not latest-build-N, so the rule above cannot parse its tag.
+      // zabnatca-site and freminal-website publish only `latest` (plus branch
+      // and sha-<commit> tags), not latest-build-N, so the rule above cannot
+      // parse their tags.
       // Docker versioning keeps the `latest` tag and offers digest updates,
       // which automerge like every other fredsystems image.
       matchDatasources: ["docker"],
       versioning: "docker",
-      matchPackageNames: ["ghcr.io/fredsystems/zabnatca-site"],
+      matchPackageNames: [
+        "ghcr.io/fredsystems/zabnatca-site",
+        "ghcr.io/fredsystems/freminal-website",
+      ],
       automerge: true,
     },
     {

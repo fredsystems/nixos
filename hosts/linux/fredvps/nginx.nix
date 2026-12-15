@@ -196,12 +196,26 @@ in
             globalRedirect = "fredclausen.com";
           };
 
-          "freminal.com" = {
+          # freminal.com itself is the website, in freminal-site.nix; the
+          # project's other domains send visitors there.
+          "freminal.dev" = {
             forceSSL = true;
             enableACME = true;
-            serverAliases = [ "www.freminal.com" ];
+            serverAliases = [
+              "www.freminal.dev"
+              "freminal.app"
+              "www.freminal.app"
+            ];
 
-            globalRedirect = "fredclausen.com";
+            globalRedirect = "freminal.com";
+          };
+
+          "freminal.org" = {
+            forceSSL = true;
+            enableACME = true;
+            serverAliases = [ "www.freminal.org" ];
+
+            globalRedirect = "freminal.com";
           };
 
           # Short, stable invite link for the Freminal Discord, used by the
