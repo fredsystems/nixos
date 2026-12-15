@@ -38,6 +38,17 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "abef85924e9abe4de326ba8574e6aefaa791aae9"
+    },
+    "nixpkgs-stable": {
+      "bases": {
+        "darwin": "cf75dce4b7cc971e31ae81b1be114523f33180d8fc218bb5841edc6c2da9b4f8"
+      },
+      "classified_at": "2026-12-15T07:19:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "93e159b2eb4521db5e8710e175eec9cbbe4043c5",
+      "upstream_rev": "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978"
     }
   },
   "planned_at": "2026-12-15T07:17:44Z",
