@@ -109,7 +109,6 @@ in
         nmap
         delta
         dateutils
-        gnuplot
         zeromq
         rrdtool
       ];
