@@ -3,9 +3,9 @@
     "disko": {
       "bases": {
         "darwin": "1437ae719779ab605a91b58eec11b0b4588271912cf537c6afec8afa91da4fb7",
-        "linux": "d70941e150127bfa7af05ed755c230b788b14535608785e7770b60df6e53be68"
+        "linux": "f0a55b450f6b55595424a85db82958956fa5ff5f6d04a2d91874daae9ece560c"
       },
-      "classified_at": "2026-12-15T03:21:53Z",
+      "classified_at": "2026-12-15T03:27:18Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,11 +15,13 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "1437ae719779ab605a91b58eec11b0b4588271912cf537c6afec8afa91da4fb7"
+        "darwin": "1437ae719779ab605a91b58eec11b0b4588271912cf537c6afec8afa91da4fb7",
+        "linux": "f0a55b450f6b55595424a85db82958956fa5ff5f6d04a2d91874daae9ece560c"
       },
-      "classified_at": "2026-12-15T03:21:53Z",
+      "classified_at": "2026-12-15T03:27:18Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "2af17ea233873d4b8dcc9bdc32197366ebedbc6a",
       "upstream_rev": "c09f8994b221802f3d5e5be97c5d3ef110ff3a50"
@@ -27,9 +29,9 @@
     "lan-mouse": {
       "bases": {
         "darwin": "1437ae719779ab605a91b58eec11b0b4588271912cf537c6afec8afa91da4fb7",
-        "linux": "d70941e150127bfa7af05ed755c230b788b14535608785e7770b60df6e53be68"
+        "linux": "f0a55b450f6b55595424a85db82958956fa5ff5f6d04a2d91874daae9ece560c"
       },
-      "classified_at": "2026-12-15T03:21:53Z",
+      "classified_at": "2026-12-15T03:27:18Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -40,9 +42,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "1437ae719779ab605a91b58eec11b0b4588271912cf537c6afec8afa91da4fb7",
-        "linux": "d70941e150127bfa7af05ed755c230b788b14535608785e7770b60df6e53be68"
+        "linux": "f0a55b450f6b55595424a85db82958956fa5ff5f6d04a2d91874daae9ece560c"
       },
-      "classified_at": "2026-12-15T03:21:53Z",
+      "classified_at": "2026-12-15T03:27:18Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
