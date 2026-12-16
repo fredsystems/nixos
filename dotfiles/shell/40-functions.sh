@@ -54,8 +54,8 @@ rebase() {
 _git_default_branch() {
     local remote="${1:-}" ref branch
     if [ -n "$remote" ] &&
-        ref="$(git symbolic-ref --quiet --short "refs/remotes/${remote}/HEAD" 2>/dev/null)"; then
-        echo "${ref#"${remote}"/}"
+        ref="$(git symbolic-ref --quiet "refs/remotes/${remote}/HEAD" 2>/dev/null)"; then
+        echo "${ref#refs/remotes/"${remote}"/}"
         return 0
     fi
     for branch in main master; do
@@ -97,8 +97,9 @@ gsw() {
     if git show-ref --verify --quiet "refs/heads/${branch}" || [ -z "$remote" ]; then
         git switch "$branch" || return
     else
-        # Explicit, so a branch present on several remotes isn't ambiguous.
-        git switch --track -c "$branch" "${remote}/${branch}" || return
+        # Fully qualified, so neither a branch on several remotes nor a local
+        # branch named "<remote>/<branch>" makes the start point ambiguous.
+        git switch --track -c "$branch" "refs/remotes/${remote}/${branch}" || return
     fi
 
     if [ -n "$remote" ]; then
