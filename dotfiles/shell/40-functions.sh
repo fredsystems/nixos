@@ -94,7 +94,12 @@ gsw() {
         return 1
     }
 
-    git switch "$branch" || return
+    if git show-ref --verify --quiet "refs/heads/${branch}" || [ -z "$remote" ]; then
+        git switch "$branch" || return
+    else
+        # Explicit, so a branch present on several remotes isn't ambiguous.
+        git switch --track -c "$branch" "${remote}/${branch}" || return
+    fi
 
     if [ -n "$remote" ]; then
         git pull --ff-only "$remote" "$branch"
