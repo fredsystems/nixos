@@ -15,11 +15,13 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "1d9312daa3d3094b6e8c4efaab7d05bc1bee7a7074f7691ffa29800351e6c9df"
+        "darwin": "1d9312daa3d3094b6e8c4efaab7d05bc1bee7a7074f7691ffa29800351e6c9df",
+        "linux": "3926befc880753c5327b91a1345d294e566cce2e7a9765b5f44289ae70dc3f33"
       },
-      "classified_at": "2026-12-16T10:18:55Z",
+      "classified_at": "2026-12-16T10:21:22Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "e2161c597c8ffcb518c28dd47bbd16db28a7cc9c",
       "upstream_rev": "e101d9a9c6366e12006d2e540d8491b6396fe568"
