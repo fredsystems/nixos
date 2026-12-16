@@ -49,6 +49,58 @@ rebase() {
     git rebase origin/main --exec 'git commit --amend --no-edit -S'
 }
 
+# Print the repo's default branch for a remote. Prefers the remote's HEAD
+# (refs/remotes/<remote>/HEAD), then falls back to main, then master.
+_git_default_branch() {
+    local remote="${1:-}" ref branch
+    if [ -n "$remote" ] &&
+        ref="$(git symbolic-ref --quiet --short "refs/remotes/${remote}/HEAD" 2>/dev/null)"; then
+        echo "${ref#"${remote}"/}"
+        return 0
+    fi
+    for branch in main master; do
+        if git show-ref --verify --quiet "refs/heads/${branch}" ||
+            { [ -n "$remote" ] && git show-ref --verify --quiet "refs/remotes/${remote}/${branch}"; }; then
+            echo "$branch"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# gsw <args>  -> plain `git switch <args>`
+# gsw         -> switch to the default branch (main/master) and fast-forward
+#                it to the latest upstream.
+gsw() {
+    if [ "$#" -gt 0 ]; then
+        git switch "$@"
+        return
+    fi
+
+    git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+        echo "❌ Not inside a git repository" >&2
+        return 1
+    }
+
+    local remote branch
+    if git remote get-url origin >/dev/null 2>&1; then
+        remote=origin
+    else
+        remote="$(git remote | head -n 1)"
+    fi
+
+    branch="$(_git_default_branch "$remote")" || {
+        echo "❌ Could not determine default branch (no main or master)" >&2
+        return 1
+    }
+
+    git switch "$branch" || return
+
+    if [ -n "$remote" ]; then
+        git pull --ff-only "$remote" "$branch"
+    fi
+}
+
 gitsig() {
     git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
         echo "❌ Not inside a git repository" >&2
