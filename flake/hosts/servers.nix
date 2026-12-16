@@ -25,8 +25,14 @@
 #   tags                 = []                     (colmena node tags)
 #   allowLocalDeployment = false                  (colmena)
 {
+  # LAN hosts target their literal address rather than the "<name>.local"
+  # default: .local only resolves on the LAN itself (mDNS, or corehub's AdGuard
+  # rewrites), never over Tailscale, while the address is reachable from both
+  # via corehub's advertised 192.168.31.0/24 route. Keep these in sync with
+  # lanHosts in hosts/linux/corehub/configuration.nix.
   fredhub = {
     stateVersion = "25.11";
+    targetHost = "192.168.31.14";
     tags = [ "hub" ];
     allowLocalDeployment = true;
   };
@@ -50,21 +56,25 @@
 
   acarshub = {
     stateVersion = "24.11";
+    targetHost = "192.168.31.24";
     tags = [ "adsb" ];
   };
 
   vdlmhub = {
     stateVersion = "24.11";
+    targetHost = "192.168.31.23";
     tags = [ "adsb" ];
   };
 
   hfdlhub1 = {
     stateVersion = "24.11";
+    targetHost = "192.168.31.19";
     tags = [ "hfdl" ];
   };
 
   hfdlhub2 = {
     stateVersion = "24.11";
+    targetHost = "192.168.31.17";
     tags = [ "hfdl" ];
   };
 
