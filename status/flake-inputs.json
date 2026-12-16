@@ -39,6 +39,17 @@
       "locked_rev": "69958c625163649b69e27d0a6fb5a3edd596a467",
       "upstream_rev": "4819d8796f7b7b7dcb92dc9085c32e0d867bf7bb"
     },
+    "niri": {
+      "bases": {
+        "darwin": "1de4ae73ec7ec46edd7db7f7292aad3a15b812225d6034ab033e5b0c5ce0f8a2"
+      },
+      "classified_at": "2026-12-16T19:19:08Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "14c54fc654a0300454ff3ef991517c82e369d490",
+      "upstream_rev": "263f1036d7e291dd34d8d0311a67fb22c12c07f1"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "1de4ae73ec7ec46edd7db7f7292aad3a15b812225d6034ab033e5b0c5ce0f8a2",
