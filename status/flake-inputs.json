@@ -1,20 +1,5 @@
 {
   "inputs": {
-    "darwin": {
-      "bases": {
-        "darwin": "1de4ae73ec7ec46edd7db7f7292aad3a15b812225d6034ab033e5b0c5ce0f8a2",
-        "linux": "94f219503d1e203fce0a0781cfba306df466b24f9b3d4502de481050f9b0b5a0"
-      },
-      "classified_at": "2026-12-17T01:21:17Z",
-      "dispatched_at": "2026-12-17T01:18:53Z",
-      "dispatched_rev": "6243c96409db44b509eb82bd0fefb04944c30bea",
-      "kinds": {
-        "darwin": "source",
-        "linux": "none"
-      },
-      "locked_rev": "ae70586711ad0be3f5a17b542809c9bc190f207a",
-      "upstream_rev": "6243c96409db44b509eb82bd0fefb04944c30bea"
-    },
     "disko": {
       "bases": {
         "darwin": "1de4ae73ec7ec46edd7db7f7292aad3a15b812225d6034ab033e5b0c5ce0f8a2",
@@ -81,6 +66,6 @@
       "upstream_rev": "a21be766d36795a8532b7db250c5aa3dae07c2ca"
     }
   },
-  "planned_at": "2026-12-17T01:17:21Z",
+  "planned_at": "2026-12-17T02:17:22Z",
   "version": 1
 }
