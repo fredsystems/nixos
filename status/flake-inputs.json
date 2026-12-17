@@ -1,5 +1,18 @@
 {
   "inputs": {
+    "darwin": {
+      "bases": {
+        "darwin": "1de4ae73ec7ec46edd7db7f7292aad3a15b812225d6034ab033e5b0c5ce0f8a2"
+      },
+      "classified_at": "2026-12-17T01:18:53Z",
+      "dispatched_at": "2026-12-17T01:18:53Z",
+      "dispatched_rev": "6243c96409db44b509eb82bd0fefb04944c30bea",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "ae70586711ad0be3f5a17b542809c9bc190f207a",
+      "upstream_rev": "6243c96409db44b509eb82bd0fefb04944c30bea"
+    },
     "disko": {
       "bases": {
         "darwin": "1de4ae73ec7ec46edd7db7f7292aad3a15b812225d6034ab033e5b0c5ce0f8a2",
