@@ -634,7 +634,7 @@
     },
     {
       "id": "nixpkgs-596428-discord-new-updater",
-      "done": false,
+      "done": true,
       "summary": "Discord 1.0.171 on Linux fails to launch (\"Cannot find module 'discord_desktop_core'\"): its new updater ignores the SKIP_HOST_UPDATE/SKIP_MODULE_UPDATE settings.json keys nixpkgs' disable-breaking-updates.py writes. Breaks both desktops (desktop.discord).",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -646,8 +646,8 @@
         "https://github.com/NixOS/nixpkgs/pull/596428",
         "https://github.com/NixOS/nixpkgs/issues/587050"
       ],
-      "workaround": "overlays/default.nix -- Linux-only, makeOverridable `discord` override that passes an overrideAttrs'd `unwrappedDiscord` mirroring PR #596428 (commit 786030c5e0): adds jq, strips the disable-breaking-updates / stage-modules / stdout-redirect wrapper flags from installPhase, and sets `disableUpdater` + `localModulesRoot` in resources/build_info.json in postInstall (see FIXME(nixpkgs-596428-discord-new-updater)). Unlike the PR it keeps `--add-flags commandLineArgs`. Self-disables once upstream's postInstall mentions `disableUpdater`; asserts if the stripped flags change shape.",
-      "revert_action": "min_version is null (BLOCKED) until #596428 merges; the checker nudges when it does. Then set min_version to the discord version carrying it, or confirm the fix commit is in our unstable pin. The overlay's gate should already have self-disabled (Daytona's discord drvPath equals the un-overlaid one). Delete the `discord` override and FIXME from overlays/default.nix, build `.#nixosConfigurations.Daytona.pkgs.discord`, confirm Discord launches on a desktop, then set `done: true`. If #596428 is closed unmerged, retarget this entry at whatever replaces it."
+      "workaround": "REMOVED. The makeOverridable `discord` override and its FIXME were deleted from overlays/default.nix.",
+      "revert_action": "DONE (2026-12-17). #596428 merged 2026-12-02 as 7bdf9f80aae7 and is contained in our unstable pin (0e38b80e), so the override's `disableUpdater` gate had self-disabled. Deleted the override and FIXME. Verified: Daytona's pkgs.discord drvPath (discord-1.0.173) is identical to the plain pinned nixpkgs one, and the Daytona and maranello toplevel drvPaths are unchanged by the removal."
     },
     {
       "id": "nixpkgs-590129-bluebubbles-2.1.6",
