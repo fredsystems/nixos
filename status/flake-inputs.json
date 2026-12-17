@@ -2,10 +2,10 @@
   "inputs": {
     "disko": {
       "bases": {
-        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
+        "darwin": "cb4761cc9e5808caf258c2ef75432b2dd6fda91de1b543fa176fe6c8c3eceead",
         "linux": "d81c1b41925874a1388f0ad6fcc9eb9355cdacd75dd0a3725c63e8c4511d8df7"
       },
-      "classified_at": "2026-12-17T06:20:47Z",
+      "classified_at": "2026-12-17T08:22:04Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,10 +15,10 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
+        "darwin": "cb4761cc9e5808caf258c2ef75432b2dd6fda91de1b543fa176fe6c8c3eceead",
         "linux": "d81c1b41925874a1388f0ad6fcc9eb9355cdacd75dd0a3725c63e8c4511d8df7"
       },
-      "classified_at": "2026-12-17T02:29:40Z",
+      "classified_at": "2026-12-17T08:22:04Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -28,10 +28,10 @@
     },
     "lan-mouse": {
       "bases": {
-        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
+        "darwin": "cb4761cc9e5808caf258c2ef75432b2dd6fda91de1b543fa176fe6c8c3eceead",
         "linux": "d81c1b41925874a1388f0ad6fcc9eb9355cdacd75dd0a3725c63e8c4511d8df7"
       },
-      "classified_at": "2026-12-17T02:29:40Z",
+      "classified_at": "2026-12-17T08:22:04Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,10 +41,10 @@
     },
     "niri": {
       "bases": {
-        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
+        "darwin": "cb4761cc9e5808caf258c2ef75432b2dd6fda91de1b543fa176fe6c8c3eceead",
         "linux": "d81c1b41925874a1388f0ad6fcc9eb9355cdacd75dd0a3725c63e8c4511d8df7"
       },
-      "classified_at": "2026-12-17T02:29:40Z",
+      "classified_at": "2026-12-17T08:22:04Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -54,10 +54,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
+        "darwin": "cb4761cc9e5808caf258c2ef75432b2dd6fda91de1b543fa176fe6c8c3eceead",
         "linux": "d81c1b41925874a1388f0ad6fcc9eb9355cdacd75dd0a3725c63e8c4511d8df7"
       },
-      "classified_at": "2026-12-17T02:29:40Z",
+      "classified_at": "2026-12-17T08:22:04Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
