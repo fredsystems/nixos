@@ -100,7 +100,24 @@ in
   # passing ours carries the pinned hash, the Bun assert and the
   # server-startup check into the desktop too. The desktop itself is a Rust
   # build that takes its toolchain from opencode/nixpkgs, as upstream builds it.
+  #
+  # Upstream's nix/hashes.json lags the desktop's Cargo.lock the same way it
+  # lags node_modules: 2.6.1 records rune#8da48832 while Cargo.lock pins
+  # rune#61e2be01, so the recipe falls back to lib.fakeHash. cargoGit is keyed
+  # by "<repo>#<rev>", so an entry here can only ever match that exact git
+  # revision; once upstream's lock moves on it is simply unused and can go.
   opencode-desktop = inputs.opencode.packages.${system}.opencode-desktop.override {
     inherit (final) opencode;
+    desktopHashes =
+      let
+        upstreamHashes = (lib.importJSON (inputs.opencode + "/nix/hashes.json")).desktop;
+      in
+      upstreamHashes
+      // {
+        cargoGit = upstreamHashes.cargoGit // {
+          "https://github.com/anomalyco/rune#61e2be012d9848d37f51b50d3eeb9d0fa9f784a8" =
+            "sha256-3dzZSAU0zOZYWas4D+CLgY1hPzctYAzJeLz+C3zkzxo=";
+        };
+      };
   };
 }
