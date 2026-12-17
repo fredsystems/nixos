@@ -64,6 +64,17 @@
       },
       "locked_rev": "14c54fc654a0300454ff3ef991517c82e369d490",
       "upstream_rev": "263f1036d7e291dd34d8d0311a67fb22c12c07f1"
+    },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "cb4761cc9e5808caf258c2ef75432b2dd6fda91de1b543fa176fe6c8c3eceead"
+      },
+      "classified_at": "2026-12-17T13:19:14Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
+      "upstream_rev": "314a8eb88d3426221d108a8ea7cb829a5a9b9e51"
     }
   },
   "planned_at": "2026-12-17T13:17:32Z",
