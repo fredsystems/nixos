@@ -120,7 +120,7 @@
 
       acars2pos = "ghcr.io/fredclausen/docker-acars2pos:latest-build-10@sha256:88f0576e859a53f600e03d718d1cb31717a299ca8265c56c363d0ec5725a50a0";
 
-      degoog = "ghcr.io/degoog-org/degoog:0.24.0@sha256:79409f76137734baa0516a58def96e4d3842f6db26d813e75365dea8a00974e9";
+      degoog = "ghcr.io/degoog-org/degoog:0.26.0@sha256:69e28fe2dc8008981b0ea8b9270f6b5b482d107b8a3dfa71d8acdac37f4b77c0";
 
       syncclipboard = "jericx/syncclipboard-server:v3.3.5@sha256:7d7a94958c3f351aa46f4470f3cfa4350617fcc6c162c80bc70ad36299ecf12c";
     };
