@@ -679,7 +679,7 @@
     },
     {
       "id": "home-assistant-2026.12.2-security",
-      "done": false,
+      "done": true,
       "summary": "Home Assistant 2026.12.1 and earlier have a security issue (Nabu Casa disables remote access until 2026.12.2). nixos-unstable was still on 2026.12.1 when 2026.12.2 merged to nixpkgs master, so corehub takes Home Assistant from that master commit.",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -688,8 +688,8 @@
       "min_version": "2026.12.2",
       "upstream_pr": 600547,
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/600547"],
-      "workaround": "hosts/linux/corehub/home-automation/unstable.nix -- `hassNixpkgs`, a fetchTarball of nixpkgs master at cc522ed5c14f, replaces `inputs.nixpkgs` as the source of Home Assistant's package, module and custom components (search FIXME(home-assistant-2026.12.2-security)). Scoped to that module, so `pkgs.home-assistant` on eval_host stays our real unstable pin and the version gate is honest.",
-      "revert_action": "In hosts/linux/corehub/home-automation/unstable.nix delete `hassNixpkgs` and its FIXME, add `inputs` back to the module arguments, and use `inputs.nixpkgs` for `unstable`, the module import and `defaultText`. Confirm `nix eval --raw .#nixosConfigurations.corehub.config.services.home-assistant.package.version` is still >= 2026.12.2, build `.#checks.x86_64-linux.home-assistant-reconciler`, and set `done: true`."
+      "workaround": "REMOVED. `hassNixpkgs` (a fetchTarball of nixpkgs master at cc522ed5c14f) and its FIXME were deleted from hosts/linux/corehub/home-automation/unstable.nix; Home Assistant, its module and custom components come from inputs.nixpkgs again.",
+      "revert_action": "DONE (2026-12-17). Our unstable pin (0e38b80e) has home-assistant 2026.12.2. Deleted hassNixpkgs and its FIXME, took `inputs` as a module argument again, and pointed `unstable`, the module import and `defaultText` at inputs.nixpkgs. Verified: corehub's services.home-assistant.package.version is 2026.12.2, and the corehub toplevel and .#checks.x86_64-linux.home-assistant-reconciler build."
     }
   ]
 }
