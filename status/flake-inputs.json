@@ -1,5 +1,16 @@
 {
   "inputs": {
+    "disko": {
+      "bases": {
+        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266"
+      },
+      "classified_at": "2026-12-17T06:18:52Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
+      "upstream_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760"
+    },
     "home-manager": {
       "bases": {
         "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
