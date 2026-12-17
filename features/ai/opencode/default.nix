@@ -30,7 +30,15 @@ in
     })
 
     (lib.mkIf cfg.enable {
+      # OpenCode's Claude Agent provider drives the real `claude` binary
+      # (found on PATH) through Anthropic's Agent SDK, so a Claude Code
+      # login -- subscription or API key -- becomes an OpenCode provider.
+      # Run `claude auth login` once, then pick "Claude Agent" in OpenCode.
+      nixpkgsUnfree.allowed = [ "claude-code" ];
+
       home-manager.users = lib.genAttrs allUsers (_userName: {
+        programs.claude-code.enable = true;
+
         programs.opencode = {
           enable = true;
           settings = {
