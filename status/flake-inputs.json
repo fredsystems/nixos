@@ -1,18 +1,5 @@
 {
   "inputs": {
-    "disko": {
-      "bases": {
-        "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
-        "linux": "d81c1b41925874a1388f0ad6fcc9eb9355cdacd75dd0a3725c63e8c4511d8df7"
-      },
-      "classified_at": "2026-12-17T02:29:40Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
-      "upstream_rev": "6a4d8dfe4ae5803b9a16c7312cd37376afe2cdcb"
-    },
     "home-manager": {
       "bases": {
         "darwin": "18262610c927b9c8434dfb3d0b874684cdd271d60a047438cc5fc04c52462266",
@@ -66,6 +53,6 @@
       "upstream_rev": "a21be766d36795a8532b7db250c5aa3dae07c2ca"
     }
   },
-  "planned_at": "2026-12-17T05:17:30Z",
+  "planned_at": "2026-12-17T06:17:22Z",
   "version": 1
 }
