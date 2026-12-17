@@ -10,5 +10,13 @@
       "nixpkgsRev": "e21fec321d73511849707a7585e4ea155ee4bf40",
       "hash": "sha256-QGGy3GdzrT2s5ZjiMLWMZRwyxoDhfC3foXtwqhb5kcQ="
     }
+  },
+  "desktop": {
+    "rev": "a16cfc2336b4e7a1f9ce2f0f9b218eb35c22a222",
+    "cargoGit": {
+      "https://github.com/anomalyco/psychoscript#4afd35dcbc47fad83a18cbe259e9de957f16a6f7": "sha256-Q+hMdgZ77mO/0xut/t3k3DB2UGg6GwvSInlZ/NQwB0c=",
+      "https://github.com/anomalyco/rune#61e2be012d9848d37f51b50d3eeb9d0fa9f784a8": "sha256-3dzZSAU0zOZYWas4D+CLgY1hPzctYAzJeLz+C3zkzxo="
+    },
+    "ghosttyVtZigCache": "sha256-uLbaDoikmVKYaTaRSqTss2QFd58h1TyeLYO51twy9AE="
   }
 }
