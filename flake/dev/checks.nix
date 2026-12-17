@@ -487,6 +487,7 @@
             pkgs.git
             pkgs.gawk
             pkgs.gnugrep
+            pkgs.gnused
             pkgs.coreutils
           ];
           text = ''
