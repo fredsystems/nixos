@@ -528,7 +528,7 @@
     },
     {
       "id": "nixpkgs-zwave-js-server-3.12",
-      "done": false,
+      "done": true,
       "summary": "Home Assistant 2026.11 needs zwave-js-server API schema 52 (zwave-js-server 3.12.0); nixpkgs unstable has 3.11.0 (schema 51), so corehub builds 3.12.0 from unstable's recipe.",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -539,8 +539,8 @@
       "tracking": [
         "https://github.com/zwave-js/zwave-js-server/releases/tag/3.12.0"
       ],
-      "workaround": "hosts/linux/corehub/home-automation/zwave-js.nix -- zwaveJsServer, unstable's zwave-js-server at 3.12.0 (FIXME(nixpkgs-zwave-js-server-3.12))",
-      "revert_action": "Replace zwaveJsServer with unstablePkgs.zwave-js-server in zwave-js.nix, deploy corehub, and confirm the Z-Wave JS config entry is loaded (not setup_retry)."
+      "workaround": "REMOVED. zwaveJsServer (unstable's recipe overridden to 3.12.0) and its FIXME were deleted from hosts/linux/corehub/home-automation/zwave-js.nix; services.zwave-js.package is unstablePkgs.zwave-js-server again.",
+      "revert_action": "DONE (2026-12-17). Our unstable pin (0e38b80e) has zwave-js-server 3.13.0, so corehub uses it directly. Deleted zwaveJsServer and the FIXME. Verified: corehub's services.zwave-js.package evaluates to zwave-js-server-3.13.0 and the corehub toplevel builds. Still to confirm after deploying corehub: the Z-Wave JS config entry loads (not setup_retry)."
     },
     {
       "id": "advanced-camera-card-frigate-media-dir",
