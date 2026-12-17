@@ -173,16 +173,22 @@ desktop_expr() {
 # hash from its mismatch. Only a mismatch reported for NAME counts: a stale
 # hash on one of its inputs fails the same way, under that input's name.
 fod_hash() {
-  local expr="$1" name="$2" fod_log got
+  local expr="$1" name="$2" fod_log line hit=false got=""
   fod_log="$(mktemp)"
   if nix build --impure --no-link --print-build-logs --expr "$expr" 2>&1 | tee "$fod_log" >&2; then
     rm -f "$fod_log"
     die "$name built with a fake hash; cannot determine the real one"
   fi
-  got="$(awk -v suffix="-$name.drv'" '
-    /hash mismatch in fixed-output derivation/ { hit = index($0, suffix) > 0; next }
-    hit && /got: +sha256-/ { print $NF; exit }
-  ' "$fod_log")"
+  # Plain bash, not awk: the self-hosted runners only have what the workflow
+  # provides (coreutils, grep, git, jq, nix).
+  while IFS= read -r line; do
+    if [[ $line == *'hash mismatch in fixed-output derivation'* ]]; then
+      if [[ $line == *"-$name.drv'"* ]]; then hit=true; else hit=false; fi
+    elif [[ $hit == true && $line =~ got:\ +(sha256-[A-Za-z0-9+/=]+) ]]; then
+      got="${BASH_REMATCH[1]}"
+      break
+    fi
+  done <"$fod_log"
   rm -f "$fod_log"
   [[ -n $got ]] || die "$name failed for a reason other than its own hash mismatch"
   printf '%s\n' "$got"
