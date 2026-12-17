@@ -487,7 +487,7 @@
     },
     {
       "id": "opencode-60676-desktop-service-channel",
-      "done": false,
+      "done": true,
       "summary": "Upstream nix/opencode.nix builds the CLI with OPENCODE_CHANNEL=prod, so its background service registers in service-prod.json, but opencode-desktop only discovers service.json: the desktop starts its bundled server and then waits on the logo forever. We build the CLI on the \"latest\" channel instead, so the TUI and desktop share service.json.",
       "repo": "anomalyco/opencode",
       "check": "issue-closed",
@@ -497,18 +497,18 @@
         "https://github.com/anomalyco/opencode/pull/60683"
       ],
       "workaround": "flake/lib/opencode-overlay.nix -- `env.OPENCODE_CHANNEL = \"latest\"` on `opencode` (FIXME(opencode-60676-desktop-service-channel)).",
-      "revert_action": "Closing the issue only means the fix is on upstream dev. First confirm the `opencode` release tag in flake.nix contains it (Renovate bumps tags). Then delete the env override and its FIXME, build `.#nixosConfigurations.Daytona.pkgs.opencode-desktop`, and launch it with empty XDG dirs in a private network namespace (`unshare -rn`): the main log must show `v2 CLI background service ready`. Keep `update = \"disable\"` in features/ai/opencode; it is still correct on prod. On deploy, the TUI moves back to service-prod.json, so close open sessions once."
+      "revert_action": "DONE (opencode v2.6.1). Upstream rewrote the desktop app in Rust in 2.6.x; its nix/desktop.nix sets OPENCODE_RUNE_SERVICE_FILE = \"service-prod.json\" to match the prod CLI upstream builds, so the CLI is back on upstream's \"prod\" channel and the env override and its FIXME are deleted. Keep `update = \"disable\"` in features/ai/opencode. On deploy, the TUI moves back to service-prod.json, so close open sessions once."
     },
     {
       "id": "opencode-59601-desktop-cli-dist",
-      "done": false,
+      "done": true,
       "summary": "Upstream nix/desktop.nix stages the bundled CLI in $OPENCODE_CLI_DIST, but packages/desktop/script/build.ts stopped reading it in 6996bbcd6 and only looks in ../cli/dist, so the prod desktop build throws `Production desktop builds bundle the CLI ... build it first`. We rewrite the staging path in buildPhase.",
       "repo": "anomalyco/opencode",
       "check": "issue-closed",
       "issue": 59601,
       "tracking": ["https://github.com/anomalyco/opencode/issues/59601"],
       "workaround": "flake/lib/opencode-overlay.nix -- the `buildPhase` override (stagedDist/readsDist) on `opencode-desktop` (FIXME(opencode-59601-desktop-cli-dist)). It already becomes a no-op once either side changes upstream, so it is harmless left in place, but it is dead code by then.",
-      "revert_action": "Closing the issue only means the fix is on upstream dev. First confirm the `opencode` release tag in flake.nix contains it. Then delete the `buildPhase` override, the stagedDist/readsDist let-bindings and the FIXME, and confirm `.#nixosConfigurations.Daytona.pkgs.opencode-desktop` still builds."
+      "revert_action": "DONE (opencode v2.6.1). Upstream rewrote the desktop app in Rust in 2.6.x: packages/desktop/script/build.ts and OPENCODE_CLI_DIST no longer exist, and nix/desktop.nix installs the CLI straight into $out/share/opencode/opencode-cli. Deleted the buildPhase override, the stagedDist/readsDist bindings and the FIXME (reading build.ts broke evaluation once it was gone). The desktop-cli.ts stale-copy patch went with them: the Rust desktop stages the CLI under a content fingerprint (<version>-<arch>-<fingerprint>), so a same-version rebuild gets a fresh copy."
     },
     {
       "id": "zwave-js-configurationcc-unexpected-report-crash",
