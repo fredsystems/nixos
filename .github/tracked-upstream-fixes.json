@@ -651,7 +651,7 @@
     },
     {
       "id": "nixpkgs-590129-bluebubbles-2.1.6",
-      "done": false,
+      "done": true,
       "summary": "Our pin's bluebubbles 2.1.1 neither builds (upstream re-uploaded the bundled ffmpeg-kit-linux-x86_64-min-8.1.2 asset on 2026-11-17, so the pinned hash fails) nor runs (its wrapper's LD_LIBRARY_PATH holds a literal $out, so libobjectbox.so cannot load), and is four desktop hotfixes behind. 2.1.6 is vendored from NixOS/nixpkgs#590129, which fixes all three.",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -660,8 +660,8 @@
       "min_version": null,
       "upstream_pr": 590129,
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/590129"],
-      "workaround": "overlays/default.nix -- `bluebubbles` calls overlays/bluebubbles/package.nix (the PR's files at caa3070a1e; only whitespace in CMakeLists.patch differs) while nixpkgs' version is older than 2.1.6 (search FIXME(nixpkgs-590129-bluebubbles-2.1.6)).",
-      "revert_action": "BLOCKED by design (min_version null): `pkgs.bluebubbles` on eval_host is the overlay's 2.1.6, so a version gate would resolve at once. When the checker reports #590129 merged, change this entry to `nixpkgs-pin-contains-commit` with that PR's merge commit and pin_node `nixpkgs`. Once that resolves, delete the `bluebubbles` block and its FIXME from overlays/default.nix and the overlays/bluebubbles/ directory, build `.#nixosConfigurations.Daytona.config.system.build.toplevel`, confirm the app starts, and set `done: true`. If #590129 closes unmerged, retarget at whatever replaces it."
+      "workaround": "REMOVED. The `bluebubbles` block and its FIXME were deleted from overlays/default.nix, along with the vendored overlays/bluebubbles/ directory.",
+      "revert_action": "DONE (2026-12-17). #590129 merged 2026-12-05 as e96a741b5659 and is contained in our unstable pin (0e38b80e), which ships bluebubbles 2.1.6, so the overlay's versionOlder gate had self-disabled. Deleted the block, FIXME and overlays/bluebubbles/. Verified: Daytona's pkgs.bluebubbles drvPath equals the plain pinned nixpkgs one (1qwk9fnr...-bluebubbles-2.1.6), and the Daytona and maranello toplevel drvPaths are unchanged by the removal."
     },
     {
       "id": "nixpkgs-244096e-flutter-wrapper-out",
