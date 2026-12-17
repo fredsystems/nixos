@@ -64,6 +64,41 @@
       },
       "locked_rev": "14c54fc654a0300454ff3ef991517c82e369d490",
       "upstream_rev": "20a2821d979fa84163c464a5c154ea129b8abade"
+    },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "db628eb572c643f874818564dafe2bbebca3aeacc47ff54636fa46fbd03b1477"
+      },
+      "classified_at": "2026-12-17T16:21:10Z",
+      "dispatched_at": "2026-12-17T16:21:10Z",
+      "dispatched_rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
+      "upstream_rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6"
+    },
+    "nixpkgs-kernel": {
+      "bases": {
+        "darwin": "db628eb572c643f874818564dafe2bbebca3aeacc47ff54636fa46fbd03b1477"
+      },
+      "classified_at": "2026-12-17T16:21:10Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
+      "upstream_rev": "244f9b0dc61a2c6f0b51797045bbe860f5b50e2b"
+    },
+    "precommit-base": {
+      "bases": {
+        "darwin": "db628eb572c643f874818564dafe2bbebca3aeacc47ff54636fa46fbd03b1477"
+      },
+      "classified_at": "2026-12-17T16:21:10Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "ae94af1c10fa97912b92093df62bbac2bb96aa7d",
+      "upstream_rev": "588f0aa7b063e162b766bf454795cebc8ac3b69c"
     }
   },
   "planned_at": "2026-12-17T16:17:24Z",
