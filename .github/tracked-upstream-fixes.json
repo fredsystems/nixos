@@ -528,7 +528,7 @@
     },
     {
       "id": "nixpkgs-zwave-js-server-3.12",
-      "done": false,
+      "done": true,
       "summary": "Home Assistant 2026.11 needs zwave-js-server API schema 52 (zwave-js-server 3.12.0); nixpkgs unstable has 3.11.0 (schema 51), so corehub builds 3.12.0 from unstable's recipe.",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -539,8 +539,8 @@
       "tracking": [
         "https://github.com/zwave-js/zwave-js-server/releases/tag/3.12.0"
       ],
-      "workaround": "hosts/linux/corehub/home-automation/zwave-js.nix -- zwaveJsServer, unstable's zwave-js-server at 3.12.0 (FIXME(nixpkgs-zwave-js-server-3.12))",
-      "revert_action": "Replace zwaveJsServer with unstablePkgs.zwave-js-server in zwave-js.nix, deploy corehub, and confirm the Z-Wave JS config entry is loaded (not setup_retry)."
+      "workaround": "REMOVED. zwaveJsServer (unstable's recipe overridden to 3.12.0) and its FIXME were deleted from hosts/linux/corehub/home-automation/zwave-js.nix; services.zwave-js.package is unstablePkgs.zwave-js-server again.",
+      "revert_action": "DONE (2026-12-17). Our unstable pin (0e38b80e) has zwave-js-server 3.13.0, so corehub uses it directly. Deleted zwaveJsServer and the FIXME. Verified: corehub's services.zwave-js.package evaluates to zwave-js-server-3.13.0 and the corehub toplevel builds. Still to confirm after deploying corehub: the Z-Wave JS config entry loads (not setup_retry)."
     },
     {
       "id": "advanced-camera-card-frigate-media-dir",
@@ -585,7 +585,7 @@
     },
     {
       "id": "nixpkgs-594855-hadolint-ghc912",
-      "done": false,
+      "done": true,
       "summary": "nixos-unstable moved to GHC 9.12 (time-1.14, Cabal-syntax-3.14.2.0), which sits outside the cabal upper bounds of language-docker 16.0.0 and spdx 1.1.0.1, so hadolint fails to build. Every fredsystems/pre-commit-checks consumer with check_docker = true (all the sdr-enthusiasts docker repos) failed Lint while building its dev shell. fredsystems/fred-dev-tools hit it separately: it puts pkgs.hadolint straight into its dev shell, so the pre-commit-checks hook fix does not reach it.",
       "repo": "NixOS/nixpkgs",
       "check": "nixpkgs-pin-contains-commit",
@@ -598,8 +598,8 @@
         "https://github.com/fredsystems/fred-dev-tools/pull/591",
         "https://github.com/fredsystems/fred-dev-tools/pull/608"
       ],
-      "workaround": "NOT in this repo. One copy since fredsystems/fred-dev-tools#608: fredsystems/pre-commit-checks tools/hadolint.nix -- `fixLanguageDocker` / `fixSpdx` and their override (FIXME(nixpkgs-594855-hadolint-ghc912); it also carries the hadolint-1257-shell-after-arg patch). pcc builds it from its own `nixpkgs-tools` input (which consumers' `nixpkgs.follows` does not touch), uses it for the docker hook, exports it as `packages.<system>.hadolint` and pushes it to fredsystems.cachix. fredsystems/fred-dev-tools' dev shell uses that export instead of its former local copy. Each jailbreak is guarded on GHC >= 9.12, the affected version and nixpkgs not having patched it, so once upstream fixes it the build already falls back to the cached pkgs.hadolint. Tracked here only so the fix reaching nixos-unstable raises a notification.",
-      "revert_action": "Was `issue-closed`, which flagged on 2026-12-01 (sticky issue fredsystems/nixos#3081) the moment #594855 closed -- but the fix, PR #596044 (jailbreaks in haskell-modules/configuration-common.nix, merged to master as 51aaff53e4), was not yet in nixos-unstable or our unstable pin, so removing the workarounds then would have broken hadolint. Retargeted to `nixpkgs-pin-contains-commit` on our unstable pin as a proxy for pre-commit-checks' own pin. Resolving here is only the notification. The copy is built from pre-commit-checks' `nixpkgs-tools` input, so: bump that pin past 51aaff53e4 first and confirm hadolint builds from it with the guard reporting inactive, then in fredsystems/pre-commit-checks tools/hadolint.nix delete `fixLanguageDocker`, `fixSpdx`, their override and the FIXME (keep the shell-tracking patch while hadolint-1257-shell-after-arg is open). fred-dev-tools needs nothing: it takes pcc's export through its normal precommit bump. Set `done: true` here after the pcc PR merges."
+      "workaround": "REMOVED. fredsystems/pre-commit-checks tools/hadolint.nix no longer carries `fixLanguageDocker` / `fixSpdx`, their override or FIXME(nixpkgs-594855-hadolint-ghc912) (fredsystems/pre-commit-checks#117). The hadolint-1257-shell-after-arg patch and the JUnit clock-race skip remain in that file.",
+      "revert_action": "DONE (2026-12-17). pre-commit-checks' `nixpkgs-tools` pin (f13cc226) already contained 51aaff53 (NixOS/nixpkgs#596044), and both guards evaluated to false there because language-docker and spdx carry nixpkgs' own jailbreak, so the override was a no-op. fredsystems/pre-commit-checks#117 (merged as 588f0aa7) deleted it. Verified: packages.<system>.hadolint drvPath identical before and after on x86_64-linux (wn77k66w...-hadolint-2.15.1, already cached) and aarch64-darwin (iifgyjfz...). fred-dev-tools takes the export through its normal precommit bump; nothing to do there. History: this entry was `issue-closed` and flagged prematurely on 2026-12-01 (#3081) before the fix reached any pin, then was retargeted to `nixpkgs-pin-contains-commit`."
     },
     {
       "id": "hadolint-1257-shell-after-arg",
@@ -634,7 +634,7 @@
     },
     {
       "id": "nixpkgs-596428-discord-new-updater",
-      "done": false,
+      "done": true,
       "summary": "Discord 1.0.171 on Linux fails to launch (\"Cannot find module 'discord_desktop_core'\"): its new updater ignores the SKIP_HOST_UPDATE/SKIP_MODULE_UPDATE settings.json keys nixpkgs' disable-breaking-updates.py writes. Breaks both desktops (desktop.discord).",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -646,12 +646,12 @@
         "https://github.com/NixOS/nixpkgs/pull/596428",
         "https://github.com/NixOS/nixpkgs/issues/587050"
       ],
-      "workaround": "overlays/default.nix -- Linux-only, makeOverridable `discord` override that passes an overrideAttrs'd `unwrappedDiscord` mirroring PR #596428 (commit 786030c5e0): adds jq, strips the disable-breaking-updates / stage-modules / stdout-redirect wrapper flags from installPhase, and sets `disableUpdater` + `localModulesRoot` in resources/build_info.json in postInstall (see FIXME(nixpkgs-596428-discord-new-updater)). Unlike the PR it keeps `--add-flags commandLineArgs`. Self-disables once upstream's postInstall mentions `disableUpdater`; asserts if the stripped flags change shape.",
-      "revert_action": "min_version is null (BLOCKED) until #596428 merges; the checker nudges when it does. Then set min_version to the discord version carrying it, or confirm the fix commit is in our unstable pin. The overlay's gate should already have self-disabled (Daytona's discord drvPath equals the un-overlaid one). Delete the `discord` override and FIXME from overlays/default.nix, build `.#nixosConfigurations.Daytona.pkgs.discord`, confirm Discord launches on a desktop, then set `done: true`. If #596428 is closed unmerged, retarget this entry at whatever replaces it."
+      "workaround": "REMOVED. The makeOverridable `discord` override and its FIXME were deleted from overlays/default.nix.",
+      "revert_action": "DONE (2026-12-17). #596428 merged 2026-12-02 as 7bdf9f80aae7 and is contained in our unstable pin (0e38b80e), so the override's `disableUpdater` gate had self-disabled. Deleted the override and FIXME. Verified: Daytona's pkgs.discord drvPath (discord-1.0.173) is identical to the plain pinned nixpkgs one, and the Daytona and maranello toplevel drvPaths are unchanged by the removal."
     },
     {
       "id": "nixpkgs-590129-bluebubbles-2.1.6",
-      "done": false,
+      "done": true,
       "summary": "Our pin's bluebubbles 2.1.1 neither builds (upstream re-uploaded the bundled ffmpeg-kit-linux-x86_64-min-8.1.2 asset on 2026-11-17, so the pinned hash fails) nor runs (its wrapper's LD_LIBRARY_PATH holds a literal $out, so libobjectbox.so cannot load), and is four desktop hotfixes behind. 2.1.6 is vendored from NixOS/nixpkgs#590129, which fixes all three.",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -660,8 +660,8 @@
       "min_version": null,
       "upstream_pr": 590129,
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/590129"],
-      "workaround": "overlays/default.nix -- `bluebubbles` calls overlays/bluebubbles/package.nix (the PR's files at caa3070a1e; only whitespace in CMakeLists.patch differs) while nixpkgs' version is older than 2.1.6 (search FIXME(nixpkgs-590129-bluebubbles-2.1.6)).",
-      "revert_action": "BLOCKED by design (min_version null): `pkgs.bluebubbles` on eval_host is the overlay's 2.1.6, so a version gate would resolve at once. When the checker reports #590129 merged, change this entry to `nixpkgs-pin-contains-commit` with that PR's merge commit and pin_node `nixpkgs`. Once that resolves, delete the `bluebubbles` block and its FIXME from overlays/default.nix and the overlays/bluebubbles/ directory, build `.#nixosConfigurations.Daytona.config.system.build.toplevel`, confirm the app starts, and set `done: true`. If #590129 closes unmerged, retarget at whatever replaces it."
+      "workaround": "REMOVED. The `bluebubbles` block and its FIXME were deleted from overlays/default.nix, along with the vendored overlays/bluebubbles/ directory.",
+      "revert_action": "DONE (2026-12-17). #590129 merged 2026-12-05 as e96a741b5659 and is contained in our unstable pin (0e38b80e), which ships bluebubbles 2.1.6, so the overlay's versionOlder gate had self-disabled. Deleted the block, FIXME and overlays/bluebubbles/. Verified: Daytona's pkgs.bluebubbles drvPath equals the plain pinned nixpkgs one (1qwk9fnr...-bluebubbles-2.1.6), and the Daytona and maranello toplevel drvPaths are unchanged by the removal."
     },
     {
       "id": "nixpkgs-244096e-flutter-wrapper-out",
@@ -679,7 +679,7 @@
     },
     {
       "id": "home-assistant-2026.12.2-security",
-      "done": false,
+      "done": true,
       "summary": "Home Assistant 2026.12.1 and earlier have a security issue (Nabu Casa disables remote access until 2026.12.2). nixos-unstable was still on 2026.12.1 when 2026.12.2 merged to nixpkgs master, so corehub takes Home Assistant from that master commit.",
       "repo": "NixOS/nixpkgs",
       "check": "pkgs-min-version",
@@ -688,8 +688,8 @@
       "min_version": "2026.12.2",
       "upstream_pr": 600547,
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/600547"],
-      "workaround": "hosts/linux/corehub/home-automation/unstable.nix -- `hassNixpkgs`, a fetchTarball of nixpkgs master at cc522ed5c14f, replaces `inputs.nixpkgs` as the source of Home Assistant's package, module and custom components (search FIXME(home-assistant-2026.12.2-security)). Scoped to that module, so `pkgs.home-assistant` on eval_host stays our real unstable pin and the version gate is honest.",
-      "revert_action": "In hosts/linux/corehub/home-automation/unstable.nix delete `hassNixpkgs` and its FIXME, add `inputs` back to the module arguments, and use `inputs.nixpkgs` for `unstable`, the module import and `defaultText`. Confirm `nix eval --raw .#nixosConfigurations.corehub.config.services.home-assistant.package.version` is still >= 2026.12.2, build `.#checks.x86_64-linux.home-assistant-reconciler`, and set `done: true`."
+      "workaround": "REMOVED. `hassNixpkgs` (a fetchTarball of nixpkgs master at cc522ed5c14f) and its FIXME were deleted from hosts/linux/corehub/home-automation/unstable.nix; Home Assistant, its module and custom components come from inputs.nixpkgs again.",
+      "revert_action": "DONE (2026-12-17). Our unstable pin (0e38b80e) has home-assistant 2026.12.2. Deleted hassNixpkgs and its FIXME, took `inputs` as a module argument again, and pointed `unstable`, the module import and `defaultText` at inputs.nixpkgs. Verified: corehub's services.home-assistant.package.version is 2026.12.2, and the corehub toplevel and .#checks.x86_64-linux.home-assistant-reconciler build."
     }
   ]
 }

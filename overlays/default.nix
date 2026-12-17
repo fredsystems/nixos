@@ -92,38 +92,6 @@ final: prev: {
     else
       prev.toybox;
 
-  # FIXME(nixpkgs-590129-bluebubbles-2.1.6): WORKAROUND, not a fix.
-  #
-  # bluebubbles 2.1.6, vendored from https://github.com/NixOS/nixpkgs/pull/590129
-  # (head caa3070a1e, files under overlays/bluebubbles/; unchanged except
-  # that pre-commit stripped the trailing space from two blank context
-  # lines in CMakeLists.patch, which still applies) because
-  # our pin's 2.1.1 is four desktop hotfixes behind and does not build or
-  # run as packaged:
-  #
-  #   - upstream re-uploaded the ffmpeg-kit release asset it bundles on
-  #     2026-11-17, so 2.1.1's pinned hash fails;
-  #   - since nixpkgs 3650b5b0e867, extraWrapProgramArgs is not evaluated,
-  #     so 2.1.1's wrapper set LD_LIBRARY_PATH to the literal text $out and
-  #     the app exited at startup unable to load libobjectbox.so (fixed
-  #     upstream in 244096e7dc).
-  #
-  # The PR's package carries both fixes. It builds with nixpkgs' Flutter
-  # 3.47.4, not the 3.47.8 upstream ships with; 3.47.8's security fix
-  # (GHSA-frr6-h895-5pxp, the eMudhra intermediates) does not reach these
-  # desktops, because on Linux dart:io trusts the system bundle and our
-  # cacert no longer carries emSign ECC Root CA - G3.
-  #
-  # Only used while nixpkgs' own bluebubbles is older than 2.1.6.
-  #
-  # Revert: once nixpkgs ships bluebubbles >= 2.1.6, delete this block and
-  # overlays/bluebubbles/. See .github/workflows/track-upstream-fixes.yaml.
-  bluebubbles =
-    if prev.lib.versionOlder prev.bluebubbles.version "2.1.6" then
-      final.callPackage ./bluebubbles/package.nix { }
-    else
-      prev.bluebubbles;
-
   # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
   #
   # Noctalia only exposes `[weather] unit = "metric" | "imperial"`, which
@@ -153,80 +121,6 @@ final: prev: {
   noctalia = prev.noctalia.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./noctalia-temperature-unit.patch ];
   });
-
-  # FIXME(nixpkgs-596428-discord-new-updater): WORKAROUND, not a fix.
-  #
-  # Discord's new updater ignores the settings.json keys nixpkgs'
-  # disable-breaking-updates.py writes, so the client dies on launch with
-  # "Cannot find module 'discord_desktop_core'"
-  # (https://github.com/NixOS/nixpkgs/issues/587050).  This mirrors
-  # https://github.com/NixOS/nixpkgs/pull/596428 (unmerged, commit
-  # 786030c5e0) on the unwrapped package: drop the disable-breaking-updates
-  # / stage-modules / stdout-redirect wrapper flags and instead set
-  # `disableUpdater` and `localModulesRoot` in resources/build_info.json at
-  # build time.  One deliberate deviation: the PR also deletes the
-  # `--add-flags commandLineArgs` line, which would make that argument a
-  # silent no-op, so it is kept.  Done with overrideAttrs rather than
-  # callPackage on a patched copy of the recipe, which would be
-  # import-from-derivation.
-  #
-  # Wrapped in makeOverridable so `discord.override { withVencord = true; }`
-  # (and the package's own passthru.tests) still work: each override builds
-  # the unwrapped package from its own arguments, then patches that.
-  #
-  # Linux-only (darwin installs Discord from homebrew).  Self-disables once
-  # upstream's postInstall already sets `disableUpdater`, and throws if the
-  # wrapper flags it removes change shape, so it can never silently no-op.
-  #
-  # Revert: once #596428 (or an equivalent) is in our unstable pin, delete
-  # this override and FIXME.  See .github/tracked-upstream-fixes.json and
-  # .github/workflows/track-upstream-fixes.yaml.
-  discord =
-    let
-      inherit (prev) lib;
-      withNewUpdater =
-        args:
-        let
-          base = prev.discord.override args;
-          unwrapped = base.unwrappedDiscord;
-          disableUpdates = args.disableUpdates or true;
-          updaterFlags = lib.concatMapStrings (flag: "    ${flag} \\\n") (
-            lib.optional disableUpdates "--run ${lib.getExe unwrapped.disableBreakingUpdates}"
-            ++ [
-              ''--run "${unwrapped.stageModules} $out/opt/Discord/modules"''
-              "--run '[ -t 1 ] || exec > /dev/null 2>&1'"
-            ]
-          );
-          fixed = unwrapped.overrideAttrs (old: {
-            nativeBuildInputs = old.nativeBuildInputs ++ [ final.jq ];
-            installPhase =
-              let
-                stripped = lib.replaceStrings [ updaterFlags ] [ "" ] old.installPhase;
-              in
-              assert lib.assertMsg (stripped != old.installPhase)
-                "FIXME(nixpkgs-596428-discord-new-updater): discord's wrapper flags changed upstream; re-check the overlay";
-              stripped;
-            postInstall =
-              lib.optionalString disableUpdates ''
-                for app in $out/opt/*/; do
-                  jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
-                    "$app/resources/build_info.json" > build_info.json
-                  install -m444 build_info.json "$app/resources/build_info.json"
-                done
-              ''
-              + old.postInstall;
-          });
-        in
-        if
-          !prev.stdenv.hostPlatform.isLinux
-          || args ? unwrappedDiscord
-          || lib.hasInfix "disableUpdater" (unwrapped.postInstall or "")
-        then
-          base
-        else
-          base.override (args // { unwrappedDiscord = fixed; });
-    in
-    lib.makeOverridable withNewUpdater { };
 
   # sbomnix source patches.  (The deriver-recovery patch that used to live
   # here, FIXME(sbomnix-substituted-deriver-drop), was retired at 1.9.0:
