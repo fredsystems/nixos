@@ -15,6 +15,14 @@
 
 set -euo pipefail
 
+# Run from a git hook, git exports GIT_INDEX_FILE, GIT_DIR and friends. Left
+# set, `git init` below reinitialises the repository being committed (from a
+# worktree it sets core.bare = true on it) instead of the scratch one. (env +
+# sed, not compgen: Nix's minimal bash has no compgen.)
+for var in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do
+    unset "$var"
+done
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPT="$ROOT/.github/scripts/check-upstream-fixes.sh"
 

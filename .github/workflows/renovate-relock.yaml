@@ -13,8 +13,9 @@ name: renovate-relock
 # by hand.
 #
 # When OpenCode or its toolchain moves, verify the node_modules hash
-# against this repo's complete lock graph and record it;
-# see the opencode-hash job.
+# against this repo's complete lock graph and record it, along with the
+# desktop's fetch hashes; see the opencode-hash and opencode-desktop-hash
+# jobs.
 #
 # NOTE: this workflow intentionally has NO `paths:` filter on the
 # trigger. It is configured as a required status check on the default
@@ -116,9 +117,10 @@ jobs:
           echo "::error::Relock emitted a warning or error; this run cannot pass."
           exit 1
 
-      - name: Decide whether to check the opencode node_modules hash
-        # Both deployed systems must have hashes for this exact release AND
-        # toolchain, including changes that only move opencode/nixpkgs.
+      - name: Decide whether to check the opencode hashes
+        # Both deployed systems must have node_modules hashes for this exact
+        # release AND toolchain, including changes that only move
+        # opencode/nixpkgs, and the desktop hashes for this release.
         id: opencode
         run: |
           identity="$(./scripts/opencode-node-modules-hash.sh identity)"
@@ -128,6 +130,7 @@ jobs:
               $records[.].rev == $identity.rev
               and $records[.].nixpkgsRev == $identity.nixpkgsRev
               and ($records[.].hash | type == "string"))
+            and .desktop.rev == $identity.rev
           ' flake/lib/opencode-node-modules-hashes.json > /dev/null; then
             echo "OpenCode hashes already recorded for this release and toolchain."
             echo "check=false" >> "$GITHUB_OUTPUT"
@@ -192,14 +195,45 @@ jobs:
           path: ${{ matrix.system }}.hash
           retention-days: 1
 
+  # The desktop recipe's Cargo git sources and Ghostty Zig package cache are
+  # pinned in the same upstream nix/hashes.json and go stale the same way
+  # (2.6.1 shipped a rune hash for a commit Cargo.lock no longer pinned).
+  # They are fetches, identical on every system, so one Linux run covers
+  # them; same gate as opencode-hash.
+  opencode-desktop-hash:
+    name: opencode desktop hashes
+    needs: relock
+    if: always() && !cancelled() && needs.relock.outputs.pushed == 'false' && needs.relock.outputs.opencode == 'true'
+    runs-on: [self-hosted, Linux]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Compute desktop hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix shell --inputs-from . nixpkgs#jq --command \
+            ./scripts/opencode-node-modules-hash.sh desktop-compute x86_64-linux > desktop.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: opencode-hash-desktop
+          path: desktop.json
+          retention-days: 1
+
   opencode-hash-commit:
     name: Commit opencode node_modules hashes
-    needs: opencode-hash
+    needs: [opencode-hash, opencode-desktop-hash]
     # A job's implicit success() covers every ancestor, not just `needs`
     # (actions/runner#2205). relock fails on purpose while hashes are
     # missing, so without this the repair would always be skipped and the
     # PR held with nothing to unblock it.
-    if: always() && !cancelled() && needs.opencode-hash.result == 'success'
+    if: always() && !cancelled() && needs.opencode-hash.result == 'success' && needs.opencode-desktop-hash.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -238,14 +272,15 @@ jobs:
             hash="$(<"$file")"
             ./scripts/opencode-node-modules-hash.sh record "$system" "$hash"
           done
+          ./scripts/opencode-node-modules-hash.sh desktop-record "$HASH_DIR/desktop.json"
           if git diff --quiet flake/lib/opencode-node-modules-hashes.json; then
-            echo "node_modules hashes already recorded for this release and toolchain; nothing to do."
+            echo "Hashes already recorded for this release and toolchain; nothing to do."
             exit 0
           fi
           version="$(jq -r '.nodes[.nodes.root.inputs.opencode].original.ref' flake.lock)"
           git config user.email "noreply@github.com"
           git config user.name "github[bot]"
           git add flake/lib/opencode-node-modules-hashes.json
-          git commit -m "fix(opencode): record node_modules hashes for ${version%%+*}" \
+          git commit -m "fix(opencode): record node_modules and desktop hashes for ${version%%+*}" \
             -m "Verified against this repo's locked opencode release and opencode/nixpkgs toolchain."
           git push

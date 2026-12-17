@@ -241,7 +241,9 @@ pinned to a release tag that only Renovate bumps (policy `renovate` in
 `.github/flake-input-policy.json`, so `update-flakes.yaml` skips it).
 `renovate-relock.yaml` advances `opencode/nixpkgs` when upstream's
 release lock has a Bun outside `package.json`'s `packageManager` range,
-and records the `node_modules` hash per release + toolchain. Do not run
+and records the `node_modules` hash per release + toolchain and the
+desktop's fetch hashes (Cargo git sources, Zig package cache) per
+release, since upstream's `nix/hashes.json` goes stale for both. Do not run
 a bare `nix flake update` / `nix flake update opencode` and commit the
 result: it resets `opencode/nixpkgs` to upstream's lock, and the overlay
 will refuse to evaluate until `scripts/opencode-node-modules-hash.sh

@@ -19,6 +19,12 @@
 # assert refuses that toolchain at evaluation time, the postPatch
 # re-arms upstream's own check at build time, and the install check starts
 # the server.
+#
+# The desktop recipe's fixed-output hashes (Cargo git sources, the Ghostty
+# Zig package cache) live in the same nix/hashes.json and lag the same way:
+# 2.6.1 shipped a rune hash for a commit Cargo.lock no longer pins. The same
+# script records the real ones under `desktop`, keyed by the opencode
+# revision only: they are fetches, so the toolchain does not change them.
 inputs: final: _:
 let
   inherit (final.stdenv.hostPlatform) system;
@@ -38,6 +44,33 @@ let
       entry.hash
     else
       null;
+  upstreamDesktop = inputs.opencode.packages.${system}.opencode-desktop;
+  upstreamDesktopHashes = (lib.importJSON (inputs.opencode + "/nix/hashes.json")).desktop;
+  recordedDesktop =
+    if (pinned.desktop.rev or null) == inputs.opencode.rev then
+      removeAttrs pinned.desktop [ "rev" ]
+    else
+      { };
+  # The Zig and Ghostty archives are verified against SHA-256 pins in the
+  # desktop source itself (crates/terminal/build_support.rs), which upstream
+  # parses into passthru.updaters. Use those pins directly, so the archive
+  # hashes cannot go stale at all.
+  toSri =
+    hex:
+    builtins.convertHash {
+      hash = hex;
+      hashAlgo = "sha256";
+      toHashFormat = "sri";
+    };
+  archiveSha256 = upstreamDesktop.passthru.updaters.pinnedArchiveSha256;
+  desktopHashes =
+    upstreamDesktopHashes
+    // recordedDesktop
+    // {
+      ghosttyVtTarball = toSri archiveSha256.ghosttyVtTarball;
+      zig = lib.mapAttrs (_: toSri) archiveSha256.zig;
+      cargoGit = (upstreamDesktopHashes.cargoGit or { }) // (recordedDesktop.cargoGit or { });
+    };
   # The text upstream's postPatch substitutes in for the build script's throw.
   # Only undone when present: if upstream drops or rewords the relaxation, the
   # evaluation-time assert still guards the toolchain.
@@ -100,24 +133,8 @@ in
   # passing ours carries the pinned hash, the Bun assert and the
   # server-startup check into the desktop too. The desktop itself is a Rust
   # build that takes its toolchain from opencode/nixpkgs, as upstream builds it.
-  #
-  # Upstream's nix/hashes.json lags the desktop's Cargo.lock the same way it
-  # lags node_modules: 2.6.1 records rune#8da48832 while Cargo.lock pins
-  # rune#61e2be01, so the recipe falls back to lib.fakeHash. cargoGit is keyed
-  # by "<repo>#<rev>", so an entry here can only ever match that exact git
-  # revision; once upstream's lock moves on it is simply unused and can go.
-  opencode-desktop = inputs.opencode.packages.${system}.opencode-desktop.override {
+  opencode-desktop = upstreamDesktop.override {
     inherit (final) opencode;
-    desktopHashes =
-      let
-        upstreamHashes = (lib.importJSON (inputs.opencode + "/nix/hashes.json")).desktop;
-      in
-      upstreamHashes
-      // {
-        cargoGit = upstreamHashes.cargoGit // {
-          "https://github.com/anomalyco/rune#61e2be012d9848d37f51b50d3eeb9d0fa9f784a8" =
-            "sha256-3dzZSAU0zOZYWas4D+CLgY1hPzctYAzJeLz+C3zkzxo=";
-        };
-      };
+    inherit desktopHashes;
   };
 }
