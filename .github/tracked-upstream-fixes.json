@@ -585,7 +585,7 @@
     },
     {
       "id": "nixpkgs-594855-hadolint-ghc912",
-      "done": false,
+      "done": true,
       "summary": "nixos-unstable moved to GHC 9.12 (time-1.14, Cabal-syntax-3.14.2.0), which sits outside the cabal upper bounds of language-docker 16.0.0 and spdx 1.1.0.1, so hadolint fails to build. Every fredsystems/pre-commit-checks consumer with check_docker = true (all the sdr-enthusiasts docker repos) failed Lint while building its dev shell. fredsystems/fred-dev-tools hit it separately: it puts pkgs.hadolint straight into its dev shell, so the pre-commit-checks hook fix does not reach it.",
       "repo": "NixOS/nixpkgs",
       "check": "nixpkgs-pin-contains-commit",
@@ -598,8 +598,8 @@
         "https://github.com/fredsystems/fred-dev-tools/pull/591",
         "https://github.com/fredsystems/fred-dev-tools/pull/608"
       ],
-      "workaround": "NOT in this repo. One copy since fredsystems/fred-dev-tools#608: fredsystems/pre-commit-checks tools/hadolint.nix -- `fixLanguageDocker` / `fixSpdx` and their override (FIXME(nixpkgs-594855-hadolint-ghc912); it also carries the hadolint-1257-shell-after-arg patch). pcc builds it from its own `nixpkgs-tools` input (which consumers' `nixpkgs.follows` does not touch), uses it for the docker hook, exports it as `packages.<system>.hadolint` and pushes it to fredsystems.cachix. fredsystems/fred-dev-tools' dev shell uses that export instead of its former local copy. Each jailbreak is guarded on GHC >= 9.12, the affected version and nixpkgs not having patched it, so once upstream fixes it the build already falls back to the cached pkgs.hadolint. Tracked here only so the fix reaching nixos-unstable raises a notification.",
-      "revert_action": "Was `issue-closed`, which flagged on 2026-12-01 (sticky issue fredsystems/nixos#3081) the moment #594855 closed -- but the fix, PR #596044 (jailbreaks in haskell-modules/configuration-common.nix, merged to master as 51aaff53e4), was not yet in nixos-unstable or our unstable pin, so removing the workarounds then would have broken hadolint. Retargeted to `nixpkgs-pin-contains-commit` on our unstable pin as a proxy for pre-commit-checks' own pin. Resolving here is only the notification. The copy is built from pre-commit-checks' `nixpkgs-tools` input, so: bump that pin past 51aaff53e4 first and confirm hadolint builds from it with the guard reporting inactive, then in fredsystems/pre-commit-checks tools/hadolint.nix delete `fixLanguageDocker`, `fixSpdx`, their override and the FIXME (keep the shell-tracking patch while hadolint-1257-shell-after-arg is open). fred-dev-tools needs nothing: it takes pcc's export through its normal precommit bump. Set `done: true` here after the pcc PR merges."
+      "workaround": "REMOVED. fredsystems/pre-commit-checks tools/hadolint.nix no longer carries `fixLanguageDocker` / `fixSpdx`, their override or FIXME(nixpkgs-594855-hadolint-ghc912) (fredsystems/pre-commit-checks#117). The hadolint-1257-shell-after-arg patch and the JUnit clock-race skip remain in that file.",
+      "revert_action": "DONE (2026-12-17). pre-commit-checks' `nixpkgs-tools` pin (f13cc226) already contained 51aaff53 (NixOS/nixpkgs#596044), and both guards evaluated to false there because language-docker and spdx carry nixpkgs' own jailbreak, so the override was a no-op. fredsystems/pre-commit-checks#117 (merged as 588f0aa7) deleted it. Verified: packages.<system>.hadolint drvPath identical before and after on x86_64-linux (wn77k66w...-hadolint-2.15.1, already cached) and aarch64-darwin (iifgyjfz...). fred-dev-tools takes the export through its normal precommit bump; nothing to do there. History: this entry was `issue-closed` and flagged prematurely on 2026-12-01 (#3081) before the fix reached any pin, then was retargeted to `nixpkgs-pin-contains-commit`."
     },
     {
       "id": "hadolint-1257-shell-after-arg",
