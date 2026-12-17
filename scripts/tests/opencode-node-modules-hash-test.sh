@@ -61,9 +61,20 @@ MOCK
 } > "$work/bin/nix"
 chmod +x "$work/bin/nix"
 export PATH="$work/bin:$PATH"
+# The self-hosted runners have only what renovate-relock.yaml provides:
+# coreutils, grep, git, jq and the mock nix. Run the script with exactly
+# that, so depending on anything else (awk once broke the desktop job on
+# its first real run) fails here rather than in CI.
+bash_bin="$(command -v bash)"
+coreutils_bin="$(dirname "$(readlink -f "$(command -v mktemp)")")"
+mkdir -p "$work/runner-bin"
+for tool in jq git grep; do
+  ln -s "$(command -v "$tool")" "$work/runner-bin/$tool"
+done
+runner_path="$work/bin:$work/runner-bin:$coreutils_bin"
 cd "$work/repo"
 script=./scripts/opencode-node-modules-hash.sh
-run() { bash "$script" "$@"; }
+run() { PATH="$runner_path" "$bash_bin" "$script" "$@"; }
 hash=$(run compute x86_64-linux)
 [[ $hash == sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB= ]] # never upstream's cached hash
 [[ $(MOCK_GOT=sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= run compute x86_64-linux) == sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= ]]
