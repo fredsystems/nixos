@@ -1,14 +1,14 @@
 {
   "nodeModules": {
     "x86_64-linux": {
-      "rev": "d98c6c183c72d0f9aa66108721b2a27c04936df2",
+      "rev": "a16cfc2336b4e7a1f9ce2f0f9b218eb35c22a222",
       "nixpkgsRev": "e21fec321d73511849707a7585e4ea155ee4bf40",
-      "hash": "sha256-DnYqeOBQPbAoC2X6xAHTzvKLSrX3ns3y6Asi9fpJAu8="
+      "hash": "sha256-sEpEq1jjM71fbwWG5+zAj7if8V97k7hrPAZiTOAGBcA="
     },
     "aarch64-darwin": {
-      "rev": "d98c6c183c72d0f9aa66108721b2a27c04936df2",
+      "rev": "a16cfc2336b4e7a1f9ce2f0f9b218eb35c22a222",
       "nixpkgsRev": "e21fec321d73511849707a7585e4ea155ee4bf40",
-      "hash": "sha256-TuLM+ptqNDqsEwFsybaNqzfyIjcTiGVkdumGLA4rLB8="
+      "hash": "sha256-QGGy3GdzrT2s5ZjiMLWMZRwyxoDhfC3foXtwqhb5kcQ="
     }
   }
 }
