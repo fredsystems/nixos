@@ -16,6 +16,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               state: active
               name: zwave-js.service
               hostname: corehub
@@ -73,6 +74,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               entity: sensor.front_door_lock_battery_level
               friendly_name: Front Door Lock Battery level
               domain: sensor
@@ -96,6 +98,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               entity: sensor.front_door_lock_battery_level
               friendly_name: Front Door Lock Battery level
               domain: sensor
@@ -131,6 +134,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               entity: binary_sensor.front_door_lock_lock_jammed
               friendly_name: Front Door Lock Lock jammed
               domain: binary_sensor
@@ -154,6 +158,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               entity: lock.front_door
               friendly_name: Front Door
               domain: lock
@@ -174,6 +179,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               job: home-assistant
               hostname: corehub
               instance: 127.0.0.1:8123
@@ -197,6 +203,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               entity: binary_sensor.home_sensor_low_battery
               friendly_name: Home Sensor Low Battery
               domain: binary_sensor
@@ -220,6 +227,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               entity: binary_sensor.home_panel_not_responding
               friendly_name: Home Panel Not Responding
               domain: binary_sensor
@@ -242,6 +250,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               entity: binary_sensor.home_ac_failure
               friendly_name: Home AC Failure
               domain: binary_sensor

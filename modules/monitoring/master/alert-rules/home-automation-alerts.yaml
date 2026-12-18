@@ -28,6 +28,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "{{ $labels.name }} is not running on {{ $labels.hostname }}"
           description: "{{ $labels.name }} has not been active for 5 minutes. Home Assistant, zwave-js and Mosquitto together are the house's lighting control; home-assistant-reconciler not being active means the declared configuration was not applied. See hosts/linux/corehub/home-automation."
@@ -37,6 +38,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Home Assistant's metrics are not scrapeable on {{ $labels.hostname }}"
           description: "The /api/prometheus endpoint has not answered for 10 minutes, so the battery and lock alerts in this group cannot fire."
@@ -50,6 +52,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }} battery is at {{ $value }}%"
           description: "{{ $labels.entity }} has reported under 25% for an hour. Replace its batteries soon."
@@ -59,6 +62,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }} battery is at {{ $value }}%"
           description: "{{ $labels.entity }} has reported under 10% for 15 minutes. Replace its batteries now; it may stop responding at any time."
@@ -68,6 +72,7 @@ groups:
         for: 1m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }}"
           description: "{{ $labels.entity }} reports the bolt jammed: the door may not be locked. Check it."
@@ -80,6 +85,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }} is unreachable"
           description: "{{ $labels.entity }} has been unavailable in Home Assistant for 30 minutes: out of Z-Wave reach, flat batteries, or zwave-js down. It cannot be locked remotely."
@@ -93,6 +99,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Alarm.com reports a low battery ({{ $labels.friendly_name }})"
           description: "{{ $labels.entity }} has been on for an hour. Check the Alarm.com app for which sensor, or the panel's backup battery, and replace it."
@@ -102,6 +109,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "The alarm panel is not responding to Alarm.com"
           description: "Alarm.com has reported the panel not responding for 15 minutes: it cannot be armed or disarmed remotely, and monitoring may not reach it. Check the panel's power and its cellular or network connection."
@@ -111,6 +119,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "The alarm panel has lost AC power"
           description: "Alarm.com has reported an AC failure for 15 minutes: the panel is running on its backup battery. Check its power supply and outlet."

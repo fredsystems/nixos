@@ -53,6 +53,7 @@ groups:
         for: 10m
         labels:
           severity: critical
+          vacation: mute
         annotations:
           summary: "fail2ban is unreachable on {{ $labels.hostname }}"
           description: >-
@@ -77,6 +78,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "fail2ban jail queries failing on {{ $labels.hostname }}"
           description: >-
@@ -102,6 +104,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "fail2ban ban metrics are stale on {{ $labels.hostname }}"
           description: >-
@@ -140,6 +143,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "fail2ban ban metrics are missing entirely from fredvps"
           description: >-
@@ -166,6 +170,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "fail2ban ban output is not parsing on {{ $labels.hostname }}"
           description: >-
@@ -259,6 +264,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "fail2ban ban rate in jail {{ $labels.jail }} stepped up on {{ $labels.hostname }}"
           description: >-
@@ -331,6 +337,7 @@ groups:
         for: 6h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "fail2ban standing ban count is far above steady state on {{ $labels.hostname }}"
           description: >-
@@ -373,6 +380,7 @@ groups:
         for: 1h
         labels:
           severity: critical
+          vacation: mute
         annotations:
           summary: "fail2ban jail {{ $labels.jail }} is approaching its ipset limit on {{ $labels.hostname }}"
           description: >-

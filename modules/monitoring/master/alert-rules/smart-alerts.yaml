@@ -67,6 +67,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "SMART self-assessment FAILED on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The drive reports its own overall health as failing. Replace it. This host has a single NVMe with no redundancy."
@@ -80,6 +81,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "NVMe critical warning on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The controller has raised a critical warning bitfield (value {{ $value }}). Causes include available spare below threshold, temperature excursion, degraded reliability, or the drive having gone read-only."
@@ -92,6 +94,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Media errors increasing on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The drive has recorded new uncorrectable data-integrity errors in the last hour. Fleet baseline for this counter is zero across all drives."
@@ -108,6 +111,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Spare blocks exhausted on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "Available spare has fallen to or below the drive's own reported threshold. The controller is running out of blocks to remap failures onto."
@@ -128,6 +132,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Disk wear at {{ $value }}% on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The drive reports {{ $value }}% of its rated write endurance consumed. Plan a replacement. Single NVMe, no redundancy."
@@ -137,6 +142,7 @@ groups:
         for: 1h
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Disk endurance nearly exhausted on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The drive reports {{ $value }}% of its rated write endurance consumed. Replace it now."
@@ -154,6 +160,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "smartctl cannot read {{ $labels.device }} on {{ $labels.hostname }}"
           description: "The exporter's smartctl invocation is failing to open the device, so no SMART data is being collected for it. Every SMART alert for this drive is inoperative until this is resolved."
@@ -189,6 +196,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Reallocated sectors on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The drive has remapped {{ $value }} sector(s) after write/read failures. Baseline across this fleet is 0. On a single-disk surveillance volume with no redundancy, plan replacement now rather than waiting for the count to grow."
@@ -203,6 +211,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Pending unreadable sectors on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "{{ $value }} sector(s) are unreadable and awaiting remap. Recordings written to those sectors may already be lost. Replace the drive."
@@ -214,6 +223,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Uncorrectable sectors on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "{{ $value }} sector(s) failed offline surface scan and could not be corrected. This is confirmed unrecoverable data loss on the affected sectors."
@@ -227,6 +237,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "SATA CRC errors increasing on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The link between controller and drive is corrupting frames. This is usually a cable or connector fault rather than the drive itself -- check the SATA cable and power connector before replacing the disk."
@@ -240,6 +251,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Spin-up retries on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "The drive motor required {{ $value }} retry/retries to reach operating speed. This is a mechanical failure signal; the drive may not spin up at all after the next power cycle."
@@ -257,6 +269,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Drive at {{ $value }}C on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "Sustained temperature at or above 50C for 30 minutes. Every 10C above roughly 40C approximately halves expected service life. Check case airflow and drive spacing."

@@ -16,6 +16,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "NixOS system requires a reboot"
           description: "Host {{ $labels.host }} has pending upgrades and needs a reboot."
@@ -79,6 +80,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "NixOS host is running an outdated system closure"
           description: >-
@@ -105,6 +107,7 @@ groups:
         for: 2h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "NixOS host is running an unmanaged system closure"
           description: >-
@@ -123,6 +126,7 @@ groups:
         for: 12h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "NixOS deploy state cannot be determined"
           description: >-
@@ -147,6 +151,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Fleet deploy manifest is stale"
           description: >-
@@ -178,6 +183,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "NixOS deploy-state metrics are missing fleet-wide"
           description: >-
@@ -211,6 +217,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "NixOS host is not refreshing the fleet manifest"
           description: >-
@@ -224,6 +231,7 @@ groups:
         for: 1m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "AdGuard Home is DOWN on {{ $labels.hostname }}"
           description: "AdGuard Home DNS service has been inactive for more than 1 minute. LAN DNS resolution is likely broken."
@@ -233,6 +241,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Attic Nix cache server is DOWN on fredhub"
           description: "The Attic binary cache server has been inactive for 5+ minutes. NixOS builds will fall back to cache.nixos.org and be significantly slower."
@@ -288,6 +297,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Tailscale node key on {{ $labels.host }} expires in under 21 days"
           description: >-
@@ -305,6 +315,7 @@ groups:
         for: 1h
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Tailscale node key on {{ $labels.host }} expires in under 7 days"
           description: >-
@@ -332,6 +343,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Cannot read Tailscale status on {{ $labels.host }}"
           description: >-
@@ -363,6 +375,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Tailscale auth key expires in under 21 days"
           description: >-
@@ -384,6 +397,7 @@ groups:
         for: 24h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Tailscale auth key expiry is unrecorded"
           description: >-
@@ -416,6 +430,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Tailscale is not running on {{ $labels.host }}"
           description: >-

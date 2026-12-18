@@ -43,6 +43,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: corehub
               instance: corehub.tailc21fc7.ts.net:9100
               job: node
@@ -95,6 +96,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: corehub
               instance: corehub.tailc21fc7.ts.net:9100
               job: node
@@ -139,6 +141,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: corehub
               instance: corehub.tailc21fc7.ts.net:9100
               job: node
@@ -178,6 +181,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: corehub
             exp_annotations:
               summary: "Home public IP drift check is not reporting at all"

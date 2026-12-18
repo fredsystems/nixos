@@ -1,0 +1,72 @@
+# promtool unit tests for the VacationMode switch in meta-alerts.yaml.
+#
+# Run with:
+#   cd modules/monitoring/master/alert-rules/tests
+#   promtool test rules meta-alerts-test.yaml
+rule_files:
+  - ../meta-alerts.yaml
+
+evaluation_interval: 1m
+
+tests:
+  #############################################################
+  # VacationMode
+  #############################################################
+
+  # Home Assistant scrapes every 60s. Off for 10 minutes, then Vacation.
+  - interval: 1m
+    name: VacationMode fires while the house is on Vacation
+    input_series:
+      - series: 'homeassistant_binary_sensor_state{domain="binary_sensor", entity="binary_sensor.vacation_mode", friendly_name="Vacation mode", job="home-assistant", hostname="corehub"}'
+        values: "0x9 1x20"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: VacationMode
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: VacationMode
+        exp_alerts:
+          - exp_labels:
+              severity: none
+              vacation: keep
+              domain: binary_sensor
+              entity: binary_sensor.vacation_mode
+              friendly_name: Vacation mode
+              job: home-assistant
+              hostname: corehub
+            exp_annotations:
+              summary: "The house is on Vacation: alerts labelled vacation=mute are suppressed"
+              description: "Home Assistant's house mode is Vacation. Only alerts labelled vacation=keep are delivered."
+
+  # Leaving Vacation ends the mute at the next sample, not 6 hours later.
+  - interval: 1m
+    name: VacationMode ends as soon as Vacation does
+    input_series:
+      - series: 'homeassistant_binary_sensor_state{entity="binary_sensor.vacation_mode"}'
+        values: "1x10 0x10"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: VacationMode
+        exp_alerts: []
+
+  # Home Assistant stops reporting for 2 hours while on Vacation: the mute
+  # holds. After 6 hours without a sample it lets go.
+  - interval: 1m
+    name: VacationMode holds through a Home Assistant outage
+    input_series:
+      - series: 'homeassistant_binary_sensor_state{entity="binary_sensor.vacation_mode"}'
+        values: "1x10 _x480"
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: VacationMode
+        exp_alerts:
+          - exp_labels:
+              severity: none
+              vacation: keep
+              entity: binary_sensor.vacation_mode
+            exp_annotations:
+              summary: "The house is on Vacation: alerts labelled vacation=mute are suppressed"
+              description: "Home Assistant's house mode is Vacation. Only alerts labelled vacation=keep are delivered."
+      - eval_time: 7h
+        alertname: VacationMode
+        exp_alerts: []

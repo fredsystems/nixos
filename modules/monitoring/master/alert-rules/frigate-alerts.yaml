@@ -59,6 +59,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Frigate is not scrapeable on {{ $labels.hostname }}"
           description: "The Frigate metrics endpoint has been unreachable for 5 minutes. Either the service is down, nginx is down, or the LAN-restricted /api/metrics location is misconfigured. All other Frigate alerts are inoperative while this fires."
@@ -91,6 +92,7 @@ groups:
         for: 10m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Camera {{ $labels.camera_name }} is delivering no frames on {{ $labels.hostname }}"
           description: "frigate_camera_fps has been 0 for 10 minutes. The camera is unreachable, powered off, or its RTSP stream has changed. Nothing is being recorded from it."
@@ -112,6 +114,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Object detection has stopped entirely on {{ $labels.hostname }}"
           description: "No camera has run object detection for 15 minutes while Frigate is still up. Recording continues but nothing is being detected, so the detections and alerts retention tiers are inoperative and no event will be generated for a person or car. Check the detector process in `journalctl -u frigate`."
@@ -149,6 +152,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Frigate is restarting repeatedly on {{ $labels.hostname }}"
           description: "The Frigate process has restarted more than three times in the last hour, so it is crash-looping rather than running. The usual cause is the detector dying and taking the process down with it. Check `journalctl -u frigate` for a traceback."
@@ -168,6 +172,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Frigate is skipping frames on {{ $labels.camera_name }} ({{ $labels.hostname }})"
           description: "{{ $value }} frames/sec are being skipped before detection because the detector cannot keep up. Objects are being missed. Baseline on this host is 0 for every camera; if this appeared after a model change, the new model is too expensive for the CPU detector."
@@ -184,6 +189,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Frigate inference at {{ $value }}s on {{ $labels.hostname }} ({{ $labels.name }})"
           description: "Object detection is taking more than 150ms per frame, against a 14.5ms baseline for this detector and CPU. Detection will start skipping frames if this continues. Check for CPU contention or an over-heavy detection model."
@@ -208,6 +214,7 @@ groups:
         for: 30m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Frigate storage {{ $labels.storage }} below 10% free on {{ $labels.hostname }}"
           description: "Less than 10% of the recording volume remains. Frigate is configured to expire old recordings automatically, so this means expiry is failing rather than simply that the disk is full. At the measured write rate this is under a day of headroom."
@@ -261,6 +268,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Frigate on {{ $labels.hostname }} has recorded no detection events in 24 hours"
           description: "Not one person or car event across any camera in a day, while detection appears to be running. Either the site really was empty, or detection is subtly broken -- a wrong labelmap (Frigate's 80-class and nixpkgs' 91-class COCO maps diverge from index 11), an over-high threshold, or a model that loads but classifies nothing. Verify by walking past a camera."

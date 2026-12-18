@@ -47,6 +47,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-https
               instance: https://acarshub.app/
             exp_annotations:
@@ -66,6 +67,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-https-internal-secondary
               instance: https://tar1090.int.fredsystems.org/
             exp_annotations:
@@ -113,6 +115,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: blackbox-https
               instance: https://fredclausen.com/
             exp_annotations:
@@ -158,6 +161,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: blackbox-https
               instance: https://acarshub.app/
             exp_annotations:
@@ -213,6 +217,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-https-redirect
               instance: https://sdr-e.org/
             exp_annotations:
@@ -236,6 +241,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-https
               instance: https://flipaholics.pro/
             exp_annotations:
@@ -274,6 +280,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-https
               instance: https://fredclausen.com/
             exp_annotations:
@@ -310,6 +317,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-https-secondary
               instance: https://fredclausen.com/tar1090/
             exp_annotations:
@@ -338,6 +346,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-dns-chain
               instance: 127.0.0.1:53
             exp_annotations:
@@ -345,6 +354,7 @@ tests:
               description: "DNS probe blackbox-dns-chain has failed for 2 minutes against 127.0.0.1:53. Read all three together: blackbox-dns-chain is an external name via AdGuard on :53, blackbox-dns-upstream is the same name via unbound on :5335, blackbox-dns-rewrite is a local rewrite via AdGuard. chain+upstream down with rewrite up means the forwarders or the path to them are broken and AdGuard is healthy -- check `journalctl -u unbound` and whether the DoT upstreams on port 853 are reachable. rewrite down with upstream up points at AdGuard itself. All three down points at the host or its network."
           - exp_labels:
               severity: critical
+              vacation: keep
               job: blackbox-dns-upstream
               instance: 127.0.0.1:5335
             exp_annotations:

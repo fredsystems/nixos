@@ -36,6 +36,9 @@ in
           "binary_sensor.home_panel_low_battery"
           "binary_sensor.home_panel_not_responding"
           "binary_sensor.home_ac_failure"
+          # The house on Vacation (./vacation.nix), which mutes every alert
+          # labelled vacation=mute (alert-rules/meta-alerts.yaml).
+          "binary_sensor.vacation_mode"
         ];
       };
     };

@@ -259,8 +259,7 @@ Verification:
 Scope: `modules/monitoring/master/alert-rules/*.yaml` and their tests,
 `loki-ruler.nix`, `prometheus.nix`, `meta-alerts.yaml`,
 `hosts/linux/corehub/home-automation/monitoring.nix`,
-`scripts/check-alert-vacation-labels.sh` (new), `flake/dev/checks.nix`,
-the pre-commit hook list.
+`flake/dev/checks.nix`.
 
 What:
 
@@ -274,11 +273,12 @@ What:
     `alertname="VacationMode"` before the severity routes.
 - **HA export:** add `binary_sensor.vacation_mode` to the exporter's
   `include_entities`.
-- **The label check:** a script that fails on any Prometheus or Loki
-  alert rule without the label. Run it from pre-commit and as a flake
-  check. Is it a CI pipeline file? No, it runs only through the
-  pre-commit and flake checks, so `FORCE_ALL_FILES` is not needed.
-  Confirm this against `nixos-ci-pipeline-file-sync`.
+- **The label check** is a step in the existing
+  `prometheus-alert-rules` check (pre-commit and flake check), which
+  already reads exactly these files. It fails on any alert rule without
+  the label. The Loki rules get `mute` by default where
+  `loki-ruler.nix` builds them, so they need no separate check. This
+  adds no new script, so `FORCE_ALL_FILES` is unaffected.
 - **The firing-alerts sensor:** `fleet-alerts.nix` already drops
   severity `none` and inhibited alerts, so it needs no change.
 
@@ -287,7 +287,7 @@ Verification:
 - promtool tests, including a new test that `VacationMode` fires on the
   last sample and holds through a 2-hour gap.
 - `amtool config routes test` shows `VacationMode` routed to `null`.
-- The label check fails on a fixture rule without the label.
+- The label check fails when a rule's label is removed (tried by hand).
 
 ### 15.4 -- Temperature alerts
 

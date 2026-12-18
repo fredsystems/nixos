@@ -30,6 +30,7 @@ groups:
         for: 4m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "unbound on {{ $labels.hostname }} is serving stale DNS answers"
           description: >-

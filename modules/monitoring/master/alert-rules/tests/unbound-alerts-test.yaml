@@ -32,6 +32,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               instance: 127.0.0.1:9167
               hostname: corehub
             exp_annotations:

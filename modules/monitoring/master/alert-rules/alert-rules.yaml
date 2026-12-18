@@ -7,6 +7,7 @@ groups:
         for: 2m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Node {{ $labels.hostname }} is DOWN"
           description: "Prometheus has not scraped {{ $labels.hostname }} for 2 minutes."
@@ -16,6 +17,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "High CPU on {{ $labels.hostname }}"
           description: "CPU usage exceeded 70% for 5 minutes."
@@ -25,6 +27,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "High memory usage on {{ $labels.hostname }}"
           description: "Node memory usage > 80% for 5 minutes."
@@ -44,6 +47,7 @@ groups:
         for: 10m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Disk almost full on {{ $labels.hostname }} ({{ $labels.mountpoint }})"
           description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.hostname }} has less than 10% space available."
@@ -55,6 +59,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Disk filling up on {{ $labels.hostname }} ({{ $labels.mountpoint }})"
           description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.hostname }} has less than 20% space available."
@@ -83,6 +88,7 @@ groups:
         for: 2m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Systemd unit {{ $labels.name }} FAILED on {{ $labels.hostname }}"
           description: "The unit {{ $labels.name }} has been in a failed state for >2 minutes."
@@ -92,6 +98,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Systemd unit {{ $labels.name }} is flapping"
           description: "The unit {{ $labels.name }} changed state more than 3 times in the last 10 minutes."
@@ -112,6 +119,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "User unit {{ $labels.name }} FAILED for {{ $labels.user }} on {{ $labels.hostname }}"
           description: "The systemd user unit {{ $labels.name }} (user {{ $labels.user }}) has been failed for over 10 minutes. Check `journalctl --user -u {{ $labels.name }}` as {{ $labels.user }}."
@@ -124,6 +132,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Cannot read user units for {{ $labels.user }} on {{ $labels.hostname }}"
           description: "systemd-user-units-metric could not query {{ $labels.user }}'s systemd user manager for 30 minutes, so failed user units for that user are not being reported. Check `systemctl status user@$(id -u {{ $labels.user }}).service`."
@@ -133,6 +142,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "User-unit collector cannot list users on {{ $labels.hostname }}"
           description: "systemd-user-units-metric on {{ $labels.hostname }} has failed to list users with loginctl for 30 minutes, so no failed user units are being reported from this host. Check `journalctl -u systemd-user-units-metric`."
@@ -144,6 +154,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "User-unit metrics are stale on {{ $labels.hostname }}"
           description: "systemd-user-units-metric on {{ $labels.hostname }} last wrote its textfile over 30 minutes ago against a 5-minute timer, so failed user units there are frozen at their last value. Check systemd-user-units-metric.timer and its service."
@@ -159,6 +170,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "No user-unit metrics from {{ $labels.hostname }}"
           description: "{{ $labels.hostname }} is being scraped but exports no node_systemd_user_units_* series, so failed systemd user units there are not monitored at all. It should run systemd-user-units-metric.timer (modules/monitoring/agent/systemd-user-units.nix)."
@@ -168,6 +180,7 @@ groups:
         for: 2m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "GitHub runner {{ $labels.name }} appears to be crash-looping"
           description: "The unit {{ $labels.name }} cycled state more than 6 times in 5 minutes — this is too rapid to be normal CI job cycling."
@@ -192,6 +205,7 @@ groups:
         for: 20m
         labels:
           severity: critical
+          vacation: mute
         annotations:
           summary: "GitHub runner {{ $labels.name }} is stuck FAILED on {{ $labels.hostname }}"
           description: >-
@@ -221,6 +235,7 @@ groups:
         for: 20m
         labels:
           severity: critical
+          vacation: mute
         annotations:
           summary: "All GitHub runners are down on {{ $labels.hostname }}"
           description: >-
@@ -240,6 +255,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Container {{ $labels.name }} is restarting"
           description: "{{ $labels.name }} on {{ $labels.hostname }} restarted more than 3 times in 15 minutes."
@@ -253,6 +269,7 @@ groups:
           ) > 0
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Container OOMKilled"
           description: "{{ $labels.name }} on {{ $labels.hostname }} was OOM killed."
@@ -269,6 +286,7 @@ groups:
         for: 2m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Targets for {{ $labels.job }} are DOWN"
           description: "Prometheus cannot scrape {{ $labels.instance }} for >2 minutes."
@@ -294,6 +312,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Low inodes on {{ $labels.hostname }} ({{ $labels.mountpoint }})"
           description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.hostname }} has less than 10% of its inodes remaining. It will fail writes while still reporting free space."
@@ -303,6 +322,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Clock skew detected on {{ $labels.hostname }}"
           description: "Clock offset >100ms from NTP server."

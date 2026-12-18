@@ -37,6 +37,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: ultrafeeder
               instance: adsbhub.local:9274
             exp_annotations:
@@ -93,6 +94,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               name: ultrafeeder
               hostname: adsbhub
             exp_annotations:
@@ -152,6 +154,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               name: oldbroken
               hostname: adsbhub
             exp_annotations:
@@ -170,6 +173,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               job: ultrafeeder
               hostname: adsbhub
             exp_annotations:
@@ -187,6 +191,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: ultrafeeder
               hostname: adsbhub
             exp_annotations:
@@ -220,6 +225,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               name: docker-dumphfdl-3.service
               hostname: hfdlhub1
             exp_annotations:
@@ -248,6 +254,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: none
+              vacation: keep
             exp_annotations:
               summary: "Alerting pipeline is alive"
               description: "This alert always fires. Its absence downstream means Prometheus or Alertmanager has stopped."
@@ -263,6 +270,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               state: active
               name: docker.service
               hostname: vdlmhub
@@ -347,6 +355,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -405,6 +414,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -434,6 +444,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -461,6 +472,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -506,6 +518,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -531,6 +544,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
             exp_annotations:
               summary: "NixOS deploy-state metrics are missing fleet-wide"
               description: "No non-desktop host is exporting nixos_deploy_state, so every deploy-drift rule in this group is silently matching nothing. Check nixos-deploy-state-metric.service and the node_exporter textfile collector."
@@ -567,6 +581,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
             exp_annotations:
               summary: "Fleet deploy manifest is stale"
               description: "The newest fleet manifest any host can see is over 24h old, so deploy-drift detection is effectively disabled fleet-wide. Check the Fleet Manifest workflow."
@@ -603,6 +618,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -650,6 +666,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: fredvps
               hostname: fredvps
               role: agent
@@ -750,6 +767,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: corehub
               hostname: corehub
               role: master
@@ -776,6 +794,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               host: corehub
               hostname: corehub
               role: master
@@ -816,6 +835,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               host: fredvps
               hostname: fredvps
               role: agent
@@ -843,6 +863,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: corehub
               hostname: corehub
               role: master
@@ -890,6 +911,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               host: vdlmhub
               hostname: vdlmhub
               role: agent
@@ -922,6 +944,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
             exp_annotations:
               summary: "Tailscale auth key expires in under 21 days"
               description: 'The auth key in network/tailscale.yaml expires within 21 days. Nothing already on the tailnet is affected, but registering a new host will fail with "invalid key: API key does not exist" once it lapses. Generate a replacement, update the sops secret, and update authKeyExpires in modules/services/tailscale/default.nix.'
@@ -953,6 +976,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
             exp_annotations:
               summary: "Tailscale auth key expiry is unrecorded"
               description: "At least one tailnet host reports no recorded auth key expiry, so TailscaleAuthKeyExpiringSoon cannot warn before the key lapses. Set authKeyExpires in modules/services/tailscale/default.nix to the current key's expiry date."
@@ -987,6 +1011,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               user: fred
               name: autotrash.service
               hostname: corehub
@@ -1021,6 +1046,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               user: fred
               hostname: fredhub
               role: agent
@@ -1041,6 +1067,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: vdlmhub
               role: agent
             exp_annotations:
@@ -1068,6 +1095,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
               role: agent
             exp_annotations:
@@ -1099,6 +1127,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: node
               instance: nvrhub.local:9100
               hostname: nvrhub
@@ -1135,6 +1164,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               state: failed
               name: github-runner-watchdog.service
               hostname: fredhub
@@ -1166,6 +1196,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               state: failed
               name: github-runner-runner-3.service
               hostname: fredhub
@@ -1195,6 +1226,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               state: failed
               name: github-runner-freminal-fuzz.service
               hostname: fredhub
@@ -1217,6 +1249,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               hostname: fredhub
             exp_annotations:
               summary: "All GitHub runners are down on fredhub"
@@ -1249,6 +1282,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               hostname: fredhub
             exp_annotations:
               summary: "All GitHub runners are down on fredhub"
@@ -1279,6 +1313,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               device: /dev/sda1
               fstype: xfs
               mountpoint: /var/lib/frigate
@@ -1303,6 +1338,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               device: /dev/sda1
               fstype: xfs
               mountpoint: /var/lib/frigate
@@ -1367,6 +1403,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               device: /dev/sda1
               fstype: xfs
               mountpoint: /var/lib/frigate
@@ -1391,6 +1428,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               device: /dev/nvme0n1p2
               fstype: ext4
               mountpoint: /
