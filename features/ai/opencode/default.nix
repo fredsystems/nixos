@@ -89,6 +89,14 @@ in
           recursive = true;
         };
 
+        # Subagents keep the model their agent file names but run on the
+        # launching session's provider, so a session on Claude Agent starts
+        # its Opus/Sonnet subagents on Claude Agent rather than on whichever
+        # provider the agent file happens to spell out. opencode discovers
+        # single-file plugins in `~/.config/opencode/plugins/` on its own.
+        home.file.".config/opencode/plugins/subagent-provider-affinity.ts".source =
+          ./plugins/subagent-provider-affinity.ts;
+
         catppuccin.opencode.enable = true;
       });
     })
