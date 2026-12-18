@@ -2,11 +2,13 @@
   "inputs": {
     "catppuccin": {
       "bases": {
-        "darwin": "0cec8d890fb0c0b3cdda7d2fe01928c39a29490076a32dc7ad263cc57d7c1731"
+        "darwin": "0cec8d890fb0c0b3cdda7d2fe01928c39a29490076a32dc7ad263cc57d7c1731",
+        "linux": "bd07cc3b2f539ec3a970abb27217499abfea13bd56b551af9ddd7df3120c8ade"
       },
-      "classified_at": "2026-12-18T08:19:34Z",
+      "classified_at": "2026-12-18T08:21:37Z",
       "kinds": {
-        "darwin": "rebuild"
+        "darwin": "rebuild",
+        "linux": "rebuild"
       },
       "locked_rev": "d2b653be78294630715f2a638485fceb24e392a6",
       "upstream_rev": "f487f55be3ef07adbd74b6bb26522a9c16b64b46"
