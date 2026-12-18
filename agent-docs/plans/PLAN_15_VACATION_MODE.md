@@ -1,24 +1,454 @@
 # Plan 15: Vacation mode
 
-- **Status:** stub, recorded 2026-12-04 so the idea is not lost. Not
-  wanted yet; no design work until the owner activates it.
+- **Status:** in progress (activated 2026-12-18; the owner leaves within
+  a week of that). Completes ahead of Plans 11 and 14, as 12, 13, 16 and
+  17 did, by the owner's decision (2026-12-18); see "Execution model".
 - **Depends on:** Plan 06 (house mode) and Plan 13 (lights off on
   leaving).
+- **Branch:** `feat/vacation-mode`, one PR for 15.1-15.9.
 
 ## Goal
 
-A house mode for long absences, distinct from an afternoon Away.
+A house mode for long absences, distinct from an afternoon Away. While on
+Vacation the house is empty apart from a cat, so:
 
-## Ideas to weigh at activation
+- the indoor lights act out a day that looks like the owner's own;
+- the alerting pipeline pages only for what the owner could try to fix
+  from afar, and HA pushes anything that opens, unlocks or disarms;
+- the vacuum runs every day without mopping, and mops the morning he is
+  back.
 
-Not decisions. A list to start from:
+## Background
 
-- A fourth `input_select.house_mode` value, or a separate toggle on top
-  of Away. House mode's rules (arm on weak signals, disarm only on
-  deliberate ones) apply unchanged.
-- Presence simulation: a few lights on and off in the evening, with
-  jitter, as the front porch already does.
-- The 18-hour Home expiry, the Good Night checks and the person-indoors
-  notification during a vacation.
-- Thermostat (ecobee) setback, Rachio, the robot vacuum's schedule.
-- Exiting it: arriving home, or only deliberately.
+Read against the code on 2026-12-18.
+
+- **House mode** (`hosts/linux/corehub/home-automation/house-mode.nix`)
+  is `input_select.house_mode` with Away, Home and Asleep. Five places
+  assume Away is the only absent mode:
+  - `house_mode_leave` sets Away whenever the mode is "not Away", so it
+    would replace Vacation within 5 minutes.
+  - `house_mode_away_arms` arms the alarm on `to: Away` only.
+  - `house_mode_home_needs_fred` sends a remote Home back to Away.
+  - `house_mode_arrive` only leaves Away.
+  - `away.nix`'s three automations trigger on, or check for, Away.
+- **Good Night** (`automations.nix`) sets Asleep unconditionally. Run
+  from a hotel, it would drop the house out of Vacation. **Good Morning**
+  only changes the mode with the owner home, but always turns lights on.
+  The daily 05:00 switch to Home in the history is Good Morning.
+- **Alertmanager** (`modules/monitoring/master/prometheus.nix`) routes by
+  severity to three Pushover receivers. It inhibits only on `NodeDown`
+  and `DockerDaemonDown`. The Watchdog route pings healthchecks.io, so an
+  inhibited Watchdog would page that the pipeline is dead. There are 138
+  Prometheus rules in `alert-rules/*.yaml`, with promtool tests in
+  `alert-rules/tests/`, and 13 Loki rules in `loki-ruler.nix`.
+- **HA to Prometheus** (`monitoring.nix`) exports a filtered set.
+  HA 2026.12.2's exporter has no `input_select` handler; it does export
+  `binary_sensor`, `sensor` and `input_boolean`.
+- **Recorder:** not configured, so the default 10 days. That left 8
+  weekdays and one weekend (Dec 8-18) to model the lights from.
+- **Ecovacs** (`ecovacs/default.nix`): `vacuum.elaine`. The integration
+  cannot read or write the Ecovacs app's schedules. It does have, all
+  disabled by the integration by default and undeclared:
+  `select.elaine_work_mode` (vacuum, mop, vacuum_and_mop,
+  mop_after_vacuum), `number.elaine_clean_count` and
+  `sensor.elaine_error`.
+- **Entry signals:**
+  - Alarm.com contacts: Front Door, Back Door, Garage Door, Side Garage
+    Door, and the Kitchen, Living Room, Master Bedroom, Master Bathroom
+    and three Office windows.
+  - `lock.front_door` and `cover.garage_door`.
+  - Eight Z-Wave NAS-DS01Z door/window sensors, unnamed and in no area.
+  - The motion sensors (5 Z-Wave in-wall, 2 Alarm.com) are useless with
+    the cat home.
+- **Temperature:** the ecobee has `sensor.main_floor_temperature`,
+  `sensor.office_temperature`, `sensor.master_bedroom_temperature` and
+  `sensor.server_room_temperature`. HA is in Celsius (Plan 12).
+
+### The owner's day, from the light history
+
+Weekdays (8 days, very consistent):
+
+| Phase      | When                       | Lights                                                                                                |
+| ---------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Wake       | 04:53-05:01                | Good Morning set (master suite, living room, kitchen, dining, upstairs hall); master bath +3 to 5 min |
+| Leave      | 05:37-05:52                | Bedroom off about 05:36 on some days, then all off                                                    |
+| Return     | 14:35-15:15 (once 13:08)   | Living room light and lamp, kitchen overhead, dining; master suite 2-5 min later                      |
+| Office     | about 15:00, most days     | Office light for 1-4 h                                                                                |
+| Back porch | 17:15-19:20, 1-2 times     | 2-3 min each                                                                                          |
+| Good Night | 18:31-20:47, usually 19:45 | Everything off at once                                                                                |
+| Night      | rare, about 22:00          | Bed lamp or bedroom light, 6-15 min                                                                   |
+
+The one weekend:
+
+- **Saturday:** wake 04:42; living room and kitchen off around 10:16;
+  master suite and office on all day; living room and kitchen on again
+  at 17:18; Good Night at 21:21.
+- **Sunday:** the morning set stays on until 13:49; laundry room
+  16:30-19:49; Good Night at 19:49; a night blip at 21:46.
+
+## Decisions
+
+By the owner, 2026-12-18:
+
+- **The house is empty.** The dogs go elsewhere and the cat stays. No
+  sitter. Any door, lock, garage or disarm event is worth a push. If
+  someone has to be let in, the owner unlocks and disarms remotely, and
+  nothing re-arms or re-locks against him.
+- **Serious alerts stay**, including the ones he cannot fix from afar
+  (SMART, disk, backups, certificates, failed units, OOM, DNS). Only
+  noise is muted.
+- **Temperature alerts are added and are always on**, not only on
+  Vacation: indoor warning below 10 °C, critical below 7 °C; server room
+  warning above 30 °C.
+- **The thermostat is left alone.**
+- **Vacuum:** HA takes over the schedule from the Ecovacs app. Normal
+  days: 09:00, vacuum and mop; one pass Monday to Saturday, two passes on
+  Sunday. Vacation days: 09:00, vacuum only. The morning of the return,
+  vacuum and mop.
+- **Arriving home exits Vacation** to Home, with the existing presence
+  rules.
+
+Settled in planning:
+
+- **A fourth mode, `Vacation`**, not a toggle on top of Away. A toggle
+  could be left on while home and silently mute the alerts; a mode is
+  visible in the one selector. `house-mode.nix` gains
+  `absent = [ Away Vacation ]`. Every check that today means "armed and
+  gone" uses it, and the assertions cover the new value.
+- **Muting is opt-in by label.** Every alert rule, Prometheus and Loki,
+  carries `vacation: keep` or `vacation: mute`, and a check fails the
+  build on a rule with neither. That forces a decision for every new
+  alert.
+  - A `VacationMode` alert (severity `none`) fires from
+    `last_over_time(homeassistant_binary_sensor_state{entity="binary_sensor.vacation_mode"}[6h]) == 1`.
+    `last_over_time` keeps the mute through an HA outage of up to 6 hours
+    but ends it as soon as HA reports Vacation off.
+  - An inhibit rule (no `equal`) targets `vacation="mute"` while it fires.
+  - `VacationMode` is routed to a new `null` receiver, before the
+    severity routes. Watchdog is `keep`.
+- **The simulation is phases, not per-light randomness.** Each day's
+  times are chosen at 00:05, and at HA start if today has none yet, into
+  `input_datetime` helpers. That makes it survive restarts and shows
+  tonight's plan on the dashboard.
+  - It runs only on Vacation, and never touches the Front Porch Light
+    (it has its own schedule), the Front Door Floodlight or the Server
+    Room Light.
+  - In Vacation with the owner away, Good Morning skips its lights (the
+    simulation owns them) and Good Night does not change the mode. Good
+    Night still locks, closes and arms.
+- **The return date is `input_datetime.vacation_return`** (date and
+  time). It drives the return-day mop and the readiness check. It does
+  not end Vacation; arriving home does.
+- **Plain Away is unchanged.** Its evening pair stays on until after
+  midnight, which does not match an owner who is asleep by 19:45. That
+  is noted here but out of scope.
+
+### Alert classification
+
+**Keep:**
+
+- **House and security:** every rule in
+  `home-automation-alerts.yaml` and `frigate-alerts.yaml`.
+- **Disks and backups:** every rule in `smart-alerts.yaml` and
+  `backup-alerts.yaml`; `NodeDiskLow` and `DiskFillPredicted`.
+- **Hosts and units:** `NodeDown`, `SystemdUnitFailed`, `ContainerOOM`,
+  `DockerDaemonDown`, `ClockSkewDetected`.
+- **Remote access and DNS:** `BlackboxProbeFailed`,
+  `DnsResolutionFailing`, `BlackboxCertExpiryCritical`,
+  `DnsServingStaleAnswers`, `AdGuardHomeDown`,
+  `TailscaleKeyExpiryCritical`, `TailscaleBackendNotRunning`,
+  `HomePublicIPDrifted`.
+- **The alerting pipeline:** `Watchdog`,
+  `AlertmanagerNotificationsFailing`, `PrometheusNotificationsDropped`,
+  `PrometheusTSDBWALCorruption`, `LogIngestionStopped`, `LokiDown`,
+  `AlertmanagerDown`, `PrometheusTargetDown`.
+- **Added by this plan:** the new temperature rules and `VacationMode`
+  itself.
+
+**Mute:** everything else, including:
+
+- all of `github-alerts.yaml`, `firmware-alerts.yaml`,
+  `fail2ban-alerts.yaml`, `sdr-alerts.yaml`, `system-alerts.yaml`'s
+  NixOS deploy and reboot rules, and every Loki rule;
+- CPU, memory, load and network; container restarting and unhealthy;
+  the systemd user units; the GitHub runners;
+- `BlackboxSlowProbe` and the 21-day certificate and Tailscale
+  warnings (these are listed by the readiness check instead).
+
+## Answers at activation
+
+By the owner, 2026-12-18:
+
+- **The eight unnamed Z-Wave NAS-DS01Z sensors** are probably not valid
+  sensors. 15.5 leaves them out and covers the Alarm.com contacts, the
+  lock and the garage.
+- **A doorbell press** (Reolink) pushes while on Vacation.
+- **Plan 15 completes ahead of Plans 11 and 14.**
+
+## Execution model
+
+**15.1-15.9 on `feat/vacation-mode`, in order, one commit each, in one
+PR.** 15.1 no longer needs its own early deploy: the owner confirmed the
+model from the history already recorded, so the extra history is only
+for later trips.
+
+- 15.3 (`modules/monitoring/`) and 15.6 (`ecovacs/`) touch files no
+  other subtask touches, so they may run in parallel with 15.4-15.5 and
+  15.7, after 15.2 lands.
+- 15.7 depends on 15.2 and on the history 15.1 keeps.
+- 15.9 deploys corehub and needs the owner.
+
+Completes ahead of Plans 11 and 14, as a documented exception to
+`plan-sequencing-discipline`'s contiguous-prefix rule, as Plans 12, 13,
+16 and 17 did. Neither depends on this plan, nor this on them.
+
+## Subtasks
+
+### 15.1 -- Keep 60 days of history
+
+Scope: `hosts/linux/corehub/home-automation/home-assistant.nix`.
+
+What: `services.home-assistant.config.recorder.purge_keep_days = 60;`,
+with a comment saying why (Plan 15's light model). The database is
+188 MB for 10 days, and corehub has 84 GB free.
+
+Verification: corehub evaluates
+(`scripts/impacted-hosts.sh --os linux --eval`). After deploy,
+`recorder` in Settings shows 60 days.
+
+### 15.2 -- The Vacation mode
+
+Scope: `house-mode.nix`, `away.nix`, `automations.nix`, the dashboard
+files that list modes.
+
+What:
+
+- **The mode:** `modes.vacation = "Vacation"`, appended to the options
+  after Asleep. A restored-but-unknown value still falls back to the
+  first option, Away. Add `absent = [ modes.away modes.vacation ]`.
+- **`house_mode_leave`:** skip when the mode is in `absent`.
+- **`house_mode_away_arms`:** trigger on `to: absent`; the conditions
+  check `absent`.
+- **`house_mode_home_needs_fred`:** goes back to the mode it came from
+  if that was Vacation, otherwise Away.
+- **`house_mode_arrive`:** fires from `absent`, so arriving exits
+  Vacation to Home.
+- **The person-indoors push** is unchanged, since it already fires in
+  any mode but Home.
+- **`away.nix`:** `away_loads_off` also fires on Vacation. The evening
+  pair stays Away-only, because the simulation replaces it on Vacation.
+- **`automations.nix`:**
+  - Good Night's mode change is wrapped in an `if`: not (Vacation and
+    Fred known away).
+  - Good Morning's light actions are wrapped in an `if`: not (Vacation
+    and Fred known away).
+- **New helpers:**
+  - `binary_sensor.vacation_mode`, a template that is on when the mode
+    is Vacation.
+  - `input_datetime.vacation_return`, with date and time and no
+    `initial`.
+
+Verification:
+
+- `.#checks.x86_64-linux.home-assistant-templates`.
+- corehub evaluates.
+- A script that sets an undeclared mode still fails the assertion.
+
+### 15.3 -- Mute the noise
+
+Scope: `modules/monitoring/master/alert-rules/*.yaml` and their tests,
+`loki-ruler.nix`, `prometheus.nix`, `meta-alerts.yaml`,
+`hosts/linux/corehub/home-automation/monitoring.nix`,
+`scripts/check-alert-vacation-labels.sh` (new), `flake/dev/checks.nix`,
+the pre-commit hook list.
+
+What:
+
+- **Labels:** `vacation: keep` or `vacation: mute` on every rule, per
+  the classification above.
+- **`VacationMode`:** add it to `meta-alerts.yaml`, using the expression
+  in Decisions.
+- **Alertmanager:**
+  - the inhibit rule;
+  - a `null` receiver with no configs, routed for
+    `alertname="VacationMode"` before the severity routes.
+- **HA export:** add `binary_sensor.vacation_mode` to the exporter's
+  `include_entities`.
+- **The label check:** a script that fails on any Prometheus or Loki
+  alert rule without the label. Run it from pre-commit and as a flake
+  check. Is it a CI pipeline file? No, it runs only through the
+  pre-commit and flake checks, so `FORCE_ALL_FILES` is not needed.
+  Confirm this against `nixos-ci-pipeline-file-sync`.
+- **The firing-alerts sensor:** `fleet-alerts.nix` already drops
+  severity `none` and inhibited alerts, so it needs no change.
+
+Verification:
+
+- promtool tests, including a new test that `VacationMode` fires on the
+  last sample and holds through a 2-hour gap.
+- `amtool config routes test` shows `VacationMode` routed to `null`.
+- The label check fails on a fixture rule without the label.
+
+### 15.4 -- Temperature alerts
+
+Scope: `monitoring.nix` (HA export),
+`alert-rules/home-automation-alerts.yaml` and its test.
+
+What:
+
+- **Export** the four ecobee temperature sensors.
+- **`IndoorTemperatureLow`:** warning below 10 °C for 30 minutes, on any
+  of the three living-space sensors.
+- **`IndoorTemperatureCritical`:** critical below 7 °C for 15 minutes.
+- **`ServerRoomTemperatureHigh`:** warning above 30 °C for 30 minutes.
+- All three are `vacation: keep`. Before writing the rules, confirm the
+  metric name against the live scrape.
+
+Verification: promtool tests, and `check-alert-metrics.sh` once deployed.
+
+### 15.5 -- Pushes while on Vacation
+
+Scope: `hosts/linux/corehub/home-automation/vacation.nix` (new),
+`default.nix`.
+
+What, all while the mode is Vacation and all time-sensitive:
+
+- **Any change** of the Alarm.com door and window contacts to open, the
+  front door lock to unlocked, the garage cover opening, or the alarm
+  disarming.
+- **Who did it.** The message names who when the context has a user
+  (the owner from the app), otherwise it says "not from Home
+  Assistant".
+- **A doorbell press.** The Z-Wave NAS-DS01Z sensors are left out.
+- **A reminder** if the alarm is still disarmed, or the lock still
+  unlocked, 30 minutes later.
+
+Verification: the templates check, and corehub evaluates.
+
+### 15.6 -- HA owns the vacuum schedule
+
+Scope: `ecovacs/default.nix`, `vacation.nix`.
+
+What:
+
+- **Declare** `select.elaine_work_mode`, `number.elaine_clean_count` and
+  `sensor.elaine_error`, enabled.
+- **One automation at 09:00** sets the work mode and clean count, then
+  starts `vacuum.elaine`:
+  - On Vacation: `vacuum`, 1 pass. On the return day, if the return
+    time is after 10:00, `vacuum_and_mop`, 1 pass (Sunday 2).
+  - Otherwise: `vacuum_and_mop`, 1 pass Monday to Saturday, 2 on
+    Sunday.
+- **A push** when `sensor.elaine_error` reports an error on Vacation.
+
+Owner, at deploy: turn the Ecovacs app's schedule off, and confirm on
+the vacuum that `vacuum` mode does not mop.
+
+Verification: the templates check, corehub evaluates, and one supervised
+run in each mode.
+
+### 15.7 -- Presence simulation
+
+Scope: `hosts/linux/corehub/home-automation/presence-simulation.nix`
+(new), `default.nix`, and the dashboard (a card listing today's plan).
+
+**The plan for each day,** chosen at 00:05 and at start if not yet chosen
+for today, into `input_datetime` helpers. `R(a, b)` is a uniform random
+time between a and b.
+
+**Light sets:**
+
+- **morning:** the Good Morning set, plus Dining Room Light,
+  Kitchen Sink Light and Living Room Lamp 2
+- **suite:** Master Bedroom Light, Master Bedroom Bed Lamp, Master
+  Vanity, Master Bathroom
+- **living:** Living Room Light, Living Room Lamp, Kitchen Overhead
+  Lights, Dining Room Light
+
+The wake and Good Night windows are wider than the history shows, on
+purpose: real days include sleeping in and staying up late (owner,
+2026-12-18).
+
+**Monday to Friday:**
+
+- **Wake:** morning on at R(04:45, 05:30); Master Bathroom on 3-6 min
+  later.
+- **Leave:** all off 35-55 min after the wake, so a late wake moves the
+  leave with it.
+- **Return:** living on at R(14:30, 15:15); suite on 2-5 min later.
+- **Office:** on with probability 0.7, 10-30 min after the return, for
+  60-240 min.
+- **Back porch:** 1 or 2 blips of 2-3 min each, in R(17:00, 19:30).
+- **Good Night:** all off at R(19:00, 20:45); on Friday, R(19:45, 21:45).
+- **Night blip:** probability 0.15; bed lamp on in R(21:45, 22:30) for
+  5-15 min.
+
+**Saturday:**
+
+- **Wake:** morning on at R(04:40, 06:15); office on 5-10 min later.
+- **Living** off at R(09:45, 10:45), then on again at R(16:45, 17:30).
+- **Laundry Room Light:** probability 0.4, on in R(15:30, 17:00) for
+  60-180 min.
+- **Back porch:** 1 or 2 blips.
+- **Good Night:** R(20:30, 22:30).
+
+**Sunday:**
+
+- **Wake:** as Saturday.
+- **Midday:** all but the suite off at R(12:30, 14:00), then living on at
+  R(14:00, 15:00).
+- **Laundry Room Light:** probability 0.5, on in R(15:30, 17:00) for
+  60-180 min.
+- **Good Night:** R(19:15, 21:00).
+- **Night blip:** probability 0.3.
+
+**Rules:**
+
+- Every action checks that the mode is still Vacation.
+- An action whose time has already passed when it is chosen at start is
+  skipped, except an "off" for lights that are on.
+- An assertion fails the build if a light that is not declared is named.
+
+The owner confirmed the weekend model from the one weekend recorded
+(2026-12-18). The 60-day history from 15.1 is for re-tuning before a
+later trip, not this one.
+
+Verification: the templates check, corehub evaluates, and a dry run that
+renders the plan's template for each weekday.
+
+### 15.8 -- Readiness check on entering Vacation
+
+Scope: `vacation.nix`.
+
+What: on becoming Vacation, one push that lists:
+
+- whether `input_datetime.vacation_return` is in the future;
+- doors and windows not closed, the lock not locked, the garage not
+  closed, the alarm not `armed_home`;
+- any `vacation: keep` alert firing now, plus any of
+  `TailscaleKeyExpiringSoon`, `TailscaleAuthKeyExpiringSoon` and
+  `BlackboxCertExpiringSoon`, which are muted while away. These come
+  from the Alertmanager API, as in `fleet-alerts.nix`;
+- a reminder to empty the vacuum's dirty-water tank and fill the clean
+  one.
+
+It says "Ready" when nothing is listed.
+
+Verification: the templates check, and corehub evaluates.
+
+### 15.9 -- Deploy and rehearse
+
+Scope: none in the repository; this is corehub at runtime.
+
+What, with the owner's go-ahead: deploy corehub (and anything else
+15.3 moved). Then:
+
+- Choose Vacation by hand while home. Expected:
+  - the readiness push arrives;
+  - `VacationMode` fires and a muted test alert is inhibited in Karma;
+  - opening a door pushes;
+  - running the simulation automation's actions turns lights on.
+- Choose Home, which ends the mute.
+- After he leaves for the trip, arriving home ends Vacation.
+
+Verification: the list above.
