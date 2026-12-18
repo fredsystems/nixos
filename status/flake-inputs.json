@@ -13,6 +13,17 @@
       "locked_rev": "d2b653be78294630715f2a638485fceb24e392a6",
       "upstream_rev": "f487f55be3ef07adbd74b6bb26522a9c16b64b46"
     },
+    "colmena": {
+      "bases": {
+        "darwin": "0cec8d890fb0c0b3cdda7d2fe01928c39a29490076a32dc7ad263cc57d7c1731"
+      },
+      "classified_at": "2026-12-18T10:18:57Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "75afae47e7effb1724f27cb4b71553be162536de",
+      "upstream_rev": "726d62dec974a561c313d5410fb16daea23b77ad"
+    },
     "disko": {
       "bases": {
         "darwin": "0cec8d890fb0c0b3cdda7d2fe01928c39a29490076a32dc7ad263cc57d7c1731",
