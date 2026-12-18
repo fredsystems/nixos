@@ -57,6 +57,12 @@ in
             entity = "input_select.house_mode";
             icon = "mdi:home-account";
           }
+          # When the owner is back; the return-day mop and the readiness
+          # check read it (../vacation.nix).
+          {
+            type = "entities";
+            entities = [ "input_datetime.vacation_return" ];
+          }
         ];
       }
       {

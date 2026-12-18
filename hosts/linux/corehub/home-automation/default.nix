@@ -10,6 +10,7 @@
     ./automations.nix
     ./house-mode.nix
     ./away.nix
+    ./vacation.nix
     ./dashboard
     ./cameras.nix
     ./monitoring.nix

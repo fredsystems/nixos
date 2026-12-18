@@ -1,8 +1,8 @@
 # Lights and fans while the house is Away (./house-mode.nix). Plan 13,
 # agent-docs/plans/PLAN_13_LIGHTS_OFF_ON_LEAVING.md.
 #
-# On becoming Away, by leaving or chosen by hand, the loads in `offOnLeaving`
-# that are on turn off, and the iPhone is told which. Only on the change: one
+# On becoming Away or Vacation, by leaving or chosen by hand, the loads in
+# `offOnLeaving` that are on turn off, and the iPhone is told which. Only on the change: one
 # turned on from the Home app or Siri while away stays on, and nothing turns
 # back on on arriving.
 #
@@ -59,6 +59,9 @@ let
 
   mode = "input_select.house_mode";
   away = "Away";
+  # Vacation (./vacation.nix) turns the set off too; its evening is the
+  # presence simulation's (./presence-simulation.nix), not the pair below.
+  vacation = "Vacation";
 
   # As the front porch's (./automations.nix): 0 to 15 minutes, so the house
   # does not switch at the same minute every day.
@@ -87,7 +90,10 @@ in
         {
           trigger = "state";
           entity_id = mode;
-          to = away;
+          to = [
+            away
+            vacation
+          ];
         }
       ];
       actions = [

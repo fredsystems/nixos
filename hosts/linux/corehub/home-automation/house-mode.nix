@@ -1,13 +1,14 @@
-# House mode: Away, Home or Asleep, and what it does to the indoor
+# House mode: Away, Home, Asleep or Vacation, and what it does to the indoor
 # cameras. agent-docs/plans/PLAN_06_HOME_ASSISTANT.md, "House mode" and
-# 6.15-6.17.
+# 6.15-6.17; Vacation is agent-docs/plans/PLAN_15_VACATION_MODE.md.
 #
 # The indoor cameras' review alerts and detections are off in Home and
 # on in the other two modes. Detection and recording are never touched.
 # Modes change through Good Night and Good Morning (./automations.nix), by
 # hand in Home Assistant, and with person.fred (6.13): Away once he has
 # been out of the home zone for 5 minutes, Home when he comes back
-# while away, whatever the hour.
+# while away or on Vacation, whatever the hour. Vacation is only ever
+# chosen by hand.
 #
 # The person follows the iPhone only (declared below). A person takes the
 # latest report among its trackers, and the iPad, which stays home, would
@@ -42,12 +43,21 @@ let
   ]) indoor;
 
   # The plan's away, home_awake and home_sleep, under the names the UI
-  # shows, which are the selector's actual values.
+  # shows, which are the selector's actual values. Vacation is Away for a
+  # long absence (agent-docs/plans/PLAN_15_VACATION_MODE.md, ./vacation.nix):
+  # armed the same way, but leaving and Good Night do not replace it.
   modes = {
     away = "Away";
     awake = "Home";
     asleep = "Asleep";
+    vacation = "Vacation";
   };
+
+  # The modes in which the house is armed because Fred is gone.
+  absent = [
+    modes.away
+    modes.vacation
+  ];
 
   mode = "input_select.house_mode";
   expiry = "timer.house_awake_expiry";
@@ -121,6 +131,7 @@ in
         away
         awake
         asleep
+        vacation
       ];
     };
 
@@ -251,10 +262,10 @@ in
         ];
       }
 
-      # Away arms the alarm STAY, never AWAY: AWAY would turn on the indoor
-      # motion sensors, and the pets stay home (owner, 2026-11-27). Fires on
-      # leaving and on choosing Away by hand; an alarm already armed is
-      # left as it is.
+      # Away and Vacation arm the alarm STAY, never AWAY: AWAY would turn on
+      # the indoor motion sensors, and the pets stay home (owner,
+      # 2026-11-27). Fires on leaving and on choosing either by hand; an
+      # alarm already armed is left as it is.
       {
         id = "house_mode_away_arms";
         alias = "House mode: arm the alarm (stay) when Away";
@@ -265,7 +276,7 @@ in
           {
             trigger = "state";
             entity_id = mode;
-            to = modes.away;
+            to = absent;
           }
           # A panel that was unavailable when the house went Away is armed
           # once it is back; otherwise it would stay disarmed for the whole
@@ -283,7 +294,7 @@ in
           {
             condition = "state";
             entity_id = mode;
-            state = modes.away;
+            state = absent;
           }
           {
             condition = "state";
@@ -308,8 +319,8 @@ in
             "if" = [
               {
                 condition = "template";
-                # Still Away: arriving meanwhile disarms on purpose.
-                value_template = "{{ is_state('${mode}', '${modes.away}') and not is_state('${alarm}', 'armed_home') }}";
+                # Still gone: arriving meanwhile disarms on purpose.
+                value_template = "{{ states('${mode}') in ${builtins.toJSON absent} and not is_state('${alarm}', 'armed_home') }}";
               }
             ];
             "then" = [
@@ -317,7 +328,7 @@ in
                 action = "notify.mobile_app_iphone";
                 data = {
                   title = "Alarm not armed";
-                  message = "The house went Away but after 3 minutes the alarm is {{ states('${alarm}') }}. Arm it from the Alarm.com app.";
+                  message = "The house went {{ states('${mode}') }} but after 3 minutes the alarm is {{ states('${alarm}') }}. Arm it from the Alarm.com app.";
                   data.push.interruption-level = "time-sensitive";
                 };
                 continue_on_error = true;
@@ -369,7 +380,8 @@ in
       }
 
       # Home is for when Fred is home: chosen on the dashboard while he is
-      # away, it goes back to Away (and house_mode_apply never disarmed).
+      # away, it goes back to Vacation if it came from there, otherwise to
+      # Away (and house_mode_apply never disarmed).
       {
         id = "house_mode_home_needs_fred";
         alias = "House mode: Home needs Fred home";
@@ -388,15 +400,18 @@ in
         ];
         actions = [
           {
+            variables.back = "{{ '${modes.vacation}' if trigger.from_state.state == '${modes.vacation}' else '${modes.away}' }}";
+          }
+          {
             action = "input_select.select_option";
             target.entity_id = mode;
-            data.option = modes.away;
+            data.option = "{{ back }}";
           }
           {
             action = "notify.mobile_app_iphone";
             data = {
               title = "House stays armed";
-              message = "Home can only be chosen while you are home; the house is back to Away.";
+              message = "Home can only be chosen while you are home; the house is back to {{ back }}.";
             };
             continue_on_error = true;
           }
@@ -437,13 +452,14 @@ in
                  and ${knownAway}
                  and now() - states.zone.home.last_changed > timedelta(minutes=5) }}'';
           }
+          # Vacation is already gone, and must not become an afternoon Away.
           {
             condition = "not";
             conditions = [
               {
                 condition = "state";
                 entity_id = mode;
-                state = modes.away;
+                state = absent;
               }
             ];
           }
@@ -457,8 +473,9 @@ in
         ];
       }
 
-      # Arriving disarms, at any hour; Good Night arms again for the night,
-      # and the 18 h expiry backs that up.
+      # Arriving disarms, at any hour, and ends Vacation as well as Away
+      # (owner, 2026-12-18); Good Night arms again for the night, and the
+      # 18 h expiry backs that up.
       {
         id = "house_mode_arrive";
         alias = "House mode: home awake when Fred arrives";
@@ -482,7 +499,7 @@ in
           {
             condition = "state";
             entity_id = mode;
-            state = modes.away;
+            state = absent;
           }
         ];
         actions = [
