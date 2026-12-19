@@ -94,7 +94,7 @@
 
       adsbUltrafeeder = "ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:telegraf-build-1005@sha256:7bec0be58b0fbdad2f54dce44186803164258d402f5693137aa66ab9951d6ff7";
 
-      dump978 = "ghcr.io/sdr-enthusiasts/docker-dump978:telegraf-build-820@sha256:99e8bc5f4b1258b7383cc4e06d5513519a6527439eda7c966445edde1d7a5abb";
+      dump978 = "ghcr.io/sdr-enthusiasts/docker-dump978:telegraf-build-821@sha256:8cb4a0ebb1f871fe17da08ba4cb93d925d06aacfa986d3eb33f4d2320835a17f";
 
       adsbhub = "ghcr.io/sdr-enthusiasts/docker-adsbhub:latest-build-548@sha256:f00c3e9c58ba16ef1667ea3e7699c0443b2619699c9d1eab8b1d8c643d044b28";
 
