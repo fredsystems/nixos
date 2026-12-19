@@ -179,6 +179,9 @@
       "sdr-enthusiasts/docker-planefence#381"
       "sdr-enthusiasts/docker-shipfeeder#320"
       "sdr-enthusiasts/docker-shipfeeder#230"
+      "sdr-enthusiasts/plane-alert-db#892"
+      "sdr-enthusiasts/plane-alert-db#894"
+      "sdr-enthusiasts/plane-alert-db#891"
     ];
 
     tokenFile = config.sops.secrets.github_pat_public_ro.path;
