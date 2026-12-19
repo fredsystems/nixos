@@ -64,7 +64,9 @@ if [ -n "$asset" ]; then
 	[[ "$asset" =~ ^[A-Za-z0-9_.-]+$ ]] || die "unexpected asset in $pin_file: $asset"
 	jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset)' <<<"$release" >/dev/null ||
 		die "release $tag has no asset named $asset"
-	url="https://github.com/${repo}/releases/download/${tag}/${asset}"
+	# v${version}, not ${tag}: the same URL custom-component.nix fetches, so a
+	# release tagged without the "v" fails here, before the pin is written.
+	url="https://github.com/${repo}/releases/download/v${version}/${asset}"
 	echo "prefetching ${url}..."
 	hash="$(nix store prefetch-file --unpack --json "$url" | jq -er .hash)" ||
 		die "could not prefetch $url"
