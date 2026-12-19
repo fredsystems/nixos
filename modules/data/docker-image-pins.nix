@@ -98,7 +98,7 @@
 
       adsbhub = "ghcr.io/sdr-enthusiasts/docker-adsbhub:latest-build-548@sha256:f00c3e9c58ba16ef1667ea3e7699c0443b2619699c9d1eab8b1d8c643d044b28";
 
-      flightradar24 = "ghcr.io/sdr-enthusiasts/docker-flightradar24:latest-build-877@sha256:ea7740a73b80f8c0732e273b845d9263dad1edb796beb919b8b7c6ee486255c6";
+      flightradar24 = "ghcr.io/sdr-enthusiasts/docker-flightradar24:latest-build-878@sha256:876b92ef72061449d4935657f824a8964f15d0a78740233eefd010495ff24656";
 
       piaware = "ghcr.io/sdr-enthusiasts/docker-piaware:latest-build-684@sha256:3d14a1b29c262738f2483969cefcdb7316949a49be5f2baa11ac96af1ce75c83";
 
