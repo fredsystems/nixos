@@ -79,7 +79,7 @@
       tar1090 = "ghcr.io/sdr-enthusiasts/docker-tar1090:telegraf-build-1520@sha256:42a57f7fdb9e0a665aa8991fd6490484537829c6111fd0d459f9cdb870b3e602";
 
       # Shared verbatim: adsbhub + fredvps.
-      acarsRouter = "ghcr.io/sdr-enthusiasts/acars_router:latest-build-604@sha256:13f2f985cfd1329cecc28c05d21edee792035bd87229575b27bd42b86e825fc9";
+      acarsRouter = "ghcr.io/sdr-enthusiasts/acars_router:latest-build-606@sha256:2b520acfa8026c6a745623619d5237acab9442515f8e25e4edd293bbaeb14734";
 
       acarshub = "ghcr.io/sdr-enthusiasts/docker-acarshub:latest-build-1535@sha256:8e09a7ab061d2beeeb4cc8fd36acb8d524085dd23f65306244599a5bd52b2b28";
 
