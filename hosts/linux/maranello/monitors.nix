@@ -9,9 +9,12 @@
 #   │ (-2560, -1440)         │ (0, -1440)             │
 #   ├────────────────────────┼────────────────────────┤
 #   │ bottom-left            │ bottom-right           │
-#   │ DP-3     / SALMQS105752│ DP-2     / SCLMQS041662│
+#   │ DP-2     / W8LMQV026228│ DP-3     / SCLMQS041662│
 #   │ (-2560, 0)             │ (0, 0)                 │
 #   └────────────────────────┴────────────────────────┘
+#
+# Connector names (DP-n) follow whichever GPU port a cable is in and have
+# swapped before; outputs are matched by serial, so only the serials matter.
 #
 # Note: Hyprland's runtime auto-arrangement of overlapping/missing-coord
 # monitors does NOT reflect physical reality on this host -- the coords
@@ -43,8 +46,8 @@
     y = -1440;
   };
 
-  # Bottom-left (DP-3)
-  "ASUSTek COMPUTER INC VG27A SALMQS105752" = {
+  # Bottom-left (DP-2). Replaced 2026-12; the old panel was SALMQS105752.
+  "ASUSTek COMPUTER INC VG27A W8LMQV026228" = {
     width = 2560;
     height = 1440;
     refresh = 144.0;
@@ -54,7 +57,7 @@
     y = 0;
   };
 
-  # Bottom-right (DP-2)
+  # Bottom-right (DP-3)
   "ASUSTek COMPUTER INC VG27A SCLMQS041662" = {
     width = 2560;
     height = 1440;

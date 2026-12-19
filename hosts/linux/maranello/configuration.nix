@@ -87,7 +87,7 @@ in
 
           # The Mac's monitor sits to the right of the 2x2 grid of 27" panels
           # described in ./monitors.nix. Note that the barrier spans the right
-          # edge of the WHOLE layout, i.e. both DP-1 (top-right) and DP-2
+          # edge of the WHOLE layout, i.e. both DP-1 (top-right) and DP-3
           # (bottom-right) -- 2880px of it -- not just the panel the Mac is
           # level with.
           position = "right";
