@@ -108,7 +108,7 @@
 
       radarvirtuel = "ghcr.io/sdr-enthusiasts/docker-radarvirtuel:latest-build-826@sha256:f881cb8712b2b410a2f9dd651059ec07f49a10c608b9398ba6c106a5b3bfb9e4";
 
-      airnavradar = "ghcr.io/sdr-enthusiasts/docker-airnavradar:latest-build-906@sha256:d8a298495277a176f70b178ce2ff749203ac24a8e07c0e5760ee71aa39fe5a29";
+      airnavradar = "ghcr.io/sdr-enthusiasts/docker-airnavradar:latest-build-907@sha256:771f9fbd6a4434e1ab5905ad22ac75b800b78edc208cc7320d1026e6163dbb03";
 
       openskyNetwork = "ghcr.io/sdr-enthusiasts/docker-opensky-network:latest-build-863@sha256:560f3b5eebd86cea56c0a411951b92a8ad4ed6cc89cf4b6e53b3df58f557358d";
 
