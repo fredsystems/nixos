@@ -362,11 +362,18 @@ run in each mode.
 ### 15.7 -- Presence simulation
 
 Scope: `hosts/linux/corehub/home-automation/presence-simulation.nix`
-(new), `default.nix`, and the dashboard (a card listing today's plan).
+(new), `default.nix`, the dashboard (a card listing today's plan), and a
+new `presence-simulation` flake check, built in `lint.yaml`.
 
-**The plan for each day,** chosen at 00:05 and at start if not yet chosen
-for today, into `input_datetime` helpers. `R(a, b)` is a uniform random
-time between a and b.
+**The plan for each day** is chosen at 00:00:30, and at start only if
+the restored plan is not today's. As built, it is not a set of
+`input_datetime` helpers: it is one trigger-based template sensor,
+`sensor.presence_simulation_plan`. Its state is the date and its
+`events` attribute is a sorted list of `{m, on, off}`, where `m` is
+minutes after midnight. Trigger-based template entities restore across
+restarts, so this survives a restart just as helpers would, with one
+entity instead of about fifteen. `R(a, b)` is a uniform random time
+between a and b.
 
 **Light sets:**
 
@@ -387,7 +394,8 @@ purpose: real days include sleeping in and staying up late (owner,
   later.
 - **Leave:** all off 35-55 min after the wake, so a late wake moves the
   leave with it.
-- **Return:** living on at R(14:30, 15:15); suite on 2-5 min later.
+- **Return:** living and the Entrance Hallway Light on at R(14:30, 15:15);
+  suite on 2-5 min later; the entrance off 10-60 min after the return.
 - **Office:** on with probability 0.7, 10-30 min after the return, for
   60-240 min.
 - **Back porch:** 1 or 2 blips of 2-3 min each, in R(17:00, 19:30).
@@ -397,8 +405,10 @@ purpose: real days include sleeping in and staying up late (owner,
 
 **Saturday:**
 
-- **Wake:** morning on at R(04:40, 06:15); office on 5-10 min later.
-- **Living** off at R(09:45, 10:45), then on again at R(16:45, 17:30).
+- **Wake:** morning on at R(04:40, 06:15); Master Bathroom on 3-6 min
+  later; office on 5-10 min later.
+- **Living,** with Living Room Lamp 2 and the Upstairs Hallway Light,
+  off at R(09:45, 10:45); living on again at R(16:45, 17:30).
 - **Laundry Room Light:** probability 0.4, on in R(15:30, 17:00) for
   60-180 min.
 - **Back porch:** 1 or 2 blips.
@@ -408,25 +418,39 @@ purpose: real days include sleeping in and staying up late (owner,
 
 - **Wake:** as Saturday.
 - **Midday:** all but the suite off at R(12:30, 14:00), then living on at
-  R(14:00, 15:00).
+  R(14:00, 15:00). The office comes on 0-10 min after the living lights
+  and goes off at R(16:30, 18:00), as in the history.
 - **Laundry Room Light:** probability 0.5, on in R(15:30, 17:00) for
   60-180 min.
+- **Back porch:** 1 or 2 blips.
 - **Good Night:** R(19:15, 21:00).
 - **Night blip:** probability 0.3.
 
 **Rules:**
 
-- Every action checks that the mode is still Vacation.
-- An action whose time has already passed when it is chosen at start is
-  skipped, except an "off" for lights that are on.
-- An assertion fails the build if a light that is not declared is named.
+- **Every minute while on Vacation,** one automation works out from
+  today's events up to now which lights should be on, and switches any
+  that differ. It reconciles state rather than replaying events, so a
+  restart, a missed minute or a light that did not respond is corrected
+  a minute later. This replaces "skip past actions at start". The cost:
+  on Vacation a light switched by hand changes back within a minute.
+- An assertion fails the build if a light that is not declared is named,
+  or if the Front Porch Light, the Front Door Floodlight or the Server
+  Room Light is.
 
 The owner confirmed the weekend model from the one weekend recorded
 (2026-12-18). The 60-day history from 15.1 is for re-tuning before a
 later trip, not this one.
 
-Verification: the templates check, corehub evaluates, and a dry run that
-renders the plan's template for each weekday.
+Verification:
+
+- The templates check, and corehub evaluates.
+- The `presence-simulation` check draws 400 plans for each weekday with
+  jinja2. Each must be sorted and use only the set's lights; wake and
+  Good Night must fall in their windows; everything must be off just
+  after Good Night and at midnight; workdays must be dark at noon and
+  weekends lit at 09:00; and there must be at least 20 distinct wake and
+  Good Night times. Narrowing a window in the check makes it fail.
 
 ### 15.8 -- Readiness check on entering Vacation
 

@@ -1877,6 +1877,20 @@
           ${python}/bin/python3 ${./ha-templates-check.py} ${configuration} ${lib.escapeShellArgs dashboards}
           touch $out
         '';
+      # corehub's presence simulation (Plan 15, 15.7) draws a plan for each
+      # weekday that looks like the owner's day: in its windows, dark at noon
+      # on workdays, everything off by midnight, and never the same twice.
+      presence-simulation =
+        let
+          python = pkgs.python3.withPackages (ps: [ ps.jinja2 ]);
+          spec = pkgs.writeText "presence-simulation.json" (
+            builtins.toJSON self.nixosConfigurations.corehub.config.homeAutomation.presenceSimulation
+          );
+        in
+        pkgs.runCommand "presence-simulation" { } ''
+          ${python}/bin/python3 ${./presence-simulation-check.py} ${spec}
+          touch $out
+        '';
       # corehub's Home Assistant is US customary with temperatures in Celsius
       # (hosts/linux/corehub/home-automation/home-assistant.nix): its patched
       # US_CUSTOMARY_SYSTEM must say Celsius, and nothing else may move.
