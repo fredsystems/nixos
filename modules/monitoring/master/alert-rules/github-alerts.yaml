@@ -38,6 +38,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "CI failing on {{ $labels.org }}/{{ $labels.repo }}"
           description: "Workflow {{ $labels.workflow }} last failed on the default branch of {{ $labels.org }}/{{ $labels.repo }}."
@@ -54,6 +55,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "GitHub auto-disabled {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
           description: "GitHub disabled this workflow after 60 days of repository inactivity. It is no longer running. Re-enable it in the Actions tab, or push to the repository."
@@ -105,6 +107,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Scheduled workflow {{ $labels.workflow }} has not run in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Last run was {{ $value | humanizeDuration }} ago, well past its configured schedule interval plus the delay GitHub normally adds to scheduled runs."
@@ -127,6 +130,7 @@ groups:
         for: 1h
         labels:
           severity: info
+          vacation: mute
         annotations:
           summary: "PR #{{ $labels.number }} failing checks in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Checks on pull request #{{ $labels.number }} by {{ $labels.author }} are failing, so it cannot merge."
@@ -142,6 +146,7 @@ groups:
         for: 6h
         labels:
           severity: info
+          vacation: mute
         annotations:
           summary: "PR #{{ $labels.number }} is green and waiting to merge in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Checks pass and there are no conflicts, but auto-merge is not enabled, so #{{ $labels.number }} needs a manual merge."
@@ -159,6 +164,7 @@ groups:
         for: 1h
         labels:
           severity: info
+          vacation: mute
         annotations:
           summary: "PR #{{ $labels.number }} open {{ $value | humanizeDuration }} in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Pull request #{{ $labels.number }} by {{ $labels.author }} has been open for over 30 days."
@@ -174,6 +180,7 @@ groups:
         for: 10m
         labels:
           severity: critical
+          vacation: mute
         annotations:
           summary: "github-ci-exporter is not responding"
           description: "Prometheus cannot scrape the GitHub CI exporter on {{ $labels.hostname }}. All CI visibility is blind."
@@ -186,6 +193,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "github-ci-exporter cannot collect from GitHub"
           description: "Collection cycles have been failing for 30 minutes. Displayed CI state is stale. Check the token and GitHub's status."
@@ -199,6 +207,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "github-ci-exporter data is stale"
           description: "No successful collection cycle for {{ $value | humanizeDuration }}, despite the exporter being reachable."
@@ -211,6 +220,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "github-ci-exporter skipped a cycle to protect the API budget"
           description: "The remaining GitHub API budget could not cover a full sweep, so collection was skipped. CI state is not being refreshed."
@@ -223,6 +233,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "GitHub API budget low for {{ $labels.resource }}"
           description: "Only {{ $value }} requests remain in the {{ $labels.resource }} pool. The exporter will start skipping cycles as it approaches its reserve."
@@ -249,6 +260,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "github-ci-exporter's workflow scheduler has stopped"
           description: "The scheduler has not completed a tick for {{ $value | humanizeDuration }}. Nothing it owns is being dispatched."
@@ -263,6 +275,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Scheduler gave up on {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Scheduler job {{ $labels.scheduler_job }} ended {{ $labels.value }}: every attempt failed for reasons that were GitHub's, or GitHub could not be asked whether its run existed. It will try again at its next occurrence; dispatch it by hand if that is too long to wait."
@@ -275,6 +288,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "GitHub rejected dispatching {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Scheduler job {{ $labels.scheduler_job }} could not dispatch. Check the job's inputs and ref against the workflow's workflow_dispatch block, and the exporter's log for GitHub's reason."
@@ -290,6 +304,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Scheduler cannot run {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Scheduler job {{ $labels.scheduler_job }} is not schedulable there: {{ $labels.value }}."
@@ -312,6 +327,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Scheduled {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }} has not finished"
           description: "Scheduler job {{ $labels.scheduler_job }}'s occurrence has been in progress for {{ $value | humanizeDuration }}. Check /scheduler.json on corehub for its phase."
@@ -328,6 +344,7 @@ groups:
         for: 5m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Scheduler skipped a missed {{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }}"
           description: "Scheduler job {{ $labels.scheduler_job }} came due while the exporter was down and is past its catch-up window. Dispatch it by hand if this cycle matters."
@@ -342,6 +359,7 @@ groups:
         for: 48h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "{{ $labels.workflow }} in {{ $labels.org }}/{{ $labels.repo }} is scheduled twice"
           description: "The scheduler is live for job {{ $labels.scheduler_job }}, but the workflow file still has a schedule: block, so GitHub runs it as well. Remove the block."
@@ -394,6 +412,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Flake input {{ $labels.input }} in {{ $labels.repo }} has been behind for {{ $value | humanizeDuration }}"
           description: "Bumping it changes source, it is past its maximum age in .github/flake-input-policy.json, and no update-{{ $labels.input }} PR is open."
@@ -416,6 +435,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Update PR #{{ $labels.number }} for {{ $labels.input }} is stuck in {{ $labels.repo }}"
           description: "update-{{ $labels.input }} has been open for over 3 days with failing checks."
@@ -431,6 +451,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "{{ $labels.path }} in {{ $labels.repo }} follows end-of-life channel {{ $labels.channel }}"
           description: "nixos_channel_current is 0 for {{ $labels.channel }}. Move the ref to a supported channel; flake updates cannot leave it on their own."
@@ -448,6 +469,7 @@ groups:
         for: 1h
         labels:
           severity: info
+          vacation: mute
         annotations:
           summary: "{{ $labels.path }} in {{ $labels.repo }} follows superseded channel {{ $labels.channel }}"
           description: "A newer NixOS stable release is out and {{ $labels.channel }} is deprecated (still supported until EOL). Plan the stable bump: see the nixos-stable-channel-bump skill."
@@ -466,6 +488,7 @@ groups:
         for: 1h
         labels:
           severity: info
+          vacation: mute
         annotations:
           summary: "NixOS channel {{ $labels.channel }} has not moved in {{ $value | humanizeDuration }}"
           description: "Its tested job is failing on Hydra, so the channel is blocked upstream. Inputs following it cannot update until it moves."
@@ -483,6 +506,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "flake-input-watch has not succeeded in {{ $value | humanizeDuration }}"
           description: "Flake input impact and update dispatches are stale. Check the workflow's recent runs in fredsystems/nixos."
@@ -500,6 +524,7 @@ groups:
         for: 6h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "flake-input-watch has no successful run on record"
           description: "github-ci-exporter sees other workflows' successes but none for flake-input-watch in fredsystems/nixos, so flake input impact is not being published. Check the workflow's runs."

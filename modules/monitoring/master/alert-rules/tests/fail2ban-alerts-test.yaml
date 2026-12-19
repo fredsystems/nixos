@@ -37,6 +37,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               hostname: fredvps
               instance: fredvps.tailc21fc7.ts.net:9100
               job: node
@@ -81,6 +82,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
               role: agent
             exp_annotations:
@@ -113,6 +115,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
               role: agent
             exp_annotations:
@@ -150,6 +153,7 @@ tests:
           # notification names the host it is talking about.
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
             exp_annotations:
               summary: "fail2ban ban metrics are missing entirely from fredvps"
@@ -181,6 +185,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
               role: agent
             exp_annotations:
@@ -219,6 +224,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
               jail: port-decoy
               role: agent
@@ -309,6 +315,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
             exp_annotations:
               summary: "fail2ban standing ban count is far above steady state on fredvps"
@@ -331,6 +338,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: fredvps
             exp_annotations:
               summary: "fail2ban standing ban count is far above steady state on fredvps"
@@ -363,6 +371,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               hostname: fredvps
               jail: recidive
               role: agent

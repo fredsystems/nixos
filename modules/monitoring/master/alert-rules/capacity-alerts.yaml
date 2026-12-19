@@ -51,6 +51,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Disk predicted to fill within 24h on {{ $labels.hostname }} ({{ $labels.mountpoint }})"
           description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.hostname }} is below 30% free and, at its current 6h fill rate, is projected to run out of space within 24 hours."
@@ -100,6 +101,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Systemd timer {{ $labels.name }} is stale on {{ $labels.hostname }}"
           description: "The timer {{ $labels.name }} on {{ $labels.hostname }} has not triggered in over 72 hours. Every non-weekly timer in this fleet runs at least every 36 hours, so this timer has almost certainly stopped firing."
@@ -141,6 +143,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Network errors on {{ $labels.hostname }} ({{ $labels.device }})"
           description: "Interface {{ $labels.device }} on {{ $labels.hostname }} has recorded more than 10 receive or transmit errors in 15 minutes. Fleet baseline for this counter is zero, so this indicates a cable, port, or link-layer fault."
@@ -185,6 +188,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Sustained high load on {{ $labels.hostname }}"
           description: "The 15-minute load average on {{ $labels.hostname }} has been more than 4x its CPU count for 15 minutes. The run queue is growing faster than the host can drain it."

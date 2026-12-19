@@ -73,6 +73,11 @@ in
           internal_url = url;
         };
 
+        # 60 days rather than the default 10: the presence simulation
+        # (./presence-simulation.nix) is modelled on the owner's own light
+        # history, and re-tuning it needs more than one weekend of it.
+        # About 190 MB per 10 days (2026-12-18). agent-docs/plans/PLAN_15_VACATION_MODE.md.
+        recorder.purge_keep_days = 60;
       };
     };
 

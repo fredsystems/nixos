@@ -35,6 +35,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               org: fredsystems
               repo: frext
               workflow: CI
@@ -53,6 +54,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               org: fredsystems
               repo: zabbid
               workflow: CI
@@ -139,6 +141,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               org: fredsystems
               repo: fred-cal
               workflow: update-flakes
@@ -194,6 +197,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               org: sdr-enthusiasts
               repo: docker-xng
               workflow: update-flakes
@@ -278,6 +282,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               org: sdr-enthusiasts
               repo: docker-shipfeeder
               workflow: Deploy on aiscatcher changes
@@ -320,6 +325,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               org: fredsystems
               repo: fred-cal
               workflow: update-flakes
@@ -343,6 +349,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: info
+              vacation: mute
               org: fredsystems
               repo: github-ci-exporter
               number: "8"
@@ -394,6 +401,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: info
+              vacation: mute
               org: sdr-enthusiasts
               repo: plane-alert-db
               number: "854"
@@ -448,6 +456,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: info
+              vacation: mute
               org: fredsystems
               repo: nixos
               number: "1615"
@@ -510,6 +519,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: mute
               job: github-ci
               instance: 127.0.0.1:9418
               hostname: corehub
@@ -536,6 +546,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: github-ci
               instance: 127.0.0.1:9418
             exp_annotations:
@@ -563,6 +574,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: github-ci
               instance: 127.0.0.1:9418
             exp_annotations:
@@ -582,6 +594,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               resource: core
               job: github-ci
               instance: 127.0.0.1:9418
@@ -615,6 +628,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: github-ci
               instance: 127.0.0.1:9418
             exp_annotations:
@@ -636,6 +650,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               job: github-ci
               instance: 127.0.0.1:9418
             exp_annotations:
@@ -671,6 +686,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: sdr-enthusiasts-weekly
               org: sdr-enthusiasts
               repo: docker-tar1090
@@ -692,6 +708,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: nixos-flake-input-watch
               org: fredsystems
               repo: nixos
@@ -713,6 +730,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: nixos-update-flakes-auto
               org: fredsystems
               repo: nixos
@@ -737,6 +755,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: zabbid
               org: fredsystems
               repo: zabbid
@@ -776,6 +795,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: nixos-fleet-manifest
               org: fredsystems
               repo: nixos
@@ -829,6 +849,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: nixos-cve-scan
               org: fredsystems
               repo: nixos
@@ -869,6 +890,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               scheduler_job: zabbid
               org: fredsystems
               repo: zabbid

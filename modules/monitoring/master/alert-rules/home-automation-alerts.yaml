@@ -28,6 +28,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "{{ $labels.name }} is not running on {{ $labels.hostname }}"
           description: "{{ $labels.name }} has not been active for 5 minutes. Home Assistant, zwave-js and Mosquitto together are the house's lighting control; home-assistant-reconciler not being active means the declared configuration was not applied. See hosts/linux/corehub/home-automation."
@@ -37,6 +38,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Home Assistant's metrics are not scrapeable on {{ $labels.hostname }}"
           description: "The /api/prometheus endpoint has not answered for 10 minutes, so the battery and lock alerts in this group cannot fire."
@@ -50,6 +52,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }} battery is at {{ $value }}%"
           description: "{{ $labels.entity }} has reported under 25% for an hour. Replace its batteries soon."
@@ -59,6 +62,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }} battery is at {{ $value }}%"
           description: "{{ $labels.entity }} has reported under 10% for 15 minutes. Replace its batteries now; it may stop responding at any time."
@@ -68,6 +72,7 @@ groups:
         for: 1m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }}"
           description: "{{ $labels.entity }} reports the bolt jammed: the door may not be locked. Check it."
@@ -80,6 +85,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "{{ $labels.friendly_name }} is unreachable"
           description: "{{ $labels.entity }} has been unavailable in Home Assistant for 30 minutes: out of Z-Wave reach, flat batteries, or zwave-js down. It cannot be locked remotely."
@@ -93,6 +99,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "Alarm.com reports a low battery ({{ $labels.friendly_name }})"
           description: "{{ $labels.entity }} has been on for an hour. Check the Alarm.com app for which sensor, or the panel's backup battery, and replace it."
@@ -102,6 +109,7 @@ groups:
         for: 15m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "The alarm panel is not responding to Alarm.com"
           description: "Alarm.com has reported the panel not responding for 15 minutes: it cannot be armed or disarmed remotely, and monitoring may not reach it. Check the panel's power and its cellular or network connection."
@@ -111,6 +119,57 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: keep
         annotations:
           summary: "The alarm panel has lost AC power"
           description: "Alarm.com has reported an AC failure for 15 minutes: the panel is running on its backup battery. Check its power supply and outlet."
+
+      # Indoor temperature from the ecobee's sensors
+      # (hosts/linux/corehub/home-automation/climate.nix), in Celsius
+      # (Plan 12). Always on, not only on Vacation: a furnace that has quit in
+      # a Denver winter freezes pipes whether or not anyone is home
+      # (agent-docs/plans/PLAN_15_VACATION_MODE.md, owner 2026-12-18). The
+      # house has run 15.8-26.6 C, so 10 C is well outside normal.
+      - alert: IndoorTemperatureLow
+        expr: homeassistant_sensor_temperature_celsius{entity=~"sensor\\.(main_floor|office|master_bedroom|server_room)_temperature"} < 10
+        for: 30m
+        labels:
+          severity: warning
+          vacation: keep
+        annotations:
+          summary: '{{ $labels.friendly_name }} is {{ $value | printf "%.1f" }} C'
+          description: "{{ $labels.entity }} has been under 10 C for 30 minutes. The heating may have failed; pipes start to be at risk below about 5 C."
+
+      - alert: IndoorTemperatureCritical
+        expr: homeassistant_sensor_temperature_celsius{entity=~"sensor\\.(main_floor|office|master_bedroom|server_room)_temperature"} < 7
+        for: 15m
+        labels:
+          severity: critical
+          vacation: keep
+        annotations:
+          summary: '{{ $labels.friendly_name }} is {{ $value | printf "%.1f" }} C'
+          description: "{{ $labels.entity }} has been under 7 C for 15 minutes. The heating has very likely failed and pipes are at risk of freezing. Check the ecobee and the furnace, or get someone to the house."
+
+      # The servers' own heat. The room has run 20-24 C.
+      - alert: ServerRoomTemperatureHigh
+        expr: homeassistant_sensor_temperature_celsius{entity="sensor.server_room_temperature"} > 30
+        for: 30m
+        labels:
+          severity: warning
+          vacation: keep
+        annotations:
+          summary: 'The server room is {{ $value | printf "%.1f" }} C'
+          description: "{{ $labels.entity }} has been over 30 C for 30 minutes. Check the room's ventilation and fan."
+
+      # The two rules above are blind while the ecobee's sensors are
+      # unavailable (the ecobee offline, its cloud unreachable, or a power
+      # cut), so say so.
+      - alert: IndoorTemperatureUnavailable
+        expr: homeassistant_entity_available{entity=~"sensor\\.(main_floor|office|master_bedroom|server_room)_temperature"} == 0
+        for: 2h
+        labels:
+          severity: warning
+          vacation: keep
+        annotations:
+          summary: "{{ $labels.friendly_name }} is unavailable"
+          description: "{{ $labels.entity }} has been unavailable for 2 hours, so the indoor temperature alerts cannot fire for it. Check the ecobee and its connection."

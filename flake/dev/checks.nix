@@ -46,6 +46,7 @@
         runtimeInputs = [
           pkgs.prometheus.cli
           pkgs.coreutils
+          (pkgs.python3.withPackages (ps: [ ps.pyyaml ]))
         ];
         text = ''
           rules_dir="modules/monitoring/master/alert-rules"
@@ -54,6 +55,24 @@
             echo "error: $rules_dir not found (run from the repository root)" >&2
             exit 1
           fi
+
+          # Every alert must say whether it is delivered while the house is on
+          # Vacation (agent-docs/plans/PLAN_15_VACATION_MODE.md), so a new
+          # alert is a decision, not silently muted or silently kept. The Loki
+          # rules get theirs where loki-ruler.nix builds them.
+          echo "==> vacation labels"
+          python3 - "$rules_dir"/*.yaml <<'EOF'
+          import sys, yaml
+          bad = []
+          for path in sys.argv[1:]:
+              for group in (yaml.safe_load(open(path)) or {}).get("groups", []):
+                  for rule in group.get("rules", []):
+                      if "alert" in rule and (rule.get("labels") or {}).get("vacation") not in ("keep", "mute"):
+                          bad.append(f"{path}: {rule['alert']}")
+          if bad:
+              print("These alerts need the label vacation: keep or vacation: mute:", *bad, sep="\n  ", file=sys.stderr)
+              sys.exit(1)
+          EOF
 
           # A scratch copy: the tree is read-only inside the flake check.
           work="$(mktemp -d)"
@@ -1856,6 +1875,20 @@
         in
         pkgs.runCommand "home-assistant-templates" { } ''
           ${python}/bin/python3 ${./ha-templates-check.py} ${configuration} ${lib.escapeShellArgs dashboards}
+          touch $out
+        '';
+      # corehub's presence simulation (Plan 15, 15.7) draws a plan for each
+      # weekday that looks like the owner's day: in its windows, dark at noon
+      # on workdays, everything off by midnight, and never the same twice.
+      presence-simulation =
+        let
+          python = pkgs.python3.withPackages (ps: [ ps.jinja2 ]);
+          spec = pkgs.writeText "presence-simulation.json" (
+            builtins.toJSON self.nixosConfigurations.corehub.config.homeAutomation.presenceSimulation
+          );
+        in
+        pkgs.runCommand "presence-simulation" { } ''
+          ${python}/bin/python3 ${./presence-simulation-check.py} ${spec}
           touch $out
         '';
       # corehub's Home Assistant is US customary with temperatures in Celsius

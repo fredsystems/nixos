@@ -9,6 +9,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: mute
         annotations:
           summary: "Docker systemd unit {{ $labels.name }} is restarting repeatedly"
           description: "Systemd restarted {{ $labels.name }} more than 3 times in 10 minutes."
@@ -55,6 +56,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Container {{ $labels.name }} on {{ $labels.hostname }} reports unhealthy"
           description: "The container's own HEALTHCHECK has been failing for 10 minutes, and it started long enough ago that this is not its start_period."

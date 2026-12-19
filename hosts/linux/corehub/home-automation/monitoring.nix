@@ -1,7 +1,8 @@
 # Home Assistant device health in Prometheus, for the alerts in
 # modules/monitoring/master/alert-rules/home-automation-alerts.yaml: battery
-# levels, the front door lock being jammed or unreachable, and the Alarm.com
-# panel's trouble flags.
+# levels, the front door lock being jammed or unreachable, the Alarm.com
+# panel's trouble flags, indoor temperatures, and whether the house is on
+# Vacation.
 #
 # Home Assistant's prometheus integration serves /api/prometheus. It is
 # scraped over loopback by corehub's own Prometheus, so it needs no token
@@ -36,6 +37,15 @@ in
           "binary_sensor.home_panel_low_battery"
           "binary_sensor.home_panel_not_responding"
           "binary_sensor.home_ac_failure"
+          # The house on Vacation (./vacation.nix), which mutes every alert
+          # labelled vacation=mute (alert-rules/meta-alerts.yaml).
+          "binary_sensor.vacation_mode"
+          # The ecobee's temperatures (./climate.nix), for the freeze and
+          # server-room heat alerts (Plan 15).
+          "sensor.main_floor_temperature"
+          "sensor.office_temperature"
+          "sensor.master_bedroom_temperature"
+          "sensor.server_room_temperature"
         ];
       };
     };

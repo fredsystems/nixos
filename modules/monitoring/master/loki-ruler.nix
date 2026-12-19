@@ -420,7 +420,19 @@ let
     ];
   };
 
-  ruleFile = yamlFormat.generate "decoder-logs.yaml" rules;
+  # Every alert here is about the SDR decoders or log shipping, which can
+  # wait out a vacation, so each is labelled `vacation: mute` unless it sets
+  # its own label (agent-docs/plans/PLAN_15_VACATION_MODE.md; the VacationMode
+  # alert and its inhibit rule are in alert-rules/meta-alerts.yaml and
+  # prometheus.nix).
+  withVacationLabel = r: if r ? alert then lib.recursiveUpdate { labels.vacation = "mute"; } r else r;
+
+  ruleFile = yamlFormat.generate "decoder-logs.yaml" (
+    rules
+    // {
+      groups = map (g: g // { rules = map withVacationLabel g.rules; }) rules.groups;
+    }
+  );
 
   # Loki's local ruler storage expects <directory>/<tenant>/<file>.yaml.
   # auth_enabled is false, so the tenant is "fake" -- confirmed by the

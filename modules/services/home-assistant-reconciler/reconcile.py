@@ -904,6 +904,10 @@ class Reconciler:
                 update["area_id"] = area_id
         if spec.get("icon") is not None and entity.get("icon") != spec["icon"]:
             update["icon"] = spec["icon"]
+        # Only the integration's own disabling: one by a person or by
+        # keepEntities is theirs.
+        if spec.get("enable") and entity.get("disabled_by") == "integration":
+            update["disabled_by"] = None
         if spec.get("hidden") is not None:
             hidden_by = "user" if spec["hidden"] else None
             # Only "user" is ours to change; integrations hide entities too.

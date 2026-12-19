@@ -688,6 +688,14 @@ in
                 group_interval = "1m";
                 repeat_interval = "2m";
               }
+              # The vacation switch (alert-rules/meta-alerts.yaml) is not a
+              # notification: it only feeds the inhibit rule below. Matched
+              # before the severity routes so its severity "none" never falls
+              # through to the parent's Pushover receiver.
+              {
+                matchers = [ ''alertname="VacationMode"'' ];
+                receiver = "null";
+              }
               # Fleet-wide deploy-state alerts, grouped by alertname ALONE so a
               # single cause produces a single notification.
               #
@@ -773,6 +781,15 @@ in
                 ''alertname=~"ContainerRestarting|ContainerOOM|ContainerUnhealthy|DockerUnitFlapping|SDRDecoderCrashed|DecoderHeartbeatMissing|UltrafeederNoAircraft|UltrafeederNotReceiving"''
               ];
               equal = [ "hostname" ];
+            }
+            {
+              # Vacation (agent-docs/plans/PLAN_15_VACATION_MODE.md): while the
+              # house is on Vacation, only alerts labelled vacation=keep are
+              # delivered. No `equal`: the switch is fleet-wide. Inhibited
+              # alerts still show in Karma. The Watchdog is labelled keep, so
+              # the healthchecks.io deadman keeps its ping.
+              source_matchers = [ ''alertname="VacationMode"'' ];
+              target_matchers = [ ''vacation="mute"'' ];
             }
           ];
 
@@ -861,6 +878,10 @@ in
                 }
               ];
             }
+
+            # Delivers nothing: for alerts that exist only to inhibit others
+            # (VacationMode).
+            { name = "null"; }
 
             # Deadman sink.
             #

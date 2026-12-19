@@ -97,6 +97,7 @@ groups:
         for: 5m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Endpoint {{ $labels.instance }} is failing its probe"
           description: "Blackbox job {{ $labels.job }} has been unable to get a valid response from {{ $labels.instance }} for 5 minutes."
@@ -139,6 +140,7 @@ groups:
         for: 15m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Endpoint {{ $labels.instance }} is responding slowly"
           description: "Blackbox job {{ $labels.job }} has taken more than 5s to probe {{ $labels.instance }} for 15 minutes. Measured baseline is 0.007s-0.03s for LAN vhosts and 0.20s-0.62s for the public HTTPS vhosts."
@@ -160,6 +162,7 @@ groups:
         for: 2m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "DNS probe {{ $labels.job }} failing against {{ $labels.instance }}"
           # The three jobs localise the fault; read them together rather than
@@ -208,6 +211,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "TLS certificate for {{ $labels.instance }} expires in under 21 days"
           description: "The certificate served by {{ $labels.instance }} has less than 21 days of validity left, so ACME renewal (which should have run at 30 days) is not succeeding. Check acme-*.service on the host terminating this vhost."
@@ -221,6 +225,7 @@ groups:
         for: 1h
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "TLS certificate for {{ $labels.instance }} expires in under 7 days"
           description: "The certificate served by {{ $labels.instance }} has less than 7 days of validity left. Browsers will start refusing this endpoint. Fix ACME renewal on the host terminating this vhost now."

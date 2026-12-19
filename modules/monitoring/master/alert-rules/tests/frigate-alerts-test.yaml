@@ -22,6 +22,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               job: frigate
               hostname: nvrhub
             exp_annotations:
@@ -49,6 +50,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               camera_name: front_door
               hostname: nvrhub
             exp_annotations:
@@ -80,6 +82,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: nvrhub
             exp_annotations:
               summary: "Object detection has stopped entirely on nvrhub"
@@ -116,6 +119,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: nvrhub
             exp_annotations:
               summary: "Frigate is restarting repeatedly on nvrhub"
@@ -155,6 +159,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               camera_name: kitchen
               hostname: nvrhub
             exp_annotations:
@@ -182,6 +187,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               name: cpu1
               hostname: nvrhub
             exp_annotations:
@@ -212,6 +218,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               storage: /var/lib/frigate/recordings
               hostname: nvrhub
             exp_annotations:
@@ -262,6 +269,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               hostname: nvrhub
             exp_annotations:
               summary: "Frigate on nvrhub has recorded no detection events in 24 hours"

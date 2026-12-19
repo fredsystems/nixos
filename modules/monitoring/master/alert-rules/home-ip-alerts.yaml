@@ -44,6 +44,7 @@ groups:
         for: 30m
         labels:
           severity: critical
+          vacation: keep
         annotations:
           summary: "Home public IP has drifted from the configured value"
           description: >-
@@ -73,6 +74,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Home public IP drift check cannot determine the address"
           description: >-
@@ -93,6 +95,7 @@ groups:
         for: 30m
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Home public IP drift check has stopped updating"
           description: >-
@@ -112,6 +115,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Home public IP drift check is not reporting at all"
           description: >-

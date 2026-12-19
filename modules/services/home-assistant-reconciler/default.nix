@@ -139,6 +139,16 @@ let
           the unit system's. Sensors only. Null leaves it alone.
         '';
       };
+
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Enable the entity although its integration disables it by default,
+          as with a config select an automation needs. False leaves an
+          integration's disabling as it is.
+        '';
+      };
     };
   };
 
@@ -236,7 +246,8 @@ let
           Entity IDs to keep enabled on this device. Every other entity on it
           is disabled, which takes it out of the UI and the recorder, and a
           kept one disabled here earlier is enabled again. Entities the
-          integration disables itself are left alone. Null touches nothing.
+          integration disables itself are left alone, unless declared with
+          `enable`. Null touches nothing.
         '';
       };
     };
@@ -350,6 +361,7 @@ let
           icon
           hidden
           unitOfMeasurement
+          enable
           ;
       }) d.entities;
     }) cfg.devices;

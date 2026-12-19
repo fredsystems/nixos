@@ -14,6 +14,7 @@ groups:
         for: 24h
         labels:
           severity: info
+          vacation: mute
         annotations:
           summary: "Firmware updates available on {{ $labels.host }}"
           description: "{{ $value }} firmware update(s) available via fwupd on {{ $labels.host }}. Run `fwupdmgr update` to apply."
@@ -30,6 +31,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "UEFI variable store nearly full on {{ $labels.host }}"
           # Raw bytes, deliberately not humanize1024: the whole budget lives in
@@ -47,6 +49,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Critical firmware update available on {{ $labels.host }}"
           description: "fwupd reports at least one critical- or high-urgency firmware update on {{ $labels.host }}. Run `fwupdmgr get-updates` for details and `fwupdmgr update` to apply."
@@ -61,6 +64,7 @@ groups:
         for: 1h
         labels:
           severity: warning
+          vacation: mute
         annotations:
           summary: "Cannot check firmware updates on {{ $labels.host }}"
           description: "`fwupdmgr get-updates --json` is failing on {{ $labels.host }}, so its firmware updates are unmonitored and the fwupd update alerts are suppressed for it. Check `journalctl -u fwupd-updates-metric` and `systemctl status fwupd`."

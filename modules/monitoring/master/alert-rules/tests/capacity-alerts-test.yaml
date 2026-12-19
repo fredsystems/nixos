@@ -47,6 +47,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               device: /dev/nvme0n1p2
               fstype: ext4
               mountpoint: /
@@ -130,6 +131,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               name: nix-gc.timer
               hostname: vdlmhub
               instance: vdlmhub.local:9100
@@ -208,6 +210,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               device: enp1s0
               hostname: vdlmhub
               instance: vdlmhub.local:9100
@@ -229,6 +232,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               device: wlo1
               hostname: acarshub
               instance: acarshub.local:9100
@@ -313,6 +317,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: mute
               hostname: hfdlhub1
               instance: hfdlhub1.local:9100
               job: node

@@ -53,6 +53,16 @@ let
     };
   };
 
+  # A second gadget sensor its integration disables by default; declared with
+  # `enable`, it must end up enabled.
+  gadgetBattery = builtins.toJSON {
+    name = "Battery";
+    unique_id = "gadget_battery";
+    state_topic = "test/gadget/battery";
+    enabled_by_default = false;
+    device.identifiers = [ "gadget" ];
+  };
+
   # A temperature sensor whose display unit is declared, and that has
   # another sensor option (its display precision) the declaration must keep.
   thermometer = builtins.toJSON {
@@ -332,6 +342,7 @@ in
           "test/meter-humidity.json".text = meterSensor "humidity";
           "test/meter-pressure.json".text = meterSensor "pressure";
           "test/gadget.json".text = gadget;
+          "test/gadget-battery.json".text = gadgetBattery;
           "test/thermometer.json".text = thermometer;
         };
         systemPackages = [
@@ -503,8 +514,17 @@ in
                   entityId = "sensor.meter_pressure";
                   icon = "mdi:gauge";
                 }
+                {
+                  domain = "sensor";
+                  uniqueId = "gadget_battery";
+                  entityId = "sensor.gadget_battery";
+                  enable = true;
+                }
               ];
-              keepEntities = [ "sensor.meter_pressure" ];
+              keepEntities = [
+                "sensor.meter_pressure"
+                "sensor.gadget_battery"
+              ];
             }
             # An entity ID that is already taken: the rename must warn and the
             # run carry on.
@@ -692,6 +712,10 @@ in
     )
     machine.succeed(
         "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
+        "-t discovered/sensor/gadget_battery/config -f /etc/test/gadget-battery.json"
+    )
+    machine.succeed(
+        "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
         "-t discovered/sensor/thermo_temperature/config -f /etc/test/thermometer.json"
     )
     machine.succeed(
@@ -855,6 +879,14 @@ in
     with subtest("a skipped rename keeps its entity enabled under keepEntities"):
         machine.wait_until_succeeds(
             "jq -e '.data.entities[] | select(.unique_id == \"gadget_level\" and .disabled_by == null)' "
+            "/var/lib/hass/.storage/core.entity_registry",
+            timeout=30,
+        )
+
+    with subtest("an entity its integration disables is enabled when declared with enable"):
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"gadget_battery\" "
+            "and .entity_id == \"sensor.gadget_battery\" and .disabled_by == null)' "
             "/var/lib/hass/.storage/core.entity_registry",
             timeout=30,
         )

@@ -57,6 +57,29 @@ in
             entity = "input_select.house_mode";
             icon = "mdi:home-account";
           }
+          # When the owner is back; the return-day mop and the readiness
+          # check read it (../vacation.nix).
+          {
+            type = "entities";
+            entities = [ "input_datetime.vacation_return" ];
+          }
+          # Today's presence simulation (../presence-simulation.nix), which
+          # drives the lights only on Vacation.
+          {
+            type = "markdown";
+            title = "Light simulation today";
+            content = ''
+              {%- set ev = state_attr('sensor.presence_simulation_plan', 'events') or [] -%}
+              {%- set most = ev | map(attribute='off') | map('length') | max if ev else 0 -%}
+              {%- if not is_state('input_select.house_mode', 'Vacation') %}_Runs only on Vacation._
+
+              {% endif -%}
+              {%- for e in ev %}
+              - **{{ '%02d:%02d' % (e.m // 60, e.m % 60) }}**
+              {%- if e.on %} on: {{ e.on | map('state_attr', 'friendly_name') | join(', ') }}{% endif -%}
+              {%- if e.off %} {{ 'everything off' if e.off | length == most else 'off: ' ~ (e.off | map('state_attr', 'friendly_name') | join(', ')) }}{% endif %}
+              {%- endfor %}'';
+          }
         ];
       }
       {

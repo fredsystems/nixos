@@ -23,6 +23,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: corehub
               device: nvme0
               role: master
@@ -51,6 +52,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: vdlmhub
               device: nvme0
             exp_annotations:
@@ -79,6 +81,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: hfdlhub1
               device: nvme0
             exp_annotations:
@@ -110,6 +113,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: acarshub
               device: nvme0
             exp_annotations:
@@ -168,6 +172,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               hostname: corehub
               device: nvme0
             exp_annotations:
@@ -188,6 +193,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: corehub
               device: nvme0
             exp_annotations:
@@ -208,6 +214,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               hostname: fredhub
               device: nvme0
             exp_annotations:
@@ -259,6 +266,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: nvrhub
               device: sda
               attribute_name: Reallocated_Sector_Ct
@@ -301,6 +309,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: nvrhub
               device: sda
               attribute_name: Current_Pending_Sector
@@ -330,6 +339,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: nvrhub
               device: sda
               attribute_name: Offline_Uncorrectable
@@ -361,6 +371,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               hostname: nvrhub
               device: sda
               attribute_name: UDMA_CRC_Error_Count
@@ -392,6 +403,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: critical
+              vacation: keep
               hostname: nvrhub
               device: sda
               attribute_name: Spin_Retry_Count
@@ -423,6 +435,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               hostname: nvrhub
               device: sda
               temperature_type: current
@@ -441,6 +454,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: warning
+              vacation: keep
               hostname: corehub
               device: nvme0
               temperature_type: current

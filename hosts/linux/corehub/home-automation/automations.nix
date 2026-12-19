@@ -16,6 +16,15 @@ let
   # wraps it in {{ }} once.
   secured = "is_state('cover.garage_door', 'closed') and is_state('lock.front_door', 'locked') and is_state('${alarm}', 'armed_home')";
 
+  # Not on Vacation unless Fred is home (agent-docs/plans/PLAN_15_VACATION_MODE.md):
+  # Good Night or Good Morning run through Siri from a hotel must neither end
+  # Vacation nor fight the presence simulation over the lights. Unknown is
+  # not home here, so a glitch keeps Vacation.
+  notOnVacationAway = {
+    condition = "template";
+    value_template = "{{ not is_state('input_select.house_mode', 'Vacation') or is_state('person.fred', 'home') }}";
+  };
+
   # A random delay of 0 to 15 minutes, in seconds, chosen each time.
   jitter = {
     delay.seconds = "{{ range(0, 901) | random }}";
@@ -121,17 +130,24 @@ in
         alias = "Good Night";
         icon = "mdi:weather-night";
         sequence = [
+          # On Vacation with Fred away it still locks, closes and arms, but
+          # keeps the mode and leaves the lights to the presence simulation.
           {
-            action = "input_select.select_option";
-            target.entity_id = "input_select.house_mode";
-            data.option = "Asleep";
-          }
-          # Neither step is fatal to the other: a light that fails still
-          # leaves the door locked, a lock out of reach the lights off.
-          {
-            action = "light.turn_off";
-            target.area_id = lib.remove "front_porch" areas;
-            continue_on_error = true;
+            "if" = [ notOnVacationAway ];
+            "then" = [
+              {
+                action = "input_select.select_option";
+                target.entity_id = "input_select.house_mode";
+                data.option = "Asleep";
+              }
+              # Neither step is fatal to the other: a light that fails still
+              # leaves the door locked, a lock out of reach the lights off.
+              {
+                action = "light.turn_off";
+                target.area_id = lib.remove "front_porch" areas;
+                continue_on_error = true;
+              }
+            ];
           }
           # Good Night locks; nothing unlocks automatically.
           {
@@ -193,22 +209,28 @@ in
         sequence = [
           # Lights first: the alarm disarm below waits on Alarm.com, which
           # waits on the panel, and holds the script for up to 30 seconds.
-          # A light that fails must not keep the house armed.
+          # A light that fails must not keep the house armed. On Vacation
+          # with Fred away the presence simulation owns the lights.
           {
-            action = "light.turn_on";
-            # light.turn_on: lights only, so the rooms' fans never start.
-            target.area_id = [
-              "master_bedroom"
-              "living_room"
-              "kitchen"
-              "upstairs_hallway"
+            "if" = [ notOnVacationAway ];
+            "then" = [
+              {
+                action = "light.turn_on";
+                # light.turn_on: lights only, so the rooms' fans never start.
+                target.area_id = [
+                  "master_bedroom"
+                  "living_room"
+                  "kitchen"
+                  "upstairs_hallway"
+                ];
+                continue_on_error = true;
+              }
+              {
+                action = "light.turn_on";
+                target.entity_id = "light.master_vanity";
+                continue_on_error = true;
+              }
             ];
-            continue_on_error = true;
-          }
-          {
-            action = "light.turn_on";
-            target.entity_id = "light.master_vanity";
-            continue_on_error = true;
           }
           # Disarms (cameras and alarm) only with Fred home: run through Siri
           # away from home, it still turns the lights on but leaves both
