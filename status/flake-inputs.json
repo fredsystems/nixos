@@ -3,9 +3,9 @@
     "catppuccin": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "rebuild",
         "linux": "rebuild"
@@ -16,9 +16,9 @@
     "colmena": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -29,9 +29,9 @@
     "disko": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,11 +41,13 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2"
+        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T18:19:39Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "6249d08823f93dc35cb6fdfaeab58acce9de216a",
       "upstream_rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc"
@@ -64,9 +66,9 @@
     "lan-mouse": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -77,9 +79,9 @@
     "niri": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -90,9 +92,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
@@ -103,9 +105,9 @@
     "precommit-base": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
-        "linux": "0aadcc280c3bb8683fd9eae96ae0b4a6c8f8bb057d30068c3e2c40d26fcae833"
+        "linux": "d0dd4a18c80b458ec0eaa2dc378143a4d638c5bbe8c912098a65dd322b83f264"
       },
-      "classified_at": "2026-12-19T17:34:44Z",
+      "classified_at": "2026-12-19T18:38:21Z",
       "kinds": {
         "darwin": "rebuild",
         "linux": "rebuild"
