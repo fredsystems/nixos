@@ -1,7 +1,8 @@
 # Plan 15: Vacation mode
 
 - **Status:** in progress (activated 2026-12-18; the owner leaves within
-  a week of that). Completes ahead of Plans 11 and 14, as 12, 13, 16 and
+  a week of that). 15.1-15.8 done on the branch; 15.9, the deploy, waits
+  for the owner. Completes ahead of Plans 11 and 14, as 12, 13, 16 and
   17 did, by the owner's decision (2026-12-18); see "Execution model".
 - **Depends on:** Plan 06 (house mode) and Plan 13 (lights off on
   leaving).
@@ -216,6 +217,8 @@ Verification: corehub evaluates
 (`scripts/impacted-hosts.sh --os linux --eval`). After deploy,
 `recorder` in Settings shows 60 days.
 
+Done.
+
 ### 15.2 -- The Vacation mode
 
 Scope: `house-mode.nix`, `away.nix`, `automations.nix`, the dashboard
@@ -254,6 +257,8 @@ Verification:
 - corehub evaluates.
 - A script that sets an undeclared mode still fails the assertion.
 
+Done.
+
 ### 15.3 -- Mute the noise
 
 Scope: `modules/monitoring/master/alert-rules/*.yaml` and their tests,
@@ -289,6 +294,8 @@ Verification:
 - `amtool config routes test` shows `VacationMode` routed to `null`.
 - The label check fails when a rule's label is removed (tried by hand).
 
+Done.
+
 ### 15.4 -- Temperature alerts
 
 Scope: `monitoring.nix` (HA export),
@@ -311,6 +318,8 @@ What:
 
 Verification: promtool tests, and `check-alert-metrics.sh` once deployed.
 
+Done.
+
 ### 15.5 -- Pushes while on Vacation
 
 Scope: `hosts/linux/corehub/home-automation/vacation.nix` (new),
@@ -329,6 +338,8 @@ What, all while the mode is Vacation and all time-sensitive:
   unlocked, 30 minutes later.
 
 Verification: the templates check, and corehub evaluates.
+
+Done.
 
 ### 15.6 -- HA owns the vacuum schedule
 
@@ -358,6 +369,8 @@ the vacuum that `vacuum` mode does not mop.
 
 Verification: the templates check, corehub evaluates, and one supervised
 run in each mode.
+
+Done.
 
 ### 15.7 -- Presence simulation
 
@@ -452,6 +465,8 @@ Verification:
   weekends lit at 09:00; and there must be at least 20 distinct wake and
   Good Night times. Narrowing a window in the check makes it fail.
 
+Done.
+
 ### 15.8 -- Readiness check on entering Vacation
 
 Scope: `vacation.nix`.
@@ -472,19 +487,28 @@ It says "Ready" when nothing is listed.
 
 Verification: the templates check, and corehub evaluates.
 
+Done.
+
 ### 15.9 -- Deploy and rehearse
 
 Scope: none in the repository; this is corehub at runtime.
 
-What, with the owner's go-ahead: deploy corehub (and anything else
-15.3 moved). Then:
+What, with the owner's go-ahead: deploy corehub, the only host the
+branch changes. Then:
 
-- Choose Vacation by hand while home. Expected:
+- **Owner, once:** turn off the Ecovacs app's schedule, or 09:00 cleans
+  twice. Check that the dashboard shows `select.elaine_work_mode` with a
+  `vacuum` option, then watch one vacuum-only run to confirm the mop
+  stays dry.
+- **Choose Vacation by hand while home.** Expected:
   - the readiness push arrives;
   - `VacationMode` fires and a muted test alert is inhibited in Karma;
   - opening a door pushes;
   - running the simulation automation's actions turns lights on.
 - Choose Home, which ends the mute.
+- **For the trip:** Vacation arms the indoor cameras and the door pushes
+  at once, so choose it after leaving the house (Away turns to Vacation
+  from the phone), or expect his own exit to push.
 - After he leaves for the trip, arriving home ends Vacation.
 
 Verification: the list above.
