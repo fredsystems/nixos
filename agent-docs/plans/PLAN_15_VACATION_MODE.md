@@ -332,12 +332,19 @@ Verification: the templates check, and corehub evaluates.
 
 ### 15.6 -- HA owns the vacuum schedule
 
-Scope: `ecovacs/default.nix`, `vacation.nix`.
+Scope: `ecovacs/default.nix`, which owns the schedule, so the schedule
+lives with the vacuum rather than in `vacation.nix`. Also the
+reconciler (`modules/services/home-assistant-reconciler`).
 
 What:
 
 - **Declare** `select.elaine_work_mode`, `number.elaine_clean_count` and
   `sensor.elaine_error`, enabled.
+  - The reconciler left integration-disabled entities alone, so it gains
+    an `enable` option for a device's entity, tested in its VM test.
+    This is its own commit.
+- **The work mode is checked first.** If the model does not offer the
+  chosen mode, the automation pushes instead of failing silently.
 - **One automation at 09:00** sets the work mode and clean count, then
   starts `vacuum.elaine`:
   - On Vacation: `vacuum`, 1 pass. On the return day, if the return
