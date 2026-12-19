@@ -20,8 +20,33 @@
 # NAS-DS01Z door/window sensors, which are probably not real sensors (owner,
 # 2026-12-18). Inside, Frigate's person alerts already push in any mode but
 # Home (./house-mode.nix).
-_:
+#
+# On becoming Vacation, once the alarm has had time to arm, one push says
+# whether the house is ready: the return date set, everything closed, locked
+# and armed, and no alert firing that would still page while away, nor any
+# certificate or Tailscale key due to expire within 21 days (those warnings
+# are muted on Vacation).
+{ lib, pkgs, ... }:
 let
+  # Alertmanager's active alerts, inhibited included, that matter on
+  # Vacation: those labelled keep, and the 21-day expiry warnings, which are
+  # muted while away. One line, empty when there are none.
+  readinessAlerts = pkgs.writeShellApplication {
+    name = "vacation-readiness-alerts";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = ''
+      curl -sf -m 10 'http://127.0.0.1:9093/api/v2/alerts?active=true' | jq -r '
+        [.[] | select((.labels.severity // "") != "none")
+          | select(.labels.vacation == "keep"
+              or (.labels.alertname | IN("TailscaleKeyExpiringSoon", "TailscaleAuthKeyExpiringSoon", "BlackboxCertExpiringSoon")))
+          | "\(.labels.alertname) (\(.labels.hostname // .labels.host // .labels.instance // "fleet"))"]
+        | unique | join(", ")'
+    '';
+  };
+
   mode = "input_select.house_mode";
   vacation = "Vacation";
   alarm = "alarm_control_panel.alarm_panel";
@@ -58,7 +83,11 @@ let
   };
 in
 {
+  services.home-assistant.extraComponents = [ "shell_command" ];
+
   services.home-assistant.config = {
+    shell_command.vacation_readiness_alerts = lib.getExe readinessAlerts;
+
     template = [
       {
         binary_sensor = [
@@ -81,6 +110,47 @@ in
     };
 
     automation = [
+      {
+        id = "vacation_readiness";
+        alias = "Vacation: say whether the house is ready";
+        mode = "restart";
+        triggers = [
+          {
+            trigger = "state";
+            entity_id = mode;
+            to = vacation;
+          }
+        ];
+        actions = [
+          # Away arms the alarm in about 90 seconds (./house-mode.nix), and
+          # the VacationMode alert needs a scrape and an evaluation.
+          { delay.minutes = 4; }
+          onVacation
+          {
+            action = "shell_command.vacation_readiness_alerts";
+            response_variable = "alerts";
+            continue_on_error = true;
+          }
+          {
+            variables = {
+              problems = ''
+                {%- set p = [] -%}
+                {%- set back = state_attr('input_datetime.vacation_return', 'timestamp') -%}
+                {%- if back is none or back <= as_timestamp(now()) %}{% set p = p + ['the return date is not set in the future'] %}{% endif -%}
+                {%- set open = ${builtins.toJSON contacts} | select('is_state', 'on') | map('state_attr', 'friendly_name') | list -%}
+                {%- if open %}{% set p = p + [open | join(', ') ~ ' open'] %}{% endif -%}
+                {%- if not is_state('${lock}', 'locked') %}{% set p = p + ['the front door is ' ~ states('${lock}')] %}{% endif -%}
+                {%- if not is_state('cover.garage_door', 'closed') %}{% set p = p + ['the garage door is ' ~ states('cover.garage_door')] %}{% endif -%}
+                {%- if not is_state('${alarm}', 'armed_home') %}{% set p = p + ['the alarm is ' ~ states('${alarm}')] %}{% endif -%}
+                {%- if alerts is not defined or alerts.returncode != 0 %}{% set p = p + ['Alertmanager could not be asked for alerts'] %}
+                {%- elif alerts.stdout %}{% set p = p + ['alerts: ' ~ alerts.stdout] %}{% endif -%}
+                {{ p }}'';
+            };
+          }
+          (push "{{ 'Ready for Vacation' if problems | length == 0 else 'Vacation: not ready' }}" "{%- if problems | length > 0 %}{{ problems | join('; ') }}.{% else %}Closed, locked and armed, and nothing alerting.{% endif %} Back {{ states('input_datetime.vacation_return') }}. Empty the vacuum's dirty-water tank and fill the clean one.")
+        ];
+      }
+
       {
         id = "vacation_entry_push";
         alias = "Vacation: push anything that opens, unlocks or disarms";
