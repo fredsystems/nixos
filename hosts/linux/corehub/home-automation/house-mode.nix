@@ -72,6 +72,7 @@ let
 
   # Alarm.com's panel (./alarmdotcom). Armed STAY only, never AWAY.
   alarm = "alarm_control_panel.alarm_panel";
+  armPending = "input_boolean.house_arm_pending";
 
   # Every option a script selects on the house mode, however nested, so a
   # misspelt mode fails the build rather than the script at run time.
@@ -141,6 +142,17 @@ in
       name = "Home awake expiry";
       duration = "18:00:00";
       restore = true;
+    };
+
+    # On while house_mode_away_arms has sent an arm the panel has not yet
+    # carried out. Only then does a panel coming back from unavailable get
+    # armed: once it has armed, a disarm is the owner's (he may let someone
+    # in remotely on Vacation, agent-docs/plans/PLAN_15_VACATION_MODE.md),
+    # and an Alarm.com blip must not undo it. No `initial`, so it survives a
+    # restart.
+    input_boolean.house_arm_pending = {
+      name = "Alarm arming pending";
+      icon = "mdi:shield-sync";
     };
 
     automation = [
@@ -277,10 +289,11 @@ in
             trigger = "state";
             entity_id = mode;
             to = absent;
+            id = "mode";
           }
           # A panel that was unavailable when the house went Away is armed
           # once it is back; otherwise it would stay disarmed for the whole
-          # absence.
+          # absence. Only while an arm is pending (input_boolean above).
           {
             trigger = "state";
             entity_id = alarm;
@@ -288,6 +301,7 @@ in
               "unavailable"
               "unknown"
             ];
+            id = "recovered";
           }
         ];
         conditions = [
@@ -301,8 +315,16 @@ in
             entity_id = alarm;
             state = "disarmed";
           }
+          {
+            condition = "template";
+            value_template = "{{ trigger.id == 'mode' or is_state('${armPending}', 'on') }}";
+          }
         ];
         actions = [
+          {
+            action = "input_boolean.turn_on";
+            target.entity_id = armPending;
+          }
           {
             action = "alarm_control_panel.alarm_arm_home";
             target.entity_id = alarm;
@@ -334,6 +356,37 @@ in
                 continue_on_error = true;
               }
             ];
+          }
+        ];
+      }
+
+      # The pending arm is done once the panel arms, and moot once the house
+      # is no longer absent.
+      {
+        id = "house_mode_arm_pending_clear";
+        alias = "House mode: an arm is no longer pending";
+        triggers = [
+          {
+            trigger = "state";
+            entity_id = alarm;
+            to = [
+              "armed_home"
+              "armed_away"
+              "armed_night"
+              "armed_vacation"
+              "armed_custom_bypass"
+            ];
+          }
+          {
+            trigger = "state";
+            entity_id = mode;
+            not_to = absent;
+          }
+        ];
+        actions = [
+          {
+            action = "input_boolean.turn_off";
+            target.entity_id = armPending;
           }
         ];
       }
