@@ -1,5 +1,6 @@
 {
   "repo": "bvdcode/home-assistant-myq",
   "version": "0.2.26",
-  "hash": "sha256-htPeQMNIyC0y2GYtbAjlOu6PLJwqo7ULn8TicBmJB+Y="
+  "asset": "myq.zip",
+  "hash": "sha256-ujlocqHbVZwusu8GPTZSPAFhDhFByitKSBc6OGintos="
 }
