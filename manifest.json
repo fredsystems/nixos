@@ -1,5 +1,5 @@
 {
-  "generated_at": 1797698183,
+  "generated_at": 1797698323,
   "hosts": {
     "Daytona": {
       "history": [
@@ -262,6 +262,11 @@
     "adsbhub": {
       "history": [
         {
+          "at": 1797698323,
+          "rev": "a9283e2fd8d44166e832377ab0c2209cee438d55",
+          "toplevel": "/nix/store/yv8pq4jyf7zxy171hdcwz5hh4z8z1a5a-nixos-system-adsbhub-26.11.20261217.d33083e"
+        },
+        {
           "at": 1797698183,
           "rev": "38f583b7f2342c6a2560531c166daeb58f5638f9",
           "toplevel": "/nix/store/yb0ipdgi0h6bj0880l9h973nh10gc4vs-nixos-system-adsbhub-26.11.20261217.d33083e"
@@ -380,11 +385,6 @@
           "at": 1797425880,
           "rev": "9c4ce706da7a18de06119a5cb9790a187e32e3c7",
           "toplevel": "/nix/store/9s3s2p4nf3h0bh6nh805x291b70gshx1-nixos-system-adsbhub-26.11.20261215.1a16474"
-        },
-        {
-          "at": 1797411772,
-          "rev": "00311382293bd52f63f305d667dc896d53809a6e",
-          "toplevel": "/nix/store/m9pzzakja10dg258p80yp5kwppqgxc1d-nixos-system-adsbhub-26.11.20261214.58ac2f0"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "38f583b7f2342c6a2560531c166daeb58f5638f9",
+  "rev": "a9283e2fd8d44166e832377ab0c2209cee438d55",
   "schema": 1
 }
