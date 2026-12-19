@@ -70,6 +70,18 @@ def main(path):
             if not used <= lights:
                 fail(day, draw, f"lights outside the set: {used - lights}", events)
 
+            # The expected-state template against a replay of the events,
+            # with its rule: what was on, less what goes off, plus what comes
+            # on that was not already on.
+            on = set()
+            for m in sorted(set(ms)):
+                for e in events:
+                    if e["m"] == m:
+                        on = (on - set(e["off"])) | (set(e["on"]) - on)
+                if want(events, m) != on:
+                    fail(day, draw, f"at minute {m} the template has {want(events, m)}, the replay {on}", events)
+                    break
+
             first_on = next(e["m"] for e in events if e["on"])
             if not hm(wake_a) <= first_on <= hm(wake_b):
                 fail(day, draw, f"wakes at {first_on}, outside {wake_a}-{wake_b}", events)
