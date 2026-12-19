@@ -77,9 +77,12 @@
 # that stays correct across kernel bumps, which a hand-maintained list of
 # CVE ids cannot.
 #
-# So kernel findings are reported in full and triaged by hand for now.
-# That is noisy and known; a wrong suppression is worse than a noisy
-# report.  Automating it against the CNA is tracked separately.
+# That comparison is now automated: the report replaces every kernel
+# match grype makes with the CNA's verdict for the exact kernel version
+# (scripts/cve-report/kernel_cna.py), and keeps NVD only for kernel CVEs
+# the CNA has no record of (those predate it).  So kernel entries do not
+# belong in this file at all; a kernel finding that looks wrong is a
+# question for the CNA data, not a suppression.
 #
 # Verify a change with:
 #   grype -c .github/grype-ignore.yaml sbom:sbom.cdx.json -o table --show-suppressed
