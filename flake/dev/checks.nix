@@ -323,7 +323,7 @@
         name = "check-cve-report";
         runtimeInputs = [ pkgs.python3 ];
         text = ''
-          python3 -I -B -m unittest discover -s scripts/cve-report/tests
+          python3 -I -B -m unittest discover -s scripts/cve-report/tests -t scripts/cve-report
         '';
       };
 
