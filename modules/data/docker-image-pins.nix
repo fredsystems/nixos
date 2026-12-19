@@ -100,7 +100,7 @@
 
       flightradar24 = "ghcr.io/sdr-enthusiasts/docker-flightradar24:latest-build-877@sha256:ea7740a73b80f8c0732e273b845d9263dad1edb796beb919b8b7c6ee486255c6";
 
-      piaware = "ghcr.io/sdr-enthusiasts/docker-piaware:latest-build-684@sha256:3d14a1b29c262738f2483969cefcdb7316949a49be5f2baa11ac96af1ce75c83";
+      piaware = "ghcr.io/sdr-enthusiasts/docker-piaware:latest-build-685@sha256:4023d74efe9158f0a9cdaf443a2ecc363345084c669be20e9facf8f5ede9636a";
 
       planefinder = "ghcr.io/sdr-enthusiasts/docker-planefinder:latest-build-560@sha256:dcc296c7c588c3c2bd1ab214f0bd4ad35a0a514f0c4531cdbf279a9ae94cf212";
 
