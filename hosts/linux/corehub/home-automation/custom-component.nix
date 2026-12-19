@@ -1,6 +1,6 @@
 # How corehub packages a Home Assistant custom integration that nixpkgs does
 # not carry (./alarmdotcom, ./myq): pinned by its pin.json (repo, version,
-# hash), which scripts/update-ha-component.sh and
+# hash, and optionally the release asset to build from), which scripts/update-ha-component.sh and
 # .github/workflows/update-ha-components.yaml keep current through reviewed
 # PRs.
 #
@@ -11,6 +11,7 @@
 {
   lib,
   fetchFromGitHub,
+  fetchzip,
   buildHomeAssistantComponent,
   home-assistant,
 }:
@@ -36,11 +37,24 @@ buildHomeAssistantComponent {
     ;
   inherit (pin) version;
 
-  src = fetchFromGitHub {
-    inherit owner repo;
-    tag = "v${pin.version}";
-    inherit (pin) hash;
-  };
+  # By default the release tag's source. A pin with an `asset` builds from
+  # that release asset instead, for projects whose tag is not what they ship
+  # (myq bundles its gitignored _vendor/ library only into the release zip).
+  # The asset is the integration directory itself, manifest.json at its root,
+  # which buildHomeAssistantComponent's installPhase accepts as is.
+  src =
+    if pin ? asset then
+      fetchzip {
+        url = "https://github.com/${pin.repo}/releases/download/v${pin.version}/${pin.asset}";
+        stripRoot = false;
+        inherit (pin) hash;
+      }
+    else
+      fetchFromGitHub {
+        inherit owner repo;
+        tag = "v${pin.version}";
+        inherit (pin) hash;
+      };
 
   # Import every module with Home Assistant and the dependencies, as Home
   # Assistant would when loading the integration. A hook, not
