@@ -137,8 +137,7 @@ in
                 {%- set p = [] -%}
                 {%- set back = state_attr('input_datetime.vacation_return', 'timestamp') -%}
                 {%- if back is none or back <= as_timestamp(now()) %}{% set p = p + ['the return date is not set in the future'] %}{% endif -%}
-                {%- set open = ${builtins.toJSON contacts} | select('is_state', 'on') | map('state_attr', 'friendly_name') | list -%}
-                {%- if open %}{% set p = p + [open | join(', ') ~ ' open'] %}{% endif -%}
+                {%- for c in ${builtins.toJSON contacts} if not is_state(c, 'off') %}{% set p = p + [(state_attr(c, 'friendly_name') or c) ~ ' ' ~ ('open' if is_state(c, 'on') else states(c))] %}{% endfor -%}
                 {%- if not is_state('${lock}', 'locked') %}{% set p = p + ['the front door is ' ~ states('${lock}')] %}{% endif -%}
                 {%- if not is_state('cover.garage_door', 'closed') %}{% set p = p + ['the garage door is ' ~ states('cover.garage_door')] %}{% endif -%}
                 {%- if not is_state('${alarm}', 'armed_home') %}{% set p = p + ['the alarm is ' ~ states('${alarm}')] %}{% endif -%}
@@ -223,11 +222,14 @@ in
         ];
       }
 
-      # A let-in left open. A restart cancels a pending `for`, so the same
-      # check also runs at start.
+      # A let-in left open. A restart cancels a pending `for`, and the states
+      # it starts with have a fresh last_changed, so after a restart the house
+      # is checked once the integrations have had time to load, and pushed
+      # without waiting the 30 minutes again.
       {
         id = "vacation_still_open";
         alias = "Vacation: push a door left unlocked or the alarm left disarmed";
+        mode = "queued";
         triggers = [
           {
             trigger = "state";
@@ -244,23 +246,30 @@ in
           {
             trigger = "homeassistant";
             event = "start";
+            id = "start";
           }
         ];
-        conditions = [
+        conditions = [ onVacation ];
+        actions = [
+          {
+            "if" = [
+              {
+                condition = "trigger";
+                id = "start";
+              }
+            ];
+            "then" = [ { delay.minutes = 3; } ];
+          }
           onVacation
           {
             condition = "template";
-            value_template = ''
-              {{ (is_state('${lock}', 'unlocked') and now() - states.${lock}.last_changed >= timedelta(minutes=30))
-                 or (is_state('${alarm}', 'disarmed') and now() - states.${alarm}.last_changed >= timedelta(minutes=30)) }}'';
+            value_template = "{{ is_state('${lock}', 'unlocked') or is_state('${alarm}', 'disarmed') }}";
           }
-        ];
-        actions = [
           (push "House left open" ''
             {%- set open = [] -%}
             {%- if is_state('${lock}', 'unlocked') %}{% set open = open + ['the front door is unlocked'] %}{% endif -%}
             {%- if is_state('${alarm}', 'disarmed') %}{% set open = open + ['the alarm is disarmed'] %}{% endif -%}
-            On Vacation, {{ open | join(' and ') }}, for 30 minutes or more.'')
+            On Vacation, {{ open | join(' and ') }}{{ ', found after Home Assistant restarted' if trigger.id == 'start' else ', for 30 minutes or more' }}.'')
         ];
       }
     ];
