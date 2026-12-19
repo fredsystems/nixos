@@ -90,7 +90,7 @@
       hfdlobserver = "ghcr.io/sdr-enthusiasts/docker-hfdlobserver:latest-build-46@sha256:21c6bcf7c4cf6deeb9df7e94b3adc8d3876a358a82c5c0918a4b7292214d113a";
 
       # adsbhub host
-      airspyAdsb = "ghcr.io/sdr-enthusiasts/airspy_adsb:latest-build-333@sha256:1e53a58abbe072b6c6c3d6ad4b6a195926fb20818445bc0f67905adda2674085";
+      airspyAdsb = "ghcr.io/sdr-enthusiasts/airspy_adsb:latest-build-334@sha256:9833dc373442381e074a6dcdf91d04d7bd1b1c0a7f9c2ed993881c5ed549719b";
 
       adsbUltrafeeder = "ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:telegraf-build-1005@sha256:7bec0be58b0fbdad2f54dce44186803164258d402f5693137aa66ab9951d6ff7";
 
