@@ -61,7 +61,7 @@
       # fredvps: zabnatca.org. The WordPress tag sets PHP and Apache only:
       # WordPress core updates itself in the data volume (major auto-updates
       # are on), so the tag says nothing about the WordPress version running.
-      zabnatcaWordpress = "wordpress:7.2.0@sha256:572ef519ee464a6c39a3dbbfb2920c82b43298993bd58e085065bc475c47cb39";
+      zabnatcaWordpress = "wordpress:7.2.0@sha256:9234bea7b8e354aa91a5904d0a43d75e872574f98f7216f75a3b5c4f3f181b1d";
 
       # Held on the 9.7 LTS line by a Renovate rule; see .github/renovate.json5.
       zabnatcaMysql = "mysql:9.7.4.1@sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0";
