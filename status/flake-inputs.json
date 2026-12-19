@@ -26,6 +26,19 @@
       "locked_rev": "75afae47e7effb1724f27cb4b71553be162536de",
       "upstream_rev": "726d62dec974a561c313d5410fb16daea23b77ad"
     },
+    "darwin": {
+      "bases": {
+        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2"
+      },
+      "classified_at": "2026-12-19T19:21:33Z",
+      "dispatched_at": "2026-12-19T19:21:33Z",
+      "dispatched_rev": "1396a335e0dc37fe89054a3ebb8dca21361af30d",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "6243c96409db44b509eb82bd0fefb04944c30bea",
+      "upstream_rev": "1396a335e0dc37fe89054a3ebb8dca21361af30d"
+    },
     "disko": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
@@ -39,6 +52,17 @@
       "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
       "upstream_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2"
+      },
+      "classified_at": "2026-12-19T19:21:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "2add33aefa84c92f625e83d04965a62ff4b6ef69",
+      "upstream_rev": "469bd44ccc3069175261032e2be34c008f084a3a"
+    },
     "home-manager": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
@@ -51,6 +75,17 @@
       },
       "locked_rev": "6249d08823f93dc35cb6fdfaeab58acce9de216a",
       "upstream_rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc"
+    },
+    "home-manager-stable": {
+      "bases": {
+        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2"
+      },
+      "classified_at": "2026-12-19T19:21:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "5d530c2d34fbaeb586fa426147423f66966a2048",
+      "upstream_rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1"
     },
     "lan-mouse": {
       "bases": {
@@ -90,6 +125,17 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "29a213d880ab6d0a6bee531203a7d47900fa7115"
+    },
+    "nixpkgs-stable": {
+      "bases": {
+        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2"
+      },
+      "classified_at": "2026-12-19T19:21:33Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "d33083e70a19ddc785e800fe616d5458c4651efb",
+      "upstream_rev": "458eea23fac6699754aa45b16e705cbb3ce75ef3"
     },
     "precommit-base": {
       "bases": {
