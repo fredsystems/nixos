@@ -2,10 +2,10 @@
   "inputs": {
     "catppuccin": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "rebuild",
         "linux": "rebuild"
@@ -15,10 +15,10 @@
     },
     "colmena": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -28,10 +28,10 @@
     },
     "disko": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -39,12 +39,25 @@
       "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
       "upstream_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98"
+      },
+      "classified_at": "2026-12-19T02:25:20Z",
+      "dispatched_at": "2026-12-19T02:25:20Z",
+      "dispatched_rev": "3188fa229c4b516c7879f0c7266c82bafc35f08b",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "ed19eb1982ac4b98acc73f9b64eb55667f0f95ce",
+      "upstream_rev": "3188fa229c4b516c7879f0c7266c82bafc35f08b"
+    },
     "lan-mouse": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -54,10 +67,10 @@
     },
     "niri": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -67,10 +80,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
@@ -80,10 +93,10 @@
     },
     "precommit-base": {
       "bases": {
-        "darwin": "ef9658d90f10c0b2eb1746baaa5f79989a80a363bc7ebb24168b61a0afa93adb",
+        "darwin": "4698b1e047da764020950854f534cc304f972eec983336cd36a6d5ab8f156a98",
         "linux": "d616522e32cc1a43292d251eb0be49038982ab620009dcc04c5ac275e3e1cf71"
       },
-      "classified_at": "2026-12-19T01:37:10Z",
+      "classified_at": "2026-12-19T02:25:20Z",
       "kinds": {
         "darwin": "rebuild",
         "linux": "rebuild"
