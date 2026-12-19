@@ -84,7 +84,7 @@
       acarshub = "ghcr.io/sdr-enthusiasts/docker-acarshub:latest-build-1537@sha256:db56129b57f356649ea8bfc43cac6c673d326711bcf35df9ca573e4e91fa2ad0";
 
       # hfdlhub1 host
-      dumphfdl = "ghcr.io/sdr-enthusiasts/docker-dumphfdl:latest-build-219@sha256:f84e11f35533be1a4b1cd5195a66931b8fb306b6b687e6b295d025c2bf318407";
+      dumphfdl = "ghcr.io/sdr-enthusiasts/docker-dumphfdl:latest-build-220@sha256:4d30ab8f55e6cad2bbc1f40247f6242df08071665bb9df11eae3a75c636efcd2";
 
       # hfdlhub2 host
       hfdlobserver = "ghcr.io/sdr-enthusiasts/docker-hfdlobserver:latest-build-47@sha256:419f7eb17ec7b77ebf20771198832c2b0d98d748528bc149d94102cd95cb1ab9";
