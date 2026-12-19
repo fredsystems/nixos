@@ -118,7 +118,7 @@
 
       acars2posAlt = "ghcr.io/rpatel3001/docker-acars2pos:latest-build-32@sha256:79eef9eaaa123f79a350e466452d577e71a6f11cedebad59ff91ebf97a6b6ea8"; # inactive (commented-out alternative)
 
-      acars2pos = "ghcr.io/fredclausen/docker-acars2pos:latest-build-11@sha256:7740e030b72012e2b3a16f74847a341eb4281932adbe03a64b761ace588dfb42";
+      acars2pos = "ghcr.io/fredclausen/docker-acars2pos:latest-build-12@sha256:c38855129d46cd4c0e9544811cedc1beceda19d19d75bbc49ee3283a10ce6fec";
 
       degoog = "ghcr.io/degoog-org/degoog:1.3.0@sha256:1193ce6158f8ae6f83051af7cdd016dd2d2c4e26f82d8444b25e1ce7f4eb45a0";
 
