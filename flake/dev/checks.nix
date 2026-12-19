@@ -313,6 +313,20 @@
         '';
       };
 
+      # Unit tests for scripts/cve-report/, which turns the weekly scan's SBOMs
+      # into the rolling "CVE report" issue: kernel CNA matching, package
+      # folding, fix lookup and the week-over-week diff. Nothing else runs
+      # that code until the Monday scan, so a regression would otherwise
+      # surface as a wrong or broken report. -B: the source is read-only in
+      # the sandbox.
+      cveReportCheck = pkgs.writeShellApplication {
+        name = "check-cve-report";
+        runtimeInputs = [ pkgs.python3 ];
+        text = ''
+          python3 -I -B -m unittest discover -s scripts/cve-report/tests -t scripts/cve-report
+        '';
+      };
+
       # Hermetic tests for modules/monitoring/agent/systemd-user-units.sh, the
       # textfile collector for failed systemd user units, against fake
       # loginctl/systemctl. Output is checked with promtool, because one bad
@@ -789,6 +803,14 @@
               name = "autotrash trashinfo repair tests";
               entry = "${pkgs.lib.getExe trashRepairCheck}";
               files = "^(features/common/trash/repair-trashinfo\\.py|scripts/tests/trash-repair-test\\.sh)$";
+              pass_filenames = false;
+            };
+
+            cve-report = {
+              enable = true;
+              name = "CVE report generator tests";
+              entry = "${pkgs.lib.getExe cveReportCheck}";
+              files = "^scripts/cve-report/.*\\.py$";
               pass_filenames = false;
             };
 
@@ -1353,6 +1375,59 @@
           ''
             cd ${self}
             check-trash-repair
+            touch "$out"
+          '';
+
+      # scripts/cve-report/nixpkgs-versions.nix against a fake package set:
+      # a missing attribute, a removed alias that throws, and a package with
+      # no (or a throwing) version must all come back null rather than abort
+      # the whole lookup, which would drop the report's nixpkgs columns.
+      cve-report-nixpkgs-versions =
+        let
+          result = import (self + "/scripts/cve-report/nixpkgs-versions.nix") {
+            pkgs = {
+              ffmpeg_9.version = "9.1";
+              linuxKernel.kernels.linux_6_18.version = "6.18.68";
+              noVersion = { };
+              removedAlias = throw "removed alias";
+              brokenVersion.version = throw "broken";
+              notAPackage = "string";
+            };
+            lookups = [
+              [ "ffmpeg_9" ]
+              [
+                "linuxKernel"
+                "kernels"
+                "linux_6_18"
+              ]
+              [ "noVersion" ]
+              [ "removedAlias" ]
+              [ "brokenVersion" ]
+              [ "notAPackage" ]
+              [ "absent" ]
+            ];
+          };
+          expected = {
+            ffmpeg_9 = "9.1";
+            "linuxKernel.kernels.linux_6_18" = "6.18.68";
+            noVersion = null;
+            removedAlias = null;
+            brokenVersion = null;
+            notAPackage = null;
+            absent = null;
+          };
+        in
+        assert lib.assertMsg (result == expected) "nixpkgs-versions.nix returned ${builtins.toJSON result}";
+        pkgs.runCommand "cve-report-nixpkgs-versions-check" { } "touch $out";
+
+      cve-report =
+        pkgs.runCommand "cve-report-check"
+          {
+            nativeBuildInputs = [ cveReportCheck ];
+          }
+          ''
+            cd ${self}
+            check-cve-report
             touch "$out"
           '';
 
