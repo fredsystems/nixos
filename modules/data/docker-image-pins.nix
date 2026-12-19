@@ -112,7 +112,7 @@
 
       openskyNetwork = "ghcr.io/sdr-enthusiasts/docker-opensky-network:latest-build-863@sha256:560f3b5eebd86cea56c0a411951b92a8ad4ed6cc89cf4b6e53b3df58f557358d";
 
-      sdrmap = "ghcr.io/sdr-enthusiasts/docker-sdrmap:latest-build-121@sha256:6a2a06d84d217bf316f5f08c865058ff275a5b15b24371cdc57cb3fccc90e31f";
+      sdrmap = "ghcr.io/sdr-enthusiasts/docker-sdrmap:latest-build-122@sha256:469d256001c88a66ba28513365fb76a284a5b64ed1635530b8e84aeb1a39e26b";
 
       acarshubV4 = "ghcr.io/sdr-enthusiasts/docker-acarshub:v4-latest-build-81@sha256:3fb93fb4f0f122b7f22c5f125bf531b8b88c2655f07f3747b13fd9845067f5e8";
 
