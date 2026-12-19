@@ -1,5 +1,5 @@
 {
-  "generated_at": 1797689297,
+  "generated_at": 1797689427,
   "hosts": {
     "Daytona": {
       "history": [
@@ -649,6 +649,11 @@
     "fredvps": {
       "history": [
         {
+          "at": 1797689427,
+          "rev": "8b13f9f49546623ff051eda079686f647b6fc60f",
+          "toplevel": "/nix/store/xp1kkjh0va10hqbplrqw05vn1fq8vjmj-nixos-system-fredvps-26.11.20261217.d33083e"
+        },
+        {
           "at": 1797689083,
           "rev": "2f09564694eed61c522d3f32952f59432738de36",
           "toplevel": "/nix/store/rqlk8k4hngf0c174kd7hcyq4p61ndnyj-nixos-system-fredvps-26.11.20261217.d33083e"
@@ -767,16 +772,16 @@
           "at": 1797115091,
           "rev": "63e543e1013820aef459014d75dd1be933bcbf50",
           "toplevel": "/nix/store/p1gg9rkdy79azzr0ajq4v261gflhnn6h-nixos-system-fredvps-26.11.20261212.ff8c166"
-        },
-        {
-          "at": 1797103875,
-          "rev": "3c8a1a9a65a7e88f34435585394ab6c26565d76a",
-          "toplevel": "/nix/store/kzajmnaydyx9nzalhc9chi7wqjxl1w1s-nixos-system-fredvps-26.11.20261211.66c57d8"
         }
       ]
     },
     "hfdlhub1": {
       "history": [
+        {
+          "at": 1797689427,
+          "rev": "8b13f9f49546623ff051eda079686f647b6fc60f",
+          "toplevel": "/nix/store/8xpgpr8r302l73c8q297kmc94a5wk0ym-nixos-system-hfdlhub1-26.11.20261217.d33083e"
+        },
         {
           "at": 1797633379,
           "rev": "0471b9d14668ab9db803f8b1fe7c67a3e56fa3bc",
@@ -896,11 +901,6 @@
           "at": 1796391033,
           "rev": "a637998672f5fdd060b9115e6d6956d02dab5a0a",
           "toplevel": "/nix/store/cxn1hfgz70z4kl3qipdg5bdv531y91rg-nixos-system-hfdlhub1-26.11.20261203.dd3cfca"
-        },
-        {
-          "at": 1796266106,
-          "rev": "e9554e8679761b0e625f45f5fce17df5a3b1f844",
-          "toplevel": "/nix/store/bg0my4c05dxnghwz3g81qgb2xy2lkczq-nixos-system-hfdlhub1-26.11.20261202.ddb397f"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "205bcd5bbdcd16671534c9e17e05fa0a558d496a",
+  "rev": "8b13f9f49546623ff051eda079686f647b6fc60f",
   "schema": 1
 }
