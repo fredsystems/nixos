@@ -72,7 +72,7 @@ in
     -- as the default for that monitor so Hyprland starts them on these IDs.
     hl.workspace_rule({ workspace = "1", monitor = "desc:ASUSTek COMPUTER INC VG27A SALMQS105747", default = true }) -- top-left     (HDMI-A-1)
     hl.workspace_rule({ workspace = "2", monitor = "desc:ASUSTek COMPUTER INC VG27A SALMQS105749", default = true }) -- top-right    (DP-1)
-    hl.workspace_rule({ workspace = "3", monitor = "desc:ASUSTek COMPUTER INC VG27A SALMQS105752", default = true }) -- bottom-left  (DP-3)
-    hl.workspace_rule({ workspace = "4", monitor = "desc:ASUSTek COMPUTER INC VG27A SCLMQS041662", default = true }) -- bottom-right (DP-2)
+    hl.workspace_rule({ workspace = "3", monitor = "desc:ASUSTek COMPUTER INC VG27A W8LMQV026228", default = true }) -- bottom-left  (DP-2)
+    hl.workspace_rule({ workspace = "4", monitor = "desc:ASUSTek COMPUTER INC VG27A SCLMQS041662", default = true }) -- bottom-right (DP-3)
   '';
 }
