@@ -163,6 +163,7 @@ jobs:
           .#checks.x86_64-linux.home-assistant-templates
           .#checks.x86_64-linux.home-assistant-unit-system
           .#checks.x86_64-linux.presence-simulation
+          .#checks.x86_64-linux.cve-report-nixpkgs-versions
 
       - name: Give the VM test /dev/kvm
         # Hosted runners (fork PRs) have KVM, but not usable by the build

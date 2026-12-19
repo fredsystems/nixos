@@ -11,3 +11,6 @@ dotfiles/fred/.config/nvim/lazy-lock.json
 # symlink once its target was garbage collected.
 result
 result-*
+
+# Python bytecode from running scripts/cve-report tests by hand.
+__pycache__/
