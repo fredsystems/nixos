@@ -96,7 +96,7 @@
 
       dump978 = "ghcr.io/sdr-enthusiasts/docker-dump978:telegraf-build-820@sha256:99e8bc5f4b1258b7383cc4e06d5513519a6527439eda7c966445edde1d7a5abb";
 
-      adsbhub = "ghcr.io/sdr-enthusiasts/docker-adsbhub:latest-build-548@sha256:f00c3e9c58ba16ef1667ea3e7699c0443b2619699c9d1eab8b1d8c643d044b28";
+      adsbhub = "ghcr.io/sdr-enthusiasts/docker-adsbhub:latest-build-549@sha256:de239bb3dfc695b3c8dc71c70d656ea4944bd980dadb49f7791353517c5f32c3";
 
       flightradar24 = "ghcr.io/sdr-enthusiasts/docker-flightradar24:latest-build-877@sha256:ea7740a73b80f8c0732e273b845d9263dad1edb796beb919b8b7c6ee486255c6";
 
