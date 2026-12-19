@@ -1,5 +1,5 @@
 {
-  "generated_at": 1797714656,
+  "generated_at": 1797716533,
   "hosts": {
     "Daytona": {
       "history": [
@@ -1036,6 +1036,11 @@
     "maranello": {
       "history": [
         {
+          "at": 1797716533,
+          "rev": "f36c59049c7a4652c6a142e2f24cdba9c156a73c",
+          "toplevel": "/nix/store/fnjcwsxmzvg44lz4g3pinkigs9z5k5ng-nixos-system-maranello-27.05.20261216.23bf328"
+        },
+        {
           "at": 1797714656,
           "rev": "44ef79fdc5b08b7c6331dcc84ea79f3a0042aafe",
           "toplevel": "/nix/store/j4n01mjw6gbr4l0jj3nf4msvg75pza3d-nixos-system-maranello-27.05.20261216.23bf328"
@@ -1154,11 +1159,6 @@
           "at": 1797323787,
           "rev": "d9cc936c3deae325c5a7ddd78739bc2c2a3052c2",
           "toplevel": "/nix/store/dy3ys864jwgk7p51wzmrc5dwd5b6c06x-nixos-system-maranello-27.05.20261209.a349d4b"
-        },
-        {
-          "at": 1797309407,
-          "rev": "ba2dc40363a654d81e0c2a7f2983494ec6bdf57e",
-          "toplevel": "/nix/store/dh854k2b1amqi3bi68flvx18s8ama2dy-nixos-system-maranello-27.05.20261209.a349d4b"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "44ef79fdc5b08b7c6331dcc84ea79f3a0042aafe",
+  "rev": "f36c59049c7a4652c6a142e2f24cdba9c156a73c",
   "schema": 1
 }
