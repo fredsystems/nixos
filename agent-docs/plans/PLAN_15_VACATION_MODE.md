@@ -298,11 +298,16 @@ What:
 
 - **Export** the four ecobee temperature sensors.
 - **`IndoorTemperatureLow`:** warning below 10 °C for 30 minutes, on any
-  of the three living-space sensors.
+  of the four sensors. The server room is included, since it is indoors
+  too.
 - **`IndoorTemperatureCritical`:** critical below 7 °C for 15 minutes.
 - **`ServerRoomTemperatureHigh`:** warning above 30 °C for 30 minutes.
-- All three are `vacation: keep`. Before writing the rules, confirm the
-  metric name against the live scrape.
+- **`IndoorTemperatureUnavailable`:** warning when a sensor has been
+  unavailable for 2 hours, since the rules above are blind then. Added at
+  implementation.
+- All four are `vacation: keep`. The metric is
+  `homeassistant_sensor_temperature_celsius`, checked against the live
+  exporter's naming.
 
 Verification: promtool tests, and `check-alert-metrics.sh` once deployed.
 
