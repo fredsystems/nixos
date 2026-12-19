@@ -52,17 +52,6 @@
       "locked_rev": "6249d08823f93dc35cb6fdfaeab58acce9de216a",
       "upstream_rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc"
     },
-    "home-manager-stable": {
-      "bases": {
-        "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2"
-      },
-      "classified_at": "2026-12-19T18:19:39Z",
-      "kinds": {
-        "darwin": "none"
-      },
-      "locked_rev": "5d530c2d34fbaeb586fa426147423f66966a2048",
-      "upstream_rev": "54d21e24b77099960385206d949b43dd464d192d"
-    },
     "lan-mouse": {
       "bases": {
         "darwin": "e6894a0f72ec02b4d9242a2f27fbfa44fc6f33e40584a925ac5c93fbdb36e3a2",
@@ -116,6 +105,6 @@
       "upstream_rev": "ec3c3293053094d13e676bd053a3461eb4068996"
     }
   },
-  "planned_at": "2026-12-19T18:17:25Z",
+  "planned_at": "2026-12-19T19:17:27Z",
   "version": 1
 }
