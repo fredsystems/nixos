@@ -383,6 +383,23 @@
         '';
       };
 
+      # Hermetic tests for scripts/update-ha-component.sh, the updater
+      # update-ha-components.yaml runs daily, with a mock GitHub API and nix:
+      # the 0/1/2 exit contract, tag pins vs release-asset pins (which
+      # prefetcher, the URL custom-component.nix fetches, the asset field
+      # carried over), and that a failed run never rewrites the pin.
+      updateHaComponentCheck = pkgs.writeShellApplication {
+        name = "check-update-ha-component";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.gnugrep
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/update-ha-component-test.sh
+        '';
+      };
+
       # Hermetic tests for scripts/check-alert-metrics.sh with a mock
       # Prometheus and a scratch repo: a metric a PR adds with its producer
       # is PENDING, while a typo, a metric main's rules already used, a run
@@ -804,6 +821,14 @@
               name = "daloRADIUS updater tests";
               entry = "${pkgs.lib.getExe updateDaloradiusCheck}";
               files = "^scripts/(update-daloradius|tests/update-daloradius-test)\\.sh$";
+              pass_filenames = false;
+            };
+
+            update-ha-component = {
+              enable = true;
+              name = "HA custom component updater tests";
+              entry = "${pkgs.lib.getExe updateHaComponentCheck}";
+              files = "^scripts/(update-ha-component|tests/update-ha-component-test)\\.sh$";
               pass_filenames = false;
             };
 
@@ -1361,6 +1386,17 @@
           ''
             cd ${self}
             check-update-daloradius
+            touch "$out"
+          '';
+
+      update-ha-component =
+        pkgs.runCommand "update-ha-component-check"
+          {
+            nativeBuildInputs = [ updateHaComponentCheck ];
+          }
+          ''
+            cd ${self}
+            check-update-ha-component
             touch "$out"
           '';
 
