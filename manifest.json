@@ -1,8 +1,13 @@
 {
-  "generated_at": 1797751572,
+  "generated_at": 1797762881,
   "hosts": {
     "Daytona": {
       "history": [
+        {
+          "at": 1797762881,
+          "rev": "2e69e3a019bb80e451734c654ea104416e059041",
+          "toplevel": "/nix/store/gfarz5c09vadagkjjhz8p4nkz39nc3kv-nixos-system-Daytona-27.05.20261216.23bf328"
+        },
         {
           "at": 1797751572,
           "rev": "dc2e38a5fe108caaf0097f0b49a7c55fcfc2fcc2",
@@ -122,11 +127,6 @@
           "at": 1797427292,
           "rev": "f8b15f27adf3816f4819b77b368492003aa32d78",
           "toplevel": "/nix/store/pg0dw0wm1gf7q42p0jgfgapbfhbyp2jb-nixos-system-Daytona-27.05.20261215.0e38b80"
-        },
-        {
-          "at": 1797421875,
-          "rev": "0d9411383bd0cf83e70dcdd2d24a3574720edc4c",
-          "toplevel": "/nix/store/m8frpqmqq4rlb1jaklg1d547mq5b2xjn-nixos-system-Daytona-27.05.20261215.0e38b80"
         }
       ]
     },
@@ -649,6 +649,11 @@
     "fredvps": {
       "history": [
         {
+          "at": 1797762881,
+          "rev": "2e69e3a019bb80e451734c654ea104416e059041",
+          "toplevel": "/nix/store/37y52vsavdkx6ybhpv4n2zm4dn0yji7s-nixos-system-fredvps-26.11.20261219.278fc09"
+        },
+        {
           "at": 1797750888,
           "rev": "8edcf5bcc784689bd444e0e9996a71e3faf8f65d",
           "toplevel": "/nix/store/bvqsa7d81x2swviq1wh4crnvxwam0qv9-nixos-system-fredvps-26.11.20261219.278fc09"
@@ -767,11 +772,6 @@
           "at": 1797411178,
           "rev": "d3cbe8f836898607ef46339c80fa8b43a4fd4534",
           "toplevel": "/nix/store/624s9qfi0qw4iz3lkwiwjzjl7g4k0zlf-nixos-system-fredvps-26.11.20261214.58ac2f0"
-        },
-        {
-          "at": 1797352922,
-          "rev": "9543bf99f6c6c78c601731095ad82b63ec55d78a",
-          "toplevel": "/nix/store/mnfhfqdnlzif9sygr8ym1378q061w5yk-nixos-system-fredvps-26.11.20261214.58ac2f0"
         }
       ]
     },
@@ -1036,6 +1036,11 @@
     "maranello": {
       "history": [
         {
+          "at": 1797762881,
+          "rev": "2e69e3a019bb80e451734c654ea104416e059041",
+          "toplevel": "/nix/store/f0808141p6hszp1kc8bdzbaxz5421a2v-nixos-system-maranello-27.05.20261216.23bf328"
+        },
+        {
           "at": 1797751572,
           "rev": "dc2e38a5fe108caaf0097f0b49a7c55fcfc2fcc2",
           "toplevel": "/nix/store/jnb7r23x6q6l9z41i37x5cfpmpls33z3-nixos-system-maranello-27.05.20261216.23bf328"
@@ -1154,11 +1159,6 @@
           "at": 1797442532,
           "rev": "9c1e00aa9e8ed0267eb401d10956dc4596c1b69c",
           "toplevel": "/nix/store/1s6ihl19c1zw5298qhxs2lc3z4jky3r0-nixos-system-maranello-27.05.20261215.0e38b80"
-        },
-        {
-          "at": 1797427292,
-          "rev": "f8b15f27adf3816f4819b77b368492003aa32d78",
-          "toplevel": "/nix/store/r72hryb487h8x52v732sg2q5nicxa6fq-nixos-system-maranello-27.05.20261215.0e38b80"
         }
       ]
     },
@@ -1421,6 +1421,6 @@
       ]
     }
   },
-  "rev": "dc2e38a5fe108caaf0097f0b49a7c55fcfc2fcc2",
+  "rev": "2e69e3a019bb80e451734c654ea104416e059041",
   "schema": 1
 }
