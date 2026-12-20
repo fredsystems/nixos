@@ -8,6 +8,7 @@
         connection = {
           id = "Home";
           type = "wifi";
+          autoconnect-priority = 100;
         };
         wifi.ssid = "$home_ssid";
         wifi-security = {
@@ -28,7 +29,7 @@
         connection = {
           id = "Work-Secret";
           type = "wifi";
-          autoconnect = false;
+          autoconnect-priority = 50;
         };
         wifi.ssid = "$work_secret_ssid";
         wifi-security = {
@@ -40,7 +41,7 @@
         connection = {
           id = "Parents";
           type = "wifi";
-          autoconnect = false;
+          autoconnect-priority = 40;
         };
         wifi.ssid = "$parents_ssid";
         wifi-security = {
