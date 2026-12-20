@@ -266,6 +266,34 @@ in
           skew = int(sql(fresh, "SELECT ABS(TIMESTAMPDIFF(SECOND, acctstarttime, UTC_TIMESTAMP())) FROM radacct WHERE acctsessionid = 'sess1'"))
           assert skew < 300, f"acctstarttime is {skew}s off UTC"
 
+      def acct(session, status, mac="AA-BB-CC-DD-EE-FF", user="alice"):
+          fresh.succeed(
+              f"echo 'User-Name = \"{user}\", Acct-Session-Id = \"{session}\", NAS-IP-Address = 127.0.0.1, "
+              f"Calling-Station-Id = \"{mac}\", Called-Station-Id = \"44-D9-E7-00-00-02:NATCA One\", "
+              f"Acct-Status-Type = {status}, Acct-Session-Time = 60' "
+              "| radclient -x localhost:1813 acct ${secret} | grep -q Accounting-Response"
+          )
+
+      with subtest("sessions UniFi stops updating are closed at their last update, and reopened if it resumes"):
+          fresh.succeed("systemctl list-timers --all | grep -q radius-close-stale")
+          # alice on the device User logs in from: a device two users share.
+          acct("sess-stale", "Start", mac="AA-BB-CC-DD-EE-01")
+          acct("sess-live", "Start")
+          sql(fresh, "UPDATE radacct SET acctstarttime = UTC_TIMESTAMP() - INTERVAL 2 HOUR, acctupdatetime = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE acctsessionid = 'sess-stale'")
+          fresh.succeed("systemctl start radius-close-stale")
+          fresh.succeed("journalctl -u radius-close-stale | grep -q 'closed 1 session'")
+          row = sql(fresh, "SELECT acctstoptime = acctupdatetime, acctterminatecause FROM radacct WHERE acctsessionid = 'sess-stale'")
+          assert row.split("\t") == ["1", "Stale-Session"], row
+          assert sql(fresh, "SELECT acctstoptime IS NULL FROM radacct WHERE acctsessionid = 'sess-live'") == "1"
+
+          acct("sess-stale", "Interim-Update", mac="AA-BB-CC-DD-EE-01")
+          row = sql(fresh, "SELECT CONCAT(acctstoptime IS NULL, '/', acctterminatecause, '/') FROM radacct WHERE acctsessionid = 'sess-stale'")
+          assert row == "1//", row
+
+          # A session that really stopped stays stopped.
+          acct("sess1", "Interim-Update")
+          assert sql(fresh, "SELECT acctstoptime IS NOT NULL FROM radacct WHERE acctsessionid = 'sess1'") == "1"
+
       with subtest("raw logs: accounting kept, login requests kept without MS-CHAP material"):
           assert mschapv2_accepted(fresh)
           fresh.succeed("ls /var/log/radius/radacct/127.0.0.1/detail-*")

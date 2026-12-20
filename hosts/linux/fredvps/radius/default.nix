@@ -10,7 +10,7 @@
 #
 # The config is the package's stock raddb plus ./raddb.patch, which carries
 # the same changes the old host made to its stock config (SQL on MySQL, NAS
-# clients read from the database) and three of its own:
+# clients read from the database) and these of its own:
 #
 #   - No EAP. The old host loaded it with FreeRADIUS's expired example
 #     certificate. Nothing uses it: the only client is the hotspot portal,
@@ -18,6 +18,7 @@
 #   - auth_log on, so every login request is kept with its device address and
 #     access point, which the post-auth table does not record. MS-CHAP
 #     challenge/response is stripped from it; it is crackable offline.
+#   - An interim update reopens a session radius-close-stale closed (below).
 #   - No password to the database: FreeRADIUS connects over the local socket
 #     as the radius system user.
 #
@@ -44,6 +45,27 @@ let
   ];
 
   package = pkgs.freeradius.override { withMysql = true; };
+
+  mariadb = "${config.services.mysql.package}/bin/mariadb";
+
+  # UniFi sends an interim update every 5 minutes (the "NATCA VPS" RADIUS
+  # profile) while the device is connected. Three missed is gone.
+  staleAfterMinutes = 15;
+
+  # UniFi keeps one accounting session open for a guest's whole authorization
+  # (7 days), pausing its updates while the device is away, and it sends no
+  # Stop when the authorization expires, nor any for a login whose
+  # authorization never took effect. daloRADIUS counts every session without
+  # a stop time as online, so those stayed "online" for months. This closes a
+  # session at its last update once it goes quiet; the interim-update query
+  # in ./raddb.patch reopens it if UniFi resumes it.
+  closeStaleSql = pkgs.writeText "radius-close-stale.sql" ''
+    UPDATE radacct
+      SET acctstoptime = acctupdatetime, acctterminatecause = "Stale-Session"
+      WHERE acctstoptime IS NULL
+        AND acctupdatetime < UTC_TIMESTAMP() - INTERVAL ${toString staleAfterMinutes} MINUTE;
+    SELECT ROW_COUNT();
+  '';
 
   raddb =
     pkgs.runCommand "raddb-natca"
@@ -127,17 +149,51 @@ in
     };
   };
 
-  systemd.services.freeradius = {
-    # NAS clients are loaded from the database at startup.
-    requires = [ "mysql.service" ];
-    after = [ "mysql.service" ];
+  systemd = {
+    services = {
+      freeradius = {
+        # NAS clients are loaded from the database at startup.
+        requires = [ "mysql.service" ];
+        after = [ "mysql.service" ];
 
-    # The old host ran in UTC and its 11 months of records are UTC. %S in the
-    # SQL queries is formatted in this process's local time, and this host is
-    # not on UTC.
-    environment.TZ = "UTC";
+        # The old host ran in UTC and its 11 months of records are UTC. %S in the
+        # SQL queries is formatted in this process's local time, and this host is
+        # not on UTC.
+        environment.TZ = "UTC";
 
-    serviceConfig.RuntimeDirectory = "radiusd";
+        serviceConfig.RuntimeDirectory = "radiusd";
+      };
+
+      radius-close-stale = {
+        description = "Close RADIUS sessions UniFi has stopped updating";
+        requires = [ "mysql.service" ];
+        after = [ "mysql.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          User = "radius";
+          Group = "radius";
+        };
+        # Silent unless it closed something.
+        script = ''
+          closed=$(${mariadb} -N radius < ${closeStaleSql})
+          if [ "$closed" != 0 ]; then
+            echo "closed $closed session(s) without an update for ${toString staleAfterMinutes} minutes"
+          fi
+        '';
+      };
+    };
+
+    timers.radius-close-stale = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "5min";
+        OnUnitActiveSec = "5min";
+      };
+    };
+
+    # The detail and auth_log files: every packet, one file per day. The old
+    # host never cleaned them up (1.5 GB in 11 months).
+    tmpfiles.settings."10-radius-detail"."/var/log/radius/radacct".e.age = "90d";
   };
 
   # Appended ahead of nixos-fw's final refuse, like the decoy LOG rules in
@@ -171,7 +227,4 @@ in
     journalmatch = _TRANSPORT=kernel
   '';
 
-  # The detail and auth_log files: every packet, one file per day. The old
-  # host never cleaned them up (1.5 GB in 11 months).
-  systemd.tmpfiles.settings."10-radius-detail"."/var/log/radius/radacct".e.age = "90d";
 }
