@@ -311,6 +311,13 @@ in
           row = sql(fresh, "SELECT CONCAT(acctstoptime IS NULL, '/', acctterminatecause, '/') FROM radacct WHERE acctsessionid = 'sess1'")
           assert row == "1//", row
 
+      with subtest("a late update does not move a session's last update back"):
+          latest = sql(fresh, "SELECT UNIX_TIMESTAMP(acctupdatetime) FROM radacct WHERE acctsessionid = 'sess1'")
+          acct("sess1", "Interim-Update", extra=f", Event-Timestamp = {int(latest) - 3600}")
+          assert sql(fresh, "SELECT UNIX_TIMESTAMP(acctupdatetime) FROM radacct WHERE acctsessionid = 'sess1'") == latest
+          fresh.succeed("systemctl start radius-close-stale")
+          assert sql(fresh, "SELECT acctstoptime IS NULL FROM radacct WHERE acctsessionid = 'sess1'") == "1"
+
       with subtest("raw logs: accounting kept, login requests kept without MS-CHAP material"):
           assert mschapv2_accepted(fresh)
           fresh.succeed("ls /var/log/radius/radacct/127.0.0.1/detail-*")

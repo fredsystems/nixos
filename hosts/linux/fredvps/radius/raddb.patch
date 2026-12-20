@@ -82,7 +82,7 @@ diff -ruN --no-dereference a/mods-available/sql b/mods-available/sql
 diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-config/sql/main/mysql/queries.conf
 --- a/mods-config/sql/main/mysql/queries.conf
 +++ b/mods-config/sql/main/mysql/queries.conf
-@@ -477,6 +477,14 @@
+@@ -477,11 +477,22 @@
  			#  between the last data we received for the session and this
  			#  update. This can be used to find stale sessions.
  			#
@@ -93,11 +93,20 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
 +			#  Without this, every returning device showed as offline. An
 +			#  update older than the stop (a late retransmission) does not.
 +			#  The cause is cleared first: SET reads the new acctstoptime.
++			#  acctupdatetime keeps the latest update: a late one must not
++			#  move it back, or radius-close-stale could close a live session.
 +			#
  			query = "\
  				UPDATE ${....acct_table1} \
  				SET \
-@@ -493,7 +501,11 @@
+ 					acctupdatetime  = (@acctupdatetime_old:=acctupdatetime), \
+-					acctupdatetime  = ${....event_timestamp}, \
++					acctupdatetime  = GREATEST(${....event_timestamp}, \
++						COALESCE(@acctupdatetime_old, ${....event_timestamp})), \
+ 					acctinterval    = ${....event_timestamp_epoch} - \
+ 						UNIX_TIMESTAMP(@acctupdatetime_old), \
+ 					framedipaddress = '%{Framed-IP-Address}', \
+@@ -493,7 +504,11 @@
  					acctinputoctets = '%{%{Acct-Input-Gigawords}:-0}' \
  						<< 32 | '%{%{Acct-Input-Octets}:-0}', \
  					acctoutputoctets = '%{%{Acct-Output-Gigawords}:-0}' \
@@ -110,7 +119,7 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  				WHERE AcctUniqueId = '%{Acct-Unique-Session-Id}'"
 
  			#
-@@ -677,6 +689,9 @@
+@@ -677,6 +692,9 @@
  # postauth_query	- Insert some info after authentication
  #######################################################################
 
@@ -120,7 +129,7 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  post-auth {
  	# Write SQL queries to a logfile. This is potentially useful for bulk inserts
  	# when used with the rlm_sql_null driver.
-@@ -684,11 +699,13 @@
+@@ -684,11 +702,13 @@
 
  	query =	"\
  		INSERT INTO ${..postauth_table} \
