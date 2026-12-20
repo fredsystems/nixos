@@ -24,7 +24,7 @@
 #   - auth = yes in radiusd.conf: a "Login OK" / "Login incorrect" line per
 #     request, with the device, for daloRADIUS's RADIUS log page
 #     (../daloradius/logs.nix).
-#   - An interim update reopens a session radius-close-stale closed (below).
+#   - An interim update newer than a session's stop reopens it (below).
 #   - No password to the database: FreeRADIUS connects over the local socket
 #     as the radius system user.
 #
@@ -70,13 +70,15 @@ let
   # profile) while the device is connected. Three missed is gone.
   staleAfterMinutes = 15;
 
-  # UniFi keeps one accounting session open for a guest's whole authorization
-  # (7 days), pausing its updates while the device is away, and it sends no
-  # Stop when the authorization expires, nor any for a login whose
-  # authorization never took effect. daloRADIUS counts every session without
-  # a stop time as online, so those stayed "online" for months. This closes a
-  # session at its last update once it goes quiet; the interim-update query
-  # in ./raddb.patch reopens it if UniFi resumes it.
+  # UniFi keeps one accounting session per guest authorization (7 days). It
+  # sends a Stop when the device disconnects, then resumes updating the same
+  # session when the device returns, and it sends nothing when the
+  # authorization expires, nor ever for a login whose authorization never
+  # took effect. daloRADIUS counts a session without a stop time as online,
+  # so returning devices showed offline and dead sessions stayed online for
+  # months. The interim-update query in ./raddb.patch reopens a stopped
+  # session on any newer update; this closes one at its last update once it
+  # goes quiet.
   closeStaleSql = pkgs.writeText "radius-close-stale.sql" ''
     UPDATE radacct
       SET acctstoptime = acctupdatetime, acctterminatecause = "Stale-Session"

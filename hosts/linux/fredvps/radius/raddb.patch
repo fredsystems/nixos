@@ -82,31 +82,35 @@ diff -ruN --no-dereference a/mods-available/sql b/mods-available/sql
 diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-config/sql/main/mysql/queries.conf
 --- a/mods-config/sql/main/mysql/queries.conf
 +++ b/mods-config/sql/main/mysql/queries.conf
-@@ -477,6 +477,10 @@
+@@ -477,6 +477,14 @@
  			#  between the last data we received for the session and this
  			#  update. This can be used to find stale sessions.
  			#
-+			#  A session radius-close-stale closed for going quiet is reopened:
-+			#  UniFi pauses a session's updates while the device is away and
-+			#  resumes them, under the same session, when it returns.
++			#  An update newer than a session's stop reopens it. UniFi sends
++			#  a Stop when the device disconnects, and when it comes back
++			#  within its authorization, carries on updating the same session;
++			#  radius-close-stale also closes sessions that merely went quiet.
++			#  Without this, every returning device showed as offline. An
++			#  update older than the stop (a late retransmission) does not.
++			#  The cause is cleared first: SET reads the new acctstoptime.
 +			#
  			query = "\
  				UPDATE ${....acct_table1} \
  				SET \
-@@ -493,7 +497,11 @@
+@@ -493,7 +501,11 @@
  					acctinputoctets = '%{%{Acct-Input-Gigawords}:-0}' \
  						<< 32 | '%{%{Acct-Input-Octets}:-0}', \
  					acctoutputoctets = '%{%{Acct-Output-Gigawords}:-0}' \
 -						<< 32 | '%{%{Acct-Output-Octets}:-0}' \
 +						<< 32 | '%{%{Acct-Output-Octets}:-0}', \
-+					acctstoptime = IF(acctterminatecause = 'Stale-Session', \
-+						NULL, acctstoptime), \
-+					acctterminatecause = IF(acctterminatecause = 'Stale-Session', \
-+						'', acctterminatecause) \
++					acctterminatecause = IF(${....event_timestamp} > acctstoptime, \
++						'', acctterminatecause), \
++					acctstoptime = IF(${....event_timestamp} > acctstoptime, \
++						NULL, acctstoptime) \
  				WHERE AcctUniqueId = '%{Acct-Unique-Session-Id}'"
 
  			#
-@@ -677,6 +685,9 @@
+@@ -677,6 +689,9 @@
  # postauth_query	- Insert some info after authentication
  #######################################################################
 
@@ -116,7 +120,7 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  post-auth {
  	# Write SQL queries to a logfile. This is potentially useful for bulk inserts
  	# when used with the rlm_sql_null driver.
-@@ -684,11 +695,13 @@
+@@ -684,11 +699,13 @@
 
  	query =	"\
  		INSERT INTO ${..postauth_table} \

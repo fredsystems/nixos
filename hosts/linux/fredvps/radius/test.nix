@@ -277,11 +277,11 @@ in
           skew = int(sql(fresh, "SELECT ABS(TIMESTAMPDIFF(SECOND, acctstarttime, UTC_TIMESTAMP())) FROM radacct WHERE acctsessionid = 'sess1'"))
           assert skew < 300, f"acctstarttime is {skew}s off UTC"
 
-      def acct(session, status, mac="AA-BB-CC-DD-EE-FF", user="alice"):
+      def acct(session, status, mac="AA-BB-CC-DD-EE-FF", user="alice", extra=""):
           fresh.succeed(
               f"echo 'User-Name = \"{user}\", Acct-Session-Id = \"{session}\", NAS-IP-Address = 127.0.0.1, "
               f"Calling-Station-Id = \"{mac}\", Called-Station-Id = \"44-D9-E7-00-00-02:NATCA One\", "
-              f"Acct-Status-Type = {status}, Acct-Session-Time = 60' "
+              f"Acct-Status-Type = {status}, Acct-Session-Time = 60{extra}' "
               "| radclient -x localhost:1813 acct ${secret} | grep -q Accounting-Response"
           )
 
@@ -301,9 +301,15 @@ in
           row = sql(fresh, "SELECT CONCAT(acctstoptime IS NULL, '/', acctterminatecause, '/') FROM radacct WHERE acctsessionid = 'sess-stale'")
           assert row == "1//", row
 
-          # A session that really stopped stays stopped.
-          acct("sess1", "Interim-Update")
-          assert sql(fresh, "SELECT acctstoptime IS NOT NULL FROM radacct WHERE acctsessionid = 'sess1'") == "1"
+      with subtest("UniFi resuming a session after its Stop reopens it; an older update does not"):
+          # sess1 was stopped above. UniFi sends a Stop on disconnect and
+          # resumes the same session when the device returns.
+          stop = int(sql(fresh, "SELECT UNIX_TIMESTAMP(acctstoptime) FROM radacct WHERE acctsessionid = 'sess1'"))
+          acct("sess1", "Interim-Update", extra=f", Event-Timestamp = {stop - 100}")
+          assert sql(fresh, "SELECT acctstoptime IS NOT NULL FROM radacct WHERE acctsessionid = 'sess1'") == "1", "a late update reopened it"
+          acct("sess1", "Interim-Update", extra=f", Event-Timestamp = {stop + 100}")
+          row = sql(fresh, "SELECT CONCAT(acctstoptime IS NULL, '/', acctterminatecause, '/') FROM radacct WHERE acctsessionid = 'sess1'")
+          assert row == "1//", row
 
       with subtest("raw logs: accounting kept, login requests kept without MS-CHAP material"):
           assert mschapv2_accepted(fresh)
