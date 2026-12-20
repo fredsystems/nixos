@@ -23,11 +23,11 @@
 }:
 let
   pname = "syncclipboard";
-  version = "3.3.5";
+  version = "3.3.6";
 
   src = fetchurl {
     url = "https://github.com/Jeric-X/SyncClipboard/releases/download/v${version}/SyncClipboard_linux_x64.AppImage";
-    hash = "sha256-dXAhaPlSf4RCp/OQRksOQ0CH78slhaK3/tORAoxiwQU=";
+    hash = "sha256-fgaNdvo+0k2k5rFzSD3yW3auY2RLL553r3gxHfhZDpE=";
   };
 
   appimageContents = appimageTools.extract { inherit pname version src; };
