@@ -26,19 +26,6 @@
       "locked_rev": "75afae47e7effb1724f27cb4b71553be162536de",
       "upstream_rev": "726d62dec974a561c313d5410fb16daea23b77ad"
     },
-    "disko": {
-      "bases": {
-        "darwin": "54d5ec513449ad27015822e6829602b8ae20d2d2232f806850898624ddcf9741",
-        "linux": "3f7401ad1ff2f83990fc1e9c5e164a4a394eb47aae7542dbf7cc6a7ca7e53b50"
-      },
-      "classified_at": "2026-12-20T02:40:11Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
-      "upstream_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760"
-    },
     "home-manager": {
       "bases": {
         "darwin": "54d5ec513449ad27015822e6829602b8ae20d2d2232f806850898624ddcf9741",
@@ -103,21 +90,8 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "b04b446c61e3dc1a48f1e0784a6c73b570ce3b8e"
-    },
-    "precommit-base": {
-      "bases": {
-        "darwin": "54d5ec513449ad27015822e6829602b8ae20d2d2232f806850898624ddcf9741",
-        "linux": "3f7401ad1ff2f83990fc1e9c5e164a4a394eb47aae7542dbf7cc6a7ca7e53b50"
-      },
-      "classified_at": "2026-12-20T02:40:11Z",
-      "kinds": {
-        "darwin": "rebuild",
-        "linux": "rebuild"
-      },
-      "locked_rev": "ae94af1c10fa97912b92093df62bbac2bb96aa7d",
-      "upstream_rev": "ec3c3293053094d13e676bd053a3461eb4068996"
     }
   },
-  "planned_at": "2026-12-20T04:18:14Z",
+  "planned_at": "2026-12-20T05:18:18Z",
   "version": 1
 }
