@@ -1,0 +1,159 @@
+---
+# Keeps github-ci-exporter's `ignorePulls` list
+# (modules/monitoring/master/github-ci-ignore-pulls.json) down to pull
+# requests that are still open.
+#
+# An entry for a merged, closed or nonexistent pull request suppresses
+# nothing, but nothing ever said so: four of eleven entries were dead before
+# anyone looked, and one was a typo that had never matched at all.
+#
+# Two modes:
+#
+#   workflow_dispatch (daily)  run with --prune and open a pull request that
+#                              removes the stale entries. Stale entries are
+#                              not a failure here: the run stays green and the
+#                              PR is the notification. Only a check that could
+#                              not run (API error, malformed list) fails.
+#
+#   pull_request               a plain check, and only on PRs that touch the
+#                              list, the script or this file (`paths:` below),
+#                              so an unrelated PR is never failed by a pull
+#                              request closing somewhere else. Not a required
+#                              check.
+#
+# Hosted runner: the script only talks to the public GitHub API, so it needs
+# neither the LAN nor Nix.
+name: Check Ignored Pulls
+
+on:
+  # Daily, dispatched by github-ci-exporter's scheduler
+  # (nixos-check-ignore-pulls in modules/monitoring/master/github-ci-exporter.nix).
+  # No `schedule:` trigger: see SCHEDULE BLOCKS there.
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - modules/monitoring/master/github-ci-ignore-pulls.json
+      - scripts/check-ignore-pulls.sh
+      - .github/workflows/check-ignore-pulls.yaml
+
+# One group per event: a scheduled and a manual dispatch push the same PR
+# branch, so they must not overlap. Never cancel: a cancelled run could leave
+# a pushed branch with no PR attached.
+concurrency:
+  group: check-ignore-pulls-${{ github.event_name }}
+  cancel-in-progress: false
+
+# Read-only GITHUB_TOKEN: it only reads public pull requests. The daily
+# run's push and PR creation use secrets.PAT.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Ignored pull requests are still open
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # gh and jq are on the hosted image. GITHUB_TOKEN can read public pull
+      # requests in any owner, which is all the exporter can see too.
+      - name: Check ignored pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/check-ignore-pulls.sh
+
+  prune:
+    name: Prune ignored pull requests
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # PAT (not GITHUB_TOKEN) so the pushed branch triggers CI on the
+          # resulting PR -- see the same note in renovate-relock.yaml.
+          token: ${{ secrets.PAT }}
+          persist-credentials: true
+
+      - name: Configure Git identity
+        run: |
+          git config --global user.email "noreply@github.com"
+          git config --global user.name "github[bot]"
+
+      - name: Remove stale entries
+        id: prune
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+
+          # `run:` is `bash -e` and the script exits 1 to mean "stale entries
+          # found and removed", so the invocation must BE the `if` condition.
+          if ./scripts/check-ignore-pulls.sh --prune >"$RUNNER_TEMP/report.txt"; then
+            rc=0
+          else
+            rc=$?
+          fi
+          cat "$RUNNER_TEMP/report.txt"
+
+          # 0 = nothing stale, 1 = list pruned, anything else = could not check.
+          case "$rc" in
+            0) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "changed=true"  >> "$GITHUB_OUTPUT" ;;
+            *) echo "check failed with exit $rc" >&2; exit "$rc" ;;
+          esac
+
+      - name: Commit, push, and open a PR
+        if: steps.prune.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PAT }}
+        run: |
+          set -euo pipefail
+
+          stale="$(grep '^STALE: ' "$RUNNER_TEMP/report.txt")"
+
+          # The branch is named after the set of entries removed, so the same
+          # stale set maps to the same branch on every run.
+          id="$(sed -n 's/^STALE: \([^:]*\):.*/\1/p' <<<"$stale" | sort | sha256sum | cut -c1-8)"
+          branch="prune-ignore-pulls-${id}"
+
+          # Any PR for this branch (open, closed, or merged) means the
+          # workflow has done its job or a human has ruled on it, so a
+          # deliberately closed PR is not reopened daily. See the longer note
+          # in update-syncclipboard.yaml.
+          existing="$(gh pr list --head "$branch" --state all --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "PR #${existing} already exists for $branch; nothing to do"
+            exit 0
+          fi
+
+          count="$(wc -l <<<"$stale")"
+          title="chore(monitoring): drop ${count} closed pull request(s) from ignorePulls"
+
+          git checkout -b "$branch"
+          git add modules/monitoring/master/github-ci-ignore-pulls.json
+          git commit -m "$title" -m "$stale"
+
+          # --force is reachable only when no PR exists for this branch, so
+          # there is nothing under review to clobber.
+          git push --force -u origin "$branch"
+
+          {
+            echo "These entries in \`modules/monitoring/master/github-ci-ignore-pulls.json\`"
+            echo "no longer point at an open pull request, so they suppress nothing:"
+            echo
+            while IFS= read -r line; do
+              rest="${line#STALE: }"
+              printf -- "- \`%s\`: %s\n" "${rest%%: *}" "${rest#*: }"
+            done <<<"$stale"
+            echo
+            echo "A \"not found\" entry is usually a typo in the repository name. If"
+            echo "so, fix it on this branch instead of dropping it."
+            echo
+            echo "Opened automatically by \`.github/workflows/check-ignore-pulls.yaml\`."
+          } >"$RUNNER_TEMP/body.md"
+
+          gh pr create --title "$title" --body-file "$RUNNER_TEMP/body.md"

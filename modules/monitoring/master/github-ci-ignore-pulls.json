@@ -1,0 +1,9 @@
+[
+  "sdr-enthusiasts/docker-vesselalert#32",
+  "sdr-enthusiasts/docker-jareo#6",
+  "sdr-enthusiasts/docker-planefence#385",
+  "sdr-enthusiasts/docker-planefence#386",
+  "sdr-enthusiasts/plane-alert-db#892",
+  "sdr-enthusiasts/plane-alert-db#894",
+  "sdr-enthusiasts/plane-alert-db#891"
+]
