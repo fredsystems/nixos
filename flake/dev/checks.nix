@@ -450,6 +450,22 @@
         '';
       };
 
+      # Hermetic tests for scripts/check-ignore-pulls.sh with a mock gh:
+      # merged, closed and not-found entries are STALE, and a failed lookup
+      # or a malformed list is an error, never a pass. Also asserts the real
+      # list is well-formed.
+      checkIgnorePullsCheck = pkgs.writeShellApplication {
+        name = "check-check-ignore-pulls";
+        runtimeInputs = [
+          pkgs.jq
+          pkgs.gnugrep
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/check-ignore-pulls-test.sh
+        '';
+      };
+
       # Hermetic tests for scripts/ventoy-stick.sh. `check` (which
       # track-ventoy-stick.yaml runs), with a mock curl and nix: each track's
       # staleness rule, and that an upstream source that disappears or
@@ -867,6 +883,14 @@
               name = "upstream-fix checker tests";
               entry = "${pkgs.lib.getExe checkUpstreamFixesCheck}";
               files = "^(\\.github/scripts/check-upstream-fixes|scripts/tests/check-upstream-fixes-test)\\.sh$";
+              pass_filenames = false;
+            };
+
+            check-ignore-pulls = {
+              enable = true;
+              name = "ignored-pulls checker tests";
+              entry = "${pkgs.lib.getExe checkIgnorePullsCheck}";
+              files = "^(scripts/(check-ignore-pulls|tests/check-ignore-pulls-test)\\.sh|modules/monitoring/master/github-ci-ignore-pulls\\.json)$";
               pass_filenames = false;
             };
 
@@ -1507,6 +1531,18 @@
             cd ${self}
             export HOME="$TMPDIR"
             check-check-upstream-fixes
+            touch "$out"
+          '';
+
+      check-ignore-pulls =
+        pkgs.runCommand "check-ignore-pulls-check"
+          {
+            nativeBuildInputs = [ checkIgnorePullsCheck ];
+          }
+          ''
+            cd ${self}
+            export HOME="$TMPDIR"
+            check-check-ignore-pulls
             touch "$out"
           '';
 

@@ -1,0 +1,52 @@
+---
+# Fail when a pull request in github-ci-exporter's `ignorePulls` list
+# (modules/monitoring/master/github-ci-ignore-pulls.json) is no longer open.
+#
+# An entry for a merged, closed or nonexistent pull request suppresses
+# nothing, but nothing ever said so: four of eleven entries were dead before
+# anyone looked, and one was a typo that had never matched at all. A failed
+# run on main fires GitHubCIFailingDefaultBranch, which is the notification;
+# the fix is to delete the entries the run lists as STALE.
+#
+# Hosted runner: the script only talks to the public GitHub API, so it needs
+# neither the LAN nor Nix.
+name: Check Ignored Pulls
+
+on:
+  # Daily, dispatched by github-ci-exporter's scheduler
+  # (nixos-check-ignore-pulls in modules/monitoring/master/github-ci-exporter.nix).
+  # No `schedule:` trigger: see SCHEDULE BLOCKS there.
+  workflow_dispatch:
+  # Immediate feedback when the list or the checker changes.
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - modules/monitoring/master/github-ci-ignore-pulls.json
+      - scripts/check-ignore-pulls.sh
+      - .github/workflows/check-ignore-pulls.yaml
+  push:
+    branches: [main]
+    paths:
+      - modules/monitoring/master/github-ci-ignore-pulls.json
+      - scripts/check-ignore-pulls.sh
+      - .github/workflows/check-ignore-pulls.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Ignored pull requests are still open
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # GITHUB_TOKEN can read public pull requests in any owner, which is all
+      # the exporter can see too. gh and jq are on the hosted image.
+      - name: Check ignored pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/check-ignore-pulls.sh

@@ -170,15 +170,12 @@
     # This suppresses only the per-PR series, so the repository's CI and every
     # other pull request on it stay monitored. Using `denylist` instead would
     # blind the exporter to all of it.
-    ignorePulls = [
-      "sdr-enthusiasts/docker-vesselalert#32"
-      "sdr-enthusiasts/docker-jareo#6"
-      "sdr-enthusiasts/docker-planefence#385"
-      "sdr-enthusiasts/docker-planefence#386"
-      "sdr-enthusiasts/plane-alert-db#892"
-      "sdr-enthusiasts/plane-alert-db#894"
-      "sdr-enthusiasts/plane-alert-db#891"
-    ];
+    #
+    # The list lives in a JSON file so scripts/check-ignore-pulls.sh can read
+    # it without evaluating a host. check-ignore-pulls.yaml runs that daily
+    # and fails once a listed pull request has merged or closed, so an entry
+    # is removed instead of lingering forever.
+    ignorePulls = lib.importJSON ./github-ci-ignore-pulls.json;
 
     tokenFile = config.sops.secrets.github_pat_public_ro.path;
 
@@ -359,6 +356,8 @@
           (nixosJob "nixos-fleet-manifest" "fleet-manifest.yaml" "17 */6 * * *")
           (nixosJob "nixos-cache-flake-inputs" "cache-flake-inputs.yaml" "45 4 * * *")
           (nixosJob "nixos-cve-scan" "cve-scan.yaml" "0 7 * * 1")
+          # Fails when an `ignorePulls` entry above is no longer open.
+          (nixosJob "nixos-check-ignore-pulls" "check-ignore-pulls.yaml" "10 5 * * *")
           (nixosJob "nixos-update-apple-fonts" "update-apple-fonts.yaml" "15 5 * * 1")
           # Weekly: daloRADIUS releases a few times a year, and its PRs are
           # reviewed by hand (migrations), so a daily check buys nothing.
