@@ -414,6 +414,11 @@ in
           page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?mac=AA-BB-CC-DD-EE-01&days=0'")
           assert ">alice<" in page and ">${mschapv2.user}<" in page, page[-3000:]
           assert "text-bg-warning" in page, page[-3000:]
+          # The period asked for is the one shown selected, including all time.
+          for days in ("7", "30", "90", "365", "0"):
+              page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?days={days}'")
+              selected = re.findall(r'<option value="([0-9]+)" selected>', page)
+              assert selected == [days], (days, selected)
           # Linked from the Reports sidebar.
           assert 'href="rep-devices.php"' in fresh.succeed(f"{curl} http://127.0.0.1/rep-online.php")
 

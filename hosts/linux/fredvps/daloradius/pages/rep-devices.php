@@ -64,6 +64,8 @@
     echo '<div class="col-auto"><label class="form-label" for="dev-days">Period</label>'
        . '<select class="form-select" id="dev-days" name="days">';
     foreach ($windows as $value => $label) {
+        // PHP turns numeric-string keys into ints; $days is a string.
+        $value = (string)$value;
         printf('<option value="%s"%s>%s</option>', $h($value), ($value === $days ? ' selected' : ''), $h($label));
     }
     echo '</select></div>';
