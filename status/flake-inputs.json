@@ -64,23 +64,8 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "b04b446c61e3dc1a48f1e0784a6c73b570ce3b8e"
-    },
-    "nixpkgs-stable": {
-      "bases": {
-        "darwin": "8e1c2363f4e985b1338511d4b77245014ee82fbffb018a57794bdd099cdf3414",
-        "linux": "c22d40c153e277cd998b6a54dd515ecfaab662a3ee072fa94031a22cf7353099"
-      },
-      "classified_at": "2026-12-20T06:31:26Z",
-      "dispatched_at": "2026-12-20T06:31:26Z",
-      "dispatched_rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "458eea23fac6699754aa45b16e705cbb3ce75ef3",
-      "upstream_rev": "278fc0985ac9e8660f513971a9192699f0b63dd1"
     }
   },
-  "planned_at": "2026-12-20T06:18:11Z",
+  "planned_at": "2026-12-20T07:18:12Z",
   "version": 1
 }
