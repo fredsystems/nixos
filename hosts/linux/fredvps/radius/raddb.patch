@@ -1,6 +1,6 @@
-diff -ruN a/mods-available/detail.log b/mods-available/detail.log
---- a/mods-available/detail.log	2026-12-15 06:40:53.980573198 -0700
-+++ b/mods-available/detail.log	2026-12-15 06:40:53.988229078 -0700
+diff -ruN --no-dereference a/mods-available/detail.log b/mods-available/detail.log
+--- a/mods-available/detail.log
++++ b/mods-available/detail.log
 @@ -25,6 +25,10 @@
  	# You may also strip out passwords completely
  	suppress {
@@ -12,9 +12,9 @@ diff -ruN a/mods-available/detail.log b/mods-available/detail.log
  	}
  }
 
-diff -ruN a/mods-available/sql b/mods-available/sql
---- a/mods-available/sql	2026-12-15 06:40:53.980961187 -0700
-+++ b/mods-available/sql	2026-12-15 06:40:53.988334426 -0700
+diff -ruN --no-dereference a/mods-available/sql b/mods-available/sql
+--- a/mods-available/sql
++++ b/mods-available/sql
 @@ -37,7 +37,7 @@
  	#	sqlite
  	#	mongo
@@ -79,9 +79,93 @@ diff -ruN a/mods-available/sql b/mods-available/sql
 
  	# Table to keep radius client info
  	client_table = "nas"
-diff -ruN a/sites-available/default b/sites-available/default
---- a/sites-available/default	2026-12-15 06:40:53.982790095 -0700
-+++ b/sites-available/default	2026-12-15 06:40:59.771214482 -0700
+diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-config/sql/main/mysql/queries.conf
+--- a/mods-config/sql/main/mysql/queries.conf
++++ b/mods-config/sql/main/mysql/queries.conf
+@@ -477,11 +477,22 @@
+ 			#  between the last data we received for the session and this
+ 			#  update. This can be used to find stale sessions.
+ 			#
++			#  An update newer than a session's stop reopens it. UniFi sends
++			#  a Stop when the device disconnects, and when it comes back
++			#  within its authorization, carries on updating the same session;
++			#  radius-close-stale also closes sessions that merely went quiet.
++			#  Without this, every returning device showed as offline. An
++			#  update older than the stop (a late retransmission) does not.
++			#  The cause is cleared first: SET reads the new acctstoptime.
++			#  acctupdatetime keeps the latest update: a late one must not
++			#  move it back, or radius-close-stale could close a live session.
++			#
+ 			query = "\
+ 				UPDATE ${....acct_table1} \
+ 				SET \
+ 					acctupdatetime  = (@acctupdatetime_old:=acctupdatetime), \
+-					acctupdatetime  = ${....event_timestamp}, \
++					acctupdatetime  = GREATEST(${....event_timestamp}, \
++						COALESCE(@acctupdatetime_old, ${....event_timestamp})), \
+ 					acctinterval    = ${....event_timestamp_epoch} - \
+ 						UNIX_TIMESTAMP(@acctupdatetime_old), \
+ 					framedipaddress = '%{Framed-IP-Address}', \
+@@ -493,7 +504,11 @@
+ 					acctinputoctets = '%{%{Acct-Input-Gigawords}:-0}' \
+ 						<< 32 | '%{%{Acct-Input-Octets}:-0}', \
+ 					acctoutputoctets = '%{%{Acct-Output-Gigawords}:-0}' \
+-						<< 32 | '%{%{Acct-Output-Octets}:-0}' \
++						<< 32 | '%{%{Acct-Output-Octets}:-0}', \
++					acctterminatecause = IF(${....event_timestamp} > acctstoptime, \
++						'', acctterminatecause), \
++					acctstoptime = IF(${....event_timestamp} > acctstoptime, \
++						NULL, acctstoptime) \
+ 				WHERE AcctUniqueId = '%{Acct-Unique-Session-Id}'"
+
+ 			#
+@@ -677,6 +692,11 @@
+ # postauth_query	- Insert some info after authentication
+ #######################################################################
+
++#  pass is never stored: a PAP login used to put its plain-text password
++#  there. callingstationid and calledstationid (the device and the AP) are
++#  added to the stock table by radius-schema (fredvps's radius module).
++#  Truncated to those columns' widths: in strict mode an over-long value
++#  fails the insert, and the login (still accepted) goes unrecorded.
+ post-auth {
+ 	# Write SQL queries to a logfile. This is potentially useful for bulk inserts
+ 	# when used with the rlm_sql_null driver.
+@@ -684,11 +704,13 @@
+
+ 	query =	"\
+ 		INSERT INTO ${..postauth_table} \
+-			(username, pass, reply, authdate ${..class.column_name}) \
++			(username, pass, reply, authdate, callingstationid, calledstationid ${..class.column_name}) \
+ 		VALUES ( \
+ 			'%{SQL-User-Name}', \
+-			'%{%{User-Password}:-%{Chap-Password}}', \
++			'', \
+ 			'%{reply:Packet-Type}', \
+-			'%S.%M' \
++			'%S.%M', \
++			LEFT('%{Calling-Station-Id}', 50), \
++			LEFT('%{Called-Station-Id}', 253) \
+ 			${..class.reply_xlat})"
+ }
+diff -ruN --no-dereference a/radiusd.conf b/radiusd.conf
+--- a/radiusd.conf
++++ b/radiusd.conf
+@@ -471,7 +471,10 @@
+ 	#
+ 	#  allowed values: {no, yes}
+ 	#
+-	auth = no
++	#  One "Login OK" / "Login incorrect" line per request, with the
++	#  device's MAC (cli). auth_badpass and auth_goodpass stay off: they
++	#  would add the password.
++	auth = yes
+
+ 	#  Log Access-Accept results to the log file.
+ 	#
+diff -ruN --no-dereference a/sites-available/default b/sites-available/default
+--- a/sites-available/default
++++ b/sites-available/default
 @@ -344,7 +344,7 @@
  	#
  	#  If you want to have a log of authentication requests,

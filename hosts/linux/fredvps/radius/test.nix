@@ -170,10 +170,10 @@ in
               where = node.succeed(f"{curl} -o /dev/null -w '%{{http_code}} %{{redirect_url}}' http://127.0.0.1/mng-list-all.php")
               raise AssertionError(f"user list missing alice ({where}): {users[-1500:]!r}\n{php_log(node)}")
 
-      def mschapv2(node, nt_response):
+      def mschapv2(node, nt_response, called="44-D9-E7-00-00-01:NATCA One"):
           request = (
               'User-Name = "${mschapv2.user}", NAS-IP-Address = 127.0.0.1, '
-              'Calling-Station-Id = "AA-BB-CC-DD-EE-01", Called-Station-Id = "44-D9-E7-00-00-01:NATCA One", '
+              f'Calling-Station-Id = "AA-BB-CC-DD-EE-01", Called-Station-Id = "{called}", '
               'MS-CHAP-Challenge = 0x${mschapv2.challenge}, '
               f"MS-CHAP2-Response = 0x${mschapv2.response}{nt_response}"
           )
@@ -250,6 +250,26 @@ in
           skew = int(sql(fresh, "SELECT MAX(ABS(TIMESTAMPDIFF(SECOND, authdate, UTC_TIMESTAMP()))) FROM radpostauth"))
           assert skew < 300, f"authdate is {skew}s off UTC"
 
+      with subtest("post-auth rows record the device and access point, and never a password"):
+          row = sql(fresh, "SELECT callingstationid, calledstationid FROM radpostauth WHERE username = '${mschapv2.user}' AND reply = 'Access-Accept' LIMIT 1")
+          assert row.split("\t") == ["AA-BB-CC-DD-EE-01", "44-D9-E7-00-00-01:NATCA One"], row
+          # The PAP login above is the kind that used to store its password.
+          assert sql(fresh, "SELECT COUNT(*) FROM radpostauth WHERE pass <> '''") == "0"
+
+      with subtest("a login from the longest SSID there can be is still accepted and recorded"):
+          # 32 octets, every one escaped to three by FreeRADIUS: 114 characters
+          # stored, against radacct's 50.
+          ssid = "#" * 32
+          reply = mschapv2(fresh, "${mschapv2.ntResponse}", called=f"44-D9-E7-00-00-03:{ssid}")
+          assert "Access-Accept" in reply, reply
+          stored = sql(fresh, "SELECT calledstationid FROM radpostauth WHERE calledstationid LIKE '44-D9-E7-00-00-03:%'")
+          assert len(stored) == 18 + 3 * 32, stored
+
+      with subtest("radius-schema reruns cleanly and leaves every row's authdate alone"):
+          before = sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth")
+          fresh.succeed("systemctl restart radius-schema")
+          assert sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth") == before
+
       with subtest("accounting Start/Interim/Stop land in radacct, in UTC"):
           common = (
               'User-Name = "alice", Acct-Session-Id = "sess1", NAS-IP-Address = 127.0.0.1, '
@@ -266,6 +286,47 @@ in
           skew = int(sql(fresh, "SELECT ABS(TIMESTAMPDIFF(SECOND, acctstarttime, UTC_TIMESTAMP())) FROM radacct WHERE acctsessionid = 'sess1'"))
           assert skew < 300, f"acctstarttime is {skew}s off UTC"
 
+      def acct(session, status, mac="AA-BB-CC-DD-EE-FF", user="alice", extra=""):
+          fresh.succeed(
+              f"echo 'User-Name = \"{user}\", Acct-Session-Id = \"{session}\", NAS-IP-Address = 127.0.0.1, "
+              f"Calling-Station-Id = \"{mac}\", Called-Station-Id = \"44-D9-E7-00-00-02:NATCA One\", "
+              f"Acct-Status-Type = {status}, Acct-Session-Time = 60{extra}' "
+              "| radclient -x localhost:1813 acct ${secret} | grep -q Accounting-Response"
+          )
+
+      with subtest("sessions UniFi stops updating are closed at their last update, and reopened if it resumes"):
+          fresh.succeed("systemctl list-timers --all | grep -q radius-close-stale")
+          # alice on the device User logs in from: a device two users share.
+          acct("sess-stale", "Start", mac="AA-BB-CC-DD-EE-01")
+          acct("sess-live", "Start")
+          sql(fresh, "UPDATE radacct SET acctstarttime = UTC_TIMESTAMP() - INTERVAL 2 HOUR, acctupdatetime = UTC_TIMESTAMP() - INTERVAL 1 HOUR WHERE acctsessionid = 'sess-stale'")
+          fresh.succeed("systemctl start radius-close-stale")
+          fresh.succeed("journalctl -u radius-close-stale | grep -q 'closed 1 session'")
+          row = sql(fresh, "SELECT acctstoptime = acctupdatetime, acctterminatecause FROM radacct WHERE acctsessionid = 'sess-stale'")
+          assert row.split("\t") == ["1", "Stale-Session"], row
+          assert sql(fresh, "SELECT acctstoptime IS NULL FROM radacct WHERE acctsessionid = 'sess-live'") == "1"
+
+          acct("sess-stale", "Interim-Update", mac="AA-BB-CC-DD-EE-01")
+          row = sql(fresh, "SELECT CONCAT(acctstoptime IS NULL, '/', acctterminatecause, '/') FROM radacct WHERE acctsessionid = 'sess-stale'")
+          assert row == "1//", row
+
+      with subtest("UniFi resuming a session after its Stop reopens it; an older update does not"):
+          # sess1 was stopped above. UniFi sends a Stop on disconnect and
+          # resumes the same session when the device returns.
+          stop = int(sql(fresh, "SELECT UNIX_TIMESTAMP(acctstoptime) FROM radacct WHERE acctsessionid = 'sess1'"))
+          acct("sess1", "Interim-Update", extra=f", Event-Timestamp = {stop - 100}")
+          assert sql(fresh, "SELECT acctstoptime IS NOT NULL FROM radacct WHERE acctsessionid = 'sess1'") == "1", "a late update reopened it"
+          acct("sess1", "Interim-Update", extra=f", Event-Timestamp = {stop + 100}")
+          row = sql(fresh, "SELECT CONCAT(acctstoptime IS NULL, '/', acctterminatecause, '/') FROM radacct WHERE acctsessionid = 'sess1'")
+          assert row == "1//", row
+
+      with subtest("a late update does not move a session's last update back"):
+          latest = sql(fresh, "SELECT UNIX_TIMESTAMP(acctupdatetime) FROM radacct WHERE acctsessionid = 'sess1'")
+          acct("sess1", "Interim-Update", extra=f", Event-Timestamp = {int(latest) - 3600}")
+          assert sql(fresh, "SELECT UNIX_TIMESTAMP(acctupdatetime) FROM radacct WHERE acctsessionid = 'sess1'") == latest
+          fresh.succeed("systemctl start radius-close-stale")
+          assert sql(fresh, "SELECT acctstoptime IS NULL FROM radacct WHERE acctsessionid = 'sess1'") == "1"
+
       with subtest("raw logs: accounting kept, login requests kept without MS-CHAP material"):
           assert mschapv2_accepted(fresh)
           fresh.succeed("ls /var/log/radius/radacct/127.0.0.1/detail-*")
@@ -274,6 +335,30 @@ in
           assert 'Calling-Station-Id = "AA-BB-CC-DD-EE-01"' in auth, auth
           for attr in ("MS-CHAP-Challenge", "MS-CHAP2-Response", "User-Password"):
               assert attr not in auth, f"{attr} leaked into auth-detail"
+
+      with subtest("daloRADIUS's log files: logins with their device, no passwords, not world-readable"):
+          fresh.wait_until_succeeds("grep -q 'Login OK: .${mschapv2.user}' /var/log/radius/radius.log")
+          radius_log = fresh.succeed("cat /var/log/radius/radius.log")
+          assert "Login incorrect" in radius_log, radius_log[-2000:]
+          assert "cli AA-BB-CC-DD-EE-01" in radius_log, radius_log[-2000:]
+          for password in ("alice-pass", "${mschapv2.password}"):
+              assert password not in radius_log, "a password reached radius.log"
+          fresh.wait_until_succeeds("grep -q 'Ready to process requests' /var/log/radius/services.log")
+          services_log = fresh.succeed("cat /var/log/radius/services.log")
+          assert "mysql" in services_log, services_log[-2000:]
+          for name in ("radius.log", "services.log"):
+              mode = fresh.succeed(f"stat -c '%U:%G %a' /var/log/radius/{name}").strip()
+              assert mode == "radius:daloradius 640", (name, mode)
+
+      with subtest("a restarted log copier carries on without repeating lines"):
+          def ready():
+              return int(fresh.succeed("grep -c 'Ready to process requests' /var/log/radius/radius.log"))
+          before = ready()
+          fresh.succeed("systemctl restart radius-log-export-radius")
+          fresh.succeed("systemctl restart freeradius")
+          fresh.wait_for_unit("freeradius.service")
+          fresh.wait_until_succeeds(f"[ $(grep -c 'Ready to process requests' /var/log/radius/radius.log) -gt {before} ]")
+          assert ready() == before + 1, (before, ready())
 
       with subtest("UDP 1812/1813 are opened for the office, home and the tailnet only"):
           rules = fresh.succeed("iptables -S nixos-fw")
@@ -322,6 +407,37 @@ in
           assert "login.php" not in target, f"login failed, redirected to {target!r}\n{php_log(fresh)}"
           user_list_shows_alice(fresh)
 
+      def grant(page):
+          sql(fresh, f"INSERT INTO operators_acl (operator_id, file, access) SELECT id, '{page}', 1 FROM operators WHERE username = 'tester'")
+
+      with subtest("daloRADIUS's log pages show the RADIUS stack's logs, and no boot log"):
+          for page in ("rep_logs_radius", "rep_logs_system", "rep_logs_boot"):
+              grant(page)
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-logs-radius.php?count=500'")
+          assert "Login OK" in page, f"{page[-2000:]}\n{php_log(fresh)}"
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-logs-system.php?count=500'")
+          assert "Ready to process requests" in page, page[-2000:]
+          page = fresh.succeed(f"{curl} http://127.0.0.1/rep-logs-boot.php")
+          assert "find it" in page, page[-2000:]
+
+      with subtest("the Devices page pairs users with devices, for operators who may see online users"):
+          where = fresh.succeed(f"{curl} -o /dev/null -w '%{{redirect_url}}' http://127.0.0.1/rep-devices.php")
+          assert "home-error.php" in where, f"no permission, yet not refused: {where!r}"
+          grant("rep_online")
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?username=${mschapv2.user}&days=0'")
+          assert "aa:bb:cc:dd:ee:01" in page, f"{page[-3000:]}\n{php_log(fresh)}"
+          # The device alice's stale session was on: both users, flagged as shared.
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?mac=AA-BB-CC-DD-EE-01&days=0'")
+          assert ">alice<" in page and ">${mschapv2.user}<" in page, page[-3000:]
+          assert "text-bg-warning" in page, page[-3000:]
+          # The period asked for is the one shown selected, including all time.
+          for days in ("7", "30", "90", "365", "0"):
+              page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?days={days}'")
+              selected = re.findall(r'<option value="([0-9]+)" selected>', page)
+              assert selected == [days], (days, selected)
+          # Linked from the Reports sidebar.
+          assert 'href="rep-devices.php"' in fresh.succeed(f"{curl} http://127.0.0.1/rep-online.php")
+
       with subtest("daloRADIUS's heartbeat endpoint is not served"):
           code = fresh.succeed(f"{curl} -o /dev/null -w '%{{http_code}}' 'http://127.0.0.1/heartbeat.php?secret_key=sillykey' || true")
           assert code == "404", code
@@ -345,6 +461,8 @@ in
           assert "$configValues['CONFIG_DB_USER'] = 'daloradius';" in conf
           assert "CONFIG_OPERATOR_AUTH_LOCAL_ENABLED" in conf
           assert "$configValues['CONFIG_PATH_DALO_TEMPLATES_DIR'] = '/var/lib/daloradius/templates';" in conf
+          assert "$configValues['CONFIG_SYSLOG_FILE'] = '/var/log/radius/services.log';" in conf
+          assert "$configValues['CONFIG_BOOTLOG_FILE'] = ''';" in conf
           assert "/nix/store/" not in conf
           upgraded.succeed("ls /var/lib/daloradius/daloradius.conf.php.*.bak")
           upgraded.succeed("test -f /var/lib/daloradius/templates/user-welcome.html")
@@ -362,6 +480,7 @@ in
 
       with subtest("upgraded: RADIUS still authenticates against the upgraded database"):
           retry(lambda _: mschapv2_accepted(upgraded))
+          assert sql(upgraded, "SELECT callingstationid FROM radpostauth WHERE reply = 'Access-Accept' ORDER BY id DESC LIMIT 1") == "AA-BB-CC-DD-EE-01"
 
       with subtest("upgraded: a second run changes nothing"):
           dumps = upgraded.succeed("ls /var/lib/daloradius/backups/").split()

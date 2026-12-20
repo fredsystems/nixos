@@ -105,6 +105,8 @@ let
   pool = config.services.phpfpm.pools.daloradius;
 in
 {
+  imports = [ ./logs.nix ];
+
   users = {
     users.daloradius = {
       isSystemUser = true;

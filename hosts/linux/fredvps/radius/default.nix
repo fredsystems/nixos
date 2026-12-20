@@ -10,14 +10,21 @@
 #
 # The config is the package's stock raddb plus ./raddb.patch, which carries
 # the same changes the old host made to its stock config (SQL on MySQL, NAS
-# clients read from the database) and three of its own:
+# clients read from the database) and these of its own:
 #
 #   - No EAP. The old host loaded it with FreeRADIUS's expired example
 #     certificate. Nothing uses it: the only client is the hotspot portal,
 #     which sends plain MS-CHAPv2, and no UniFi network is WPA-Enterprise.
-#   - auth_log on, so every login request is kept with its device address and
-#     access point, which the post-auth table does not record. MS-CHAP
+#   - auth_log on, so every login request is kept as received. MS-CHAP
 #     challenge/response is stripped from it; it is crackable offline.
+#   - The post-auth table records each login's device (Calling-Station-Id)
+#     and access point (Called-Station-Id), in two columns radius-schema adds
+#     to the stock table, and never its password: a PAP login used to store
+#     it in plain text. daloRADIUS's Devices page reads them.
+#   - auth = yes in radiusd.conf: a "Login OK" / "Login incorrect" line per
+#     request, with the device, for daloRADIUS's RADIUS log page
+#     (../daloradius/logs.nix).
+#   - An interim update newer than a session's stop reopens it (below).
 #   - No password to the database: FreeRADIUS connects over the local socket
 #     as the radius system user.
 #
@@ -44,6 +51,51 @@ let
   ];
 
   package = pkgs.freeradius.override { withMysql = true; };
+
+  mariadb = "${config.services.mysql.package}/bin/mariadb";
+
+  # Columns this host adds to FreeRADIUS's stock schema. Appended, so nothing
+  # that reads the table by position moves. ADD COLUMN is instant here and
+  # keeps every row's authdate (an UPDATE would not: the column is ON UPDATE
+  # CURRENT_TIMESTAMP).
+  #
+  # calledstationid is "AP-MAC:SSID". An SSID is up to 32 octets, and
+  # FreeRADIUS escapes any unsafe one into three, so 253 (the longest any
+  # RADIUS attribute can be) rather than radacct's 50: the post-auth insert
+  # truncates to these widths anyway: in strict mode an over-long value fails
+  # the insert, and the login, still accepted, goes unrecorded (the VM test
+  # saw exactly that at 50). MODIFY widens a column a first
+  # version of this created at 50; on a current one it changes nothing.
+  schemaSql = pkgs.writeText "radius-schema.sql" ''
+    ALTER TABLE radpostauth
+      ADD COLUMN IF NOT EXISTS callingstationid varchar(50) NOT NULL DEFAULT "",
+      ADD COLUMN IF NOT EXISTS calledstationid varchar(253) NOT NULL DEFAULT "";
+    ALTER TABLE radpostauth
+      MODIFY COLUMN calledstationid varchar(253) NOT NULL DEFAULT "";
+    CREATE INDEX IF NOT EXISTS idx_radpostauth_callingstationid
+      ON radpostauth (callingstationid);
+  '';
+
+  # UniFi sends an interim update every 5 minutes (the "NATCA VPS" RADIUS
+  # profile) while the device is connected. Three missed is gone.
+  staleAfterMinutes = 15;
+
+  # UniFi keeps one accounting session per guest authorization (7 days). It
+  # sends a Stop when the device disconnects, then resumes updating the same
+  # session when the device returns, and it sends nothing when the
+  # authorization expires, nor ever for a login whose authorization never
+  # took effect. daloRADIUS counts a session without a stop time as online,
+  # so returning devices showed offline and dead sessions stayed online for
+  # months. The interim-update query in ./raddb.patch reopens a stopped
+  # session on any newer update; this closes one at its last update once it
+  # goes quiet.
+  closeStaleSql = pkgs.writeText "radius-close-stale.sql" ''
+    UPDATE radacct
+      SET acctstoptime = acctupdatetime, acctterminatecause = "Stale-Session"
+      WHERE acctstoptime IS NULL
+        AND acctupdatetime < UTC_TIMESTAMP() - INTERVAL ${toString staleAfterMinutes} MINUTE;
+    SELECT ROW_COUNT();
+  '';
 
   raddb =
     pkgs.runCommand "raddb-natca"
@@ -127,17 +179,69 @@ in
     };
   };
 
-  systemd.services.freeradius = {
-    # NAS clients are loaded from the database at startup.
-    requires = [ "mysql.service" ];
-    after = [ "mysql.service" ];
+  systemd = {
+    services = {
+      freeradius = {
+        # NAS clients are loaded from the database at startup.
+        requires = [ "mysql.service" ];
+        after = [ "mysql.service" ];
 
-    # The old host ran in UTC and its 11 months of records are UTC. %S in the
-    # SQL queries is formatted in this process's local time, and this host is
-    # not on UTC.
-    environment.TZ = "UTC";
+        # The old host ran in UTC and its 11 months of records are UTC. %S in the
+        # SQL queries is formatted in this process's local time, and this host is
+        # not on UTC.
+        environment.TZ = "UTC";
 
-    serviceConfig.RuntimeDirectory = "radiusd";
+        serviceConfig.RuntimeDirectory = "radiusd";
+      };
+
+      # Before FreeRADIUS, whose post-auth insert names the new columns: without
+      # them every insert fails and logins, still accepted, go unrecorded.
+      radius-schema = {
+        description = "Add fredvps's columns to the RADIUS schema";
+        requires = [ "mysql.service" ];
+        after = [ "mysql.service" ];
+        before = [ "freeradius.service" ];
+        requiredBy = [ "freeradius.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          User = "radius";
+          Group = "radius";
+          StandardInput = "file:${schemaSql}";
+          ExecStart = "${mariadb} radius";
+        };
+      };
+
+      radius-close-stale = {
+        description = "Close RADIUS sessions UniFi has stopped updating";
+        requires = [ "mysql.service" ];
+        after = [ "mysql.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          User = "radius";
+          Group = "radius";
+        };
+        # Silent unless it closed something.
+        script = ''
+          closed=$(${mariadb} -N radius < ${closeStaleSql})
+          if [ "$closed" != 0 ]; then
+            echo "closed $closed session(s) without an update for ${toString staleAfterMinutes} minutes"
+          fi
+        '';
+      };
+    };
+
+    timers.radius-close-stale = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "5min";
+        OnUnitActiveSec = "5min";
+      };
+    };
+
+    # The detail and auth_log files: every packet, one file per day. The old
+    # host never cleaned them up (1.5 GB in 11 months).
+    tmpfiles.settings."10-radius-detail"."/var/log/radius/radacct".e.age = "90d";
   };
 
   # Appended ahead of nixos-fw's final refuse, like the decoy LOG rules in
@@ -171,7 +275,4 @@ in
     journalmatch = _TRANSPORT=kernel
   '';
 
-  # The detail and auth_log files: every packet, one file per day. The old
-  # host never cleaned them up (1.5 GB in 11 months).
-  systemd.tmpfiles.settings."10-radius-detail"."/var/log/radius/radacct".e.age = "90d";
 }

@@ -17,7 +17,12 @@ $configValues['CONFIG_DB_NAME'] = 'radius';
 $configValues['CONFIG_PATH_DALO_VARIABLE_DATA'] = '/var/lib/daloradius/var';
 $configValues['CONFIG_PATH_DALO_TEMPLATES_DIR'] = '/var/lib/daloradius/templates';
 $configValues['CONFIG_LOG_FILE'] = '/var/lib/daloradius/var/log/daloradius.log';
+// The log pages read files that ./logs.nix copies out of the journal. The
+// System log is only the RADIUS stack's units, and there is no boot log for
+// it to show: an empty path leaves that page saying it found none.
 $configValues['CONFIG_RADIUSLOG_FILE'] = '/var/log/radius/radius.log';
+$configValues['CONFIG_SYSLOG_FILE'] = '/var/log/radius/services.log';
+$configValues['CONFIG_BOOTLOG_FILE'] = '';
 
 // The test-user page's RADIUS secret lives in the nas table, not in this repo;
 // set it from the UI (Config > Maintenance).
