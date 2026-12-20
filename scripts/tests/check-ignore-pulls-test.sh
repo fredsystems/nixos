@@ -111,10 +111,32 @@ pr o/a 1 '{"state": "weird", "merged_at": null}'
 list_of 'o/a#1'
 expect 'unexpected state' 2 "ERROR: o/a#1: unexpected state 'weird'"
 
+# Malformed entries fail the whole run before any lookup: every one is
+# reported, and no valid entry is looked up (o/a#1 has no mock, so a lookup
+# would show up as a 502 ERROR line).
+reset
+list_of 'o/a#1' 'not-a-pull' 'o/a#x'
+expect 'malformed entry' 2 'ERROR: "not-a-pull": not of the form' 'ERROR: "o/a#x": not of the form' 'nothing was checked'
+grep -q 'o/a#1' "$work/out" && bad "malformed entry: looked up o/a#1"
+
+# An empty string used to be skipped as a blank line, reporting success.
+reset
+list_of ''
+expect 'empty string' 2 'ERROR: "": not of the form'
+
+# An embedded newline used to split into two lookups, each valid on its own.
 reset
 pr o/a 1 "$OPEN"
-list_of 'o/a#1' 'not-a-pull' 'o/a#x'
-expect 'malformed entry' 2 'ERROR: not-a-pull: not of the form' 'ERROR: o/a#x: not of the form' 'OK:    o/a#1'
+pr o/b 2 "$OPEN"
+jq -n '["o/a#1\no/b#2"]' >"$list"
+expect 'embedded newline' 2 'ERROR: "o/a#1\\no/b#2": not of the form'
+grep -q '^OK:' "$work/out" && bad "embedded newline: looked up the halves"
+
+# A trailing newline is malformed too (a ^..$ match would accept it).
+reset
+pr o/a 1 "$OPEN"
+jq -n '["o/a#1\n"]' >"$list"
+expect 'trailing newline' 2 'not of the form'
 
 reset
 echo '[' >"$list"

@@ -30,7 +30,7 @@
 #                                         dead either way.
 #   lookup failed otherwise    ERROR   -> exit 2. A check that could not run is
 #                                         not a pass.
-#   malformed entry            ERROR   -> exit 2
+#   malformed entry            ERROR   -> exit 2, before any lookup
 #
 # Every entry is checked even after a failure, so one run reports all of them.
 # Exit 2 wins over exit 1.
@@ -61,10 +61,22 @@ for tool in gh jq; do
     fi
 done
 
-# Validate, then extract: `jq -e` on the extraction alone would fail an empty
-# list, which prints nothing.
+# Validate the whole list before any lookup, then extract. Each string is
+# matched whole (\A..\z, not ^..$, which would accept "a/b#1\nc/d#2" line by
+# line), so an empty string or an embedded newline is rejected here instead of
+# being skipped or split into two lookups by the line-based loop below. And
+# `jq -e` on the extraction alone would fail an empty list, which prints
+# nothing.
 if ! jq -e 'type == "array" and all(type == "string")' "${LIST}" >/dev/null 2>&1; then
     echo "ERROR: ${LIST} is not a JSON array of strings; nothing was checked." >&2
+    exit 2
+fi
+malformed="$(jq -r '.[] | select(test("\\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+\\z") | not) | @json' "${LIST}")"
+if [[ -n ${malformed} ]]; then
+    while IFS= read -r bad; do
+        echo "ERROR: ${bad}: not of the form owner/repo#number" >&2
+    done <<<"${malformed}"
+    echo "ERROR: ${LIST} has malformed entries; nothing was checked." >&2
     exit 2
 fi
 entries="$(jq -r '.[]' "${LIST}")"
@@ -75,14 +87,10 @@ trap 'rm -f "${errfile}"' EXIT
 stale_entries=()
 errors=0
 while IFS= read -r entry; do
+    # Only an empty list yields an empty line; entries were validated above.
     [[ -n ${entry} ]] || continue
-    if [[ ! ${entry} =~ ^([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)#([0-9]+)$ ]]; then
-        echo "ERROR: ${entry}: not of the form owner/repo#number" >&2
-        errors=$((errors + 1))
-        continue
-    fi
-    repo="${BASH_REMATCH[1]}"
-    number="${BASH_REMATCH[2]}"
+    repo="${entry%#*}"
+    number="${entry##*#}"
 
     if ! state="$(gh api "repos/${repo}/pulls/${number}" \
         --jq 'if .merged_at then "merged" else .state end' 2>"${errfile}")"; then
