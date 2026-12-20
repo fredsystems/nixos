@@ -68,7 +68,7 @@
 
       # fredvps: the static replacement for zabnatca.org, on a test subdomain.
       # Only `latest` is published, so Renovate follows its digest.
-      zabnatcaSite = "ghcr.io/fredsystems/zabnatca-site:latest@sha256:309e160dbca7580ca5110bd51fa4a5ce9c8d9352b9e2e13be59e74119ed03d14";
+      zabnatcaSite = "ghcr.io/fredsystems/zabnatca-site:latest@sha256:e1d0915301e29dc12010850064eeee4a98fe401b7bb7fb2e7d28950720a4b574";
 
       # fredvps: freminal.com. Only `latest` is published, so Renovate follows
       # its digest; every data sync from freminal produces a new image.
