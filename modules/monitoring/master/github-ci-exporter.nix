@@ -173,8 +173,8 @@
     #
     # The list lives in a JSON file so scripts/check-ignore-pulls.sh can read
     # it without evaluating a host. check-ignore-pulls.yaml runs that daily
-    # and fails once a listed pull request has merged or closed, so an entry
-    # is removed instead of lingering forever.
+    # and opens a pull request removing any entry whose pull request has
+    # merged, closed or cannot be found, so an entry does not linger forever.
     ignorePulls = lib.importJSON ./github-ci-ignore-pulls.json;
 
     tokenFile = config.sops.secrets.github_pat_public_ro.path;
@@ -356,7 +356,7 @@
           (nixosJob "nixos-fleet-manifest" "fleet-manifest.yaml" "17 */6 * * *")
           (nixosJob "nixos-cache-flake-inputs" "cache-flake-inputs.yaml" "45 4 * * *")
           (nixosJob "nixos-cve-scan" "cve-scan.yaml" "0 7 * * 1")
-          # Fails when an `ignorePulls` entry above is no longer open.
+          # Opens a PR dropping `ignorePulls` entries that are no longer open.
           (nixosJob "nixos-check-ignore-pulls" "check-ignore-pulls.yaml" "10 5 * * *")
           (nixosJob "nixos-update-apple-fonts" "update-apple-fonts.yaml" "15 5 * * 1")
           # Weekly: daloRADIUS releases a few times a year, and its PRs are

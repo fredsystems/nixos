@@ -128,6 +128,41 @@ reset
 echo '[]' >"$list"
 expect 'empty list' 0 'All ignored pull requests are still open'
 
+# --prune: removes exactly the stale entries, keeps order and formatting.
+reset
+pr o/a 1 "$OPEN"
+pr o/a 2 "$MERGED"
+pr o/a 3 "$OPEN"
+pr o/typo 6 __404__
+list_of 'o/a#1' 'o/a#2' 'o/typo#6' 'o/a#3'
+status=0
+bash "$SCRIPT" --prune "$list" >"$work/out" 2>&1 || status=$?
+[ "$status" -eq 1 ] || bad "prune: exit $status, expected 1: $(cat "$work/out")"
+printf '[\n  "o/a#1",\n  "o/a#3"\n]\n' >"$work/want.json"
+cmp -s "$list" "$work/want.json" || bad "prune: list is $(cat "$list")"
+
+# --prune with nothing stale leaves the file byte-for-byte alone.
+reset
+pr o/a 1 "$OPEN"
+printf '[\n  "o/a#1"\n]\n' >"$list"
+cp "$list" "$work/before.json"
+status=0
+bash "$SCRIPT" --prune "$list" >"$work/out" 2>&1 || status=$?
+[ "$status" -eq 0 ] || bad "prune clean: exit $status, expected 0"
+cmp -s "$list" "$work/before.json" || bad "prune clean: list changed to $(cat "$list")"
+
+# --prune never writes when a lookup failed, even with stale entries found.
+reset
+pr o/a 1 __502__
+pr o/a 2 "$MERGED"
+list_of 'o/a#1' 'o/a#2'
+cp "$list" "$work/before.json"
+status=0
+bash "$SCRIPT" --prune "$list" >"$work/out" 2>&1 || status=$?
+[ "$status" -eq 2 ] || bad "prune error: exit $status, expected 2"
+cmp -s "$list" "$work/before.json" || bad "prune error: list changed to $(cat "$list")"
+ls "$work"/list.json.* >/dev/null 2>&1 && bad "prune: left a temp file behind"
+
 # The real list must at least parse and be well-formed.
 jq -e 'type == "array" and all(type == "string" and test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$"))' \
 	"$ROOT/modules/monitoring/master/github-ci-ignore-pulls.json" >/dev/null ||

@@ -12,8 +12,9 @@
 # eleven entries were dead by the time anyone looked. A dead entry is not
 # harmless: it reads as "this PR is still a known problem".
 #
-# check-ignore-pulls.yaml runs this daily. A failed run on main fires
-# GitHubCIFailingDefaultBranch, which is the notification.
+# check-ignore-pulls.yaml runs this daily with --prune and opens a pull
+# request removing whatever it reports STALE; on a pull request that touches
+# the list it runs without --prune, as a plain check.
 #
 # OUTCOMES, per entry
 #
@@ -34,13 +35,23 @@
 # Every entry is checked even after a failure, so one run reports all of them.
 # Exit 2 wins over exit 1.
 #
+# --prune rewrites the list without the STALE entries (exit status
+# unchanged: 1 still means "there were stale entries", now removed). It never
+# writes on exit 2: with a lookup failure the run does not know the whole
+# answer, and a pull request built from half of it would be wrong.
+#
 # Usage:
-#   scripts/check-ignore-pulls.sh [LIST_JSON]
+#   scripts/check-ignore-pulls.sh [--prune] [LIST_JSON]
 #
 # Needs gh (authenticated: GH_TOKEN in CI) and jq.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PRUNE=no
+if [[ ${1:-} == --prune ]]; then
+    PRUNE=yes
+    shift
+fi
 LIST="${1:-${REPO_ROOT}/modules/monitoring/master/github-ci-ignore-pulls.json}"
 
 for tool in gh jq; do
@@ -61,7 +72,7 @@ entries="$(jq -r '.[]' "${LIST}")"
 errfile="$(mktemp)"
 trap 'rm -f "${errfile}"' EXIT
 
-stale=0
+stale_entries=()
 errors=0
 while IFS= read -r entry; do
     [[ -n ${entry} ]] || continue
@@ -76,8 +87,8 @@ while IFS= read -r entry; do
     if ! state="$(gh api "repos/${repo}/pulls/${number}" \
         --jq 'if .merged_at then "merged" else .state end' 2>"${errfile}")"; then
         if grep -q 'HTTP 404' "${errfile}"; then
-            echo "STALE: ${entry}: not found (typo, renamed, deleted or private); fix or remove it"
-            stale=$((stale + 1))
+            echo "STALE: ${entry}: not found (typo, renamed, deleted or private)"
+            stale_entries+=("${entry}")
         else
             echo "ERROR: ${entry}: lookup failed: $(cat "${errfile}")" >&2
             errors=$((errors + 1))
@@ -90,8 +101,8 @@ while IFS= read -r entry; do
         echo "OK:    ${entry}: open"
         ;;
     merged | closed)
-        echo "STALE: ${entry}: ${state}; remove it from ${LIST#"${REPO_ROOT}"/}"
-        stale=$((stale + 1))
+        echo "STALE: ${entry}: ${state}"
+        stale_entries+=("${entry}")
         ;;
     *)
         echo "ERROR: ${entry}: unexpected state '${state}'" >&2
@@ -104,8 +115,16 @@ if ((errors > 0)); then
     echo "${errors} entr$( ((errors == 1)) && echo y || echo ies) could not be checked." >&2
     exit 2
 fi
-if ((stale > 0)); then
-    echo "${stale} ignored pull request(s) no longer open." >&2
+if ((${#stale_entries[@]} > 0)); then
+    if [[ ${PRUNE} == yes ]]; then
+        # Same directory, so the mv is a rename and never leaves a partial file.
+        tmp="$(mktemp "${LIST}.XXXXXX")"
+        jq --indent 2 '. - $ARGS.positional' "${LIST}" --args "${stale_entries[@]}" >"${tmp}"
+        mv "${tmp}" "${LIST}"
+        echo "${#stale_entries[@]} ignored pull request(s) no longer open; removed from ${LIST}." >&2
+    else
+        echo "${#stale_entries[@]} ignored pull request(s) no longer open; remove them from ${LIST}." >&2
+    fi
     exit 1
 fi
 echo "All ignored pull requests are still open."
