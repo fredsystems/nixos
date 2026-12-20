@@ -18,6 +18,9 @@
 #   - auth_log on, so every login request is kept with its device address and
 #     access point, which the post-auth table does not record. MS-CHAP
 #     challenge/response is stripped from it; it is crackable offline.
+#   - auth = yes in radiusd.conf: a "Login OK" / "Login incorrect" line per
+#     request, with the device, for daloRADIUS's RADIUS log page
+#     (../daloradius/logs.nix).
 #   - An interim update reopens a session radius-close-stale closed (below).
 #   - No password to the database: FreeRADIUS connects over the local socket
 #     as the radius system user.

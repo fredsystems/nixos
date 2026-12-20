@@ -106,6 +106,21 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  				WHERE AcctUniqueId = '%{Acct-Unique-Session-Id}'"
 
  			#
+diff -ruN --no-dereference a/radiusd.conf b/radiusd.conf
+--- a/radiusd.conf
++++ b/radiusd.conf
+@@ -471,7 +471,10 @@
+ 	#
+ 	#  allowed values: {no, yes}
+ 	#
+-	auth = no
++	#  One "Login OK" / "Login incorrect" line per request, with the
++	#  device's MAC (cli). auth_badpass and auth_goodpass stay off: they
++	#  would add the password.
++	auth = yes
+
+ 	#  Log Access-Accept results to the log file.
+ 	#
 diff -ruN --no-dereference a/sites-available/default b/sites-available/default
 --- a/sites-available/default
 +++ b/sites-available/default

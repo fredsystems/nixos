@@ -303,6 +303,30 @@ in
           for attr in ("MS-CHAP-Challenge", "MS-CHAP2-Response", "User-Password"):
               assert attr not in auth, f"{attr} leaked into auth-detail"
 
+      with subtest("daloRADIUS's log files: logins with their device, no passwords, not world-readable"):
+          fresh.wait_until_succeeds("grep -q 'Login OK: .${mschapv2.user}' /var/log/radius/radius.log")
+          radius_log = fresh.succeed("cat /var/log/radius/radius.log")
+          assert "Login incorrect" in radius_log, radius_log[-2000:]
+          assert "cli AA-BB-CC-DD-EE-01" in radius_log, radius_log[-2000:]
+          for password in ("alice-pass", "${mschapv2.password}"):
+              assert password not in radius_log, "a password reached radius.log"
+          fresh.wait_until_succeeds("grep -q 'Ready to process requests' /var/log/radius/services.log")
+          services_log = fresh.succeed("cat /var/log/radius/services.log")
+          assert "mysql" in services_log, services_log[-2000:]
+          for name in ("radius.log", "services.log"):
+              mode = fresh.succeed(f"stat -c '%U:%G %a' /var/log/radius/{name}").strip()
+              assert mode == "radius:daloradius 640", (name, mode)
+
+      with subtest("a restarted log copier carries on without repeating lines"):
+          def ready():
+              return int(fresh.succeed("grep -c 'Ready to process requests' /var/log/radius/radius.log"))
+          before = ready()
+          fresh.succeed("systemctl restart radius-log-export-radius")
+          fresh.succeed("systemctl restart freeradius")
+          fresh.wait_for_unit("freeradius.service")
+          fresh.wait_until_succeeds(f"[ $(grep -c 'Ready to process requests' /var/log/radius/radius.log) -gt {before} ]")
+          assert ready() == before + 1, (before, ready())
+
       with subtest("UDP 1812/1813 are opened for the office, home and the tailnet only"):
           rules = fresh.succeed("iptables -S nixos-fw")
           for src in ("209.181.112.106/32", "${nodes.fresh.shared.homePublicIPv4}/32", "100.64.0.0/10"):
@@ -350,6 +374,19 @@ in
           assert "login.php" not in target, f"login failed, redirected to {target!r}\n{php_log(fresh)}"
           user_list_shows_alice(fresh)
 
+      def grant(page):
+          sql(fresh, f"INSERT INTO operators_acl (operator_id, file, access) SELECT id, '{page}', 1 FROM operators WHERE username = 'tester'")
+
+      with subtest("daloRADIUS's log pages show the RADIUS stack's logs, and no boot log"):
+          for page in ("rep_logs_radius", "rep_logs_system", "rep_logs_boot"):
+              grant(page)
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-logs-radius.php?count=500'")
+          assert "Login OK" in page, f"{page[-2000:]}\n{php_log(fresh)}"
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-logs-system.php?count=500'")
+          assert "Ready to process requests" in page, page[-2000:]
+          page = fresh.succeed(f"{curl} http://127.0.0.1/rep-logs-boot.php")
+          assert "find it" in page, page[-2000:]
+
       with subtest("daloRADIUS's heartbeat endpoint is not served"):
           code = fresh.succeed(f"{curl} -o /dev/null -w '%{{http_code}}' 'http://127.0.0.1/heartbeat.php?secret_key=sillykey' || true")
           assert code == "404", code
@@ -373,6 +410,8 @@ in
           assert "$configValues['CONFIG_DB_USER'] = 'daloradius';" in conf
           assert "CONFIG_OPERATOR_AUTH_LOCAL_ENABLED" in conf
           assert "$configValues['CONFIG_PATH_DALO_TEMPLATES_DIR'] = '/var/lib/daloradius/templates';" in conf
+          assert "$configValues['CONFIG_SYSLOG_FILE'] = '/var/log/radius/services.log';" in conf
+          assert "$configValues['CONFIG_BOOTLOG_FILE'] = ''';" in conf
           assert "/nix/store/" not in conf
           upgraded.succeed("ls /var/lib/daloradius/daloradius.conf.php.*.bak")
           upgraded.succeed("test -f /var/lib/daloradius/templates/user-welcome.html")
