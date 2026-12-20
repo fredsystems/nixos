@@ -24,25 +24,42 @@ list="$work/list.json"
 
 BASH_BIN="$(command -v bash)"
 
-# gh api repos/<o>/<r>/pulls/<n> --jq <filter>: answers from
-# $MOCK_GH/<path with / replaced by _>. __404__ / __502__ fail like gh does; a
-# missing file is a 502 (an unexpected call).
+# gh api repos/<o>/<r>/issues/<n> --jq <filter>: answers from
+# $MOCK_GH/<path with / replaced by _>. __404__ / __502__ fail like gh does;
+# __503TEXT__ fails like gh on a 503 with a plain-text body (the failure the
+# pulls endpoint produced in the first real run). A file whose first line is
+# __FAIL_ONCE__ fails like __503TEXT__ once, then answers with the rest. A
+# missing file is a 502 (an unexpected call). Every call is logged to
+# $MOCK_GH.calls.
 {
 	echo "#!$BASH_BIN"
 	cat <<'MOCK'
 [ "$1" = api ] || exit 64
+echo "$2" >>"$MOCK_GH.calls"
 filter=.
 [ "${3:-}" = --jq ] && filter="$4"
-body="$(cat "$MOCK_GH/$(tr '/' '_' <<<"$2")" 2>/dev/null || echo __502__)"
+f="$MOCK_GH/$(tr '/' '_' <<<"$2")"
+body="$(cat "$f" 2>/dev/null || echo __502__)"
+if [ "$(head -n1 <<<"$body")" = __FAIL_ONCE__ ]; then
+	tail -n +2 <<<"$body" >"$f"
+	body=__503TEXT__
+fi
 case "$body" in
 __404__) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
 __502__) echo "gh: Bad Gateway (HTTP 502)" >&2; exit 1 ;;
+__503TEXT__) echo "invalid character 'S' looking for beginning of value" >&2; exit 1 ;;
 esac
 jq -r "$filter" <<<"$body"
 MOCK
 } >"$work/bin/gh"
 chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH" MOCK_GH="$work/gh"
+export CHECK_IGNORE_PULLS_RETRY_DELAY=0 CHECK_IGNORE_PULLS_ATTEMPTS=3
+
+# calls <api path>: how many times the mock was asked for it.
+calls() {
+	grep -cxF "$1" "$MOCK_GH.calls" || true
+}
 
 FAIL=0
 bad() {
@@ -52,15 +69,18 @@ bad() {
 
 # pr <owner/repo> <number> <body>
 pr() {
-	printf '%s\n' "$3" >"$MOCK_GH/$(tr '/' '_' <<<"repos/$1/pulls/$2")"
+	printf '%s\n' "$3" >"$MOCK_GH/$(tr '/' '_' <<<"repos/$1/issues/$2")"
 }
 
-OPEN='{"state": "open", "merged_at": null}'
-CLOSED='{"state": "closed", "merged_at": null}'
-MERGED='{"state": "closed", "merged_at": "2026-12-01T00:00:00Z"}'
+# Shapes of the issues endpoint: a pull request carries `pull_request`.
+OPEN='{"state": "open", "pull_request": {"merged_at": null}}'
+CLOSED='{"state": "closed", "pull_request": {"merged_at": null}}'
+MERGED='{"state": "closed", "pull_request": {"merged_at": "2026-12-01T00:00:00Z"}}'
+ISSUE='{"state": "open"}'
 
 reset() {
-	rm -f "$MOCK_GH"/*
+	rm -f "$MOCK_GH"/* "$MOCK_GH.calls"
+	touch "$MOCK_GH.calls"
 }
 
 list_of() {
@@ -107,9 +127,36 @@ list_of 'o/a#1' 'o/a#2' 'o/a#3'
 expect 'lookup failure' 2 'ERROR: o/a#1: lookup failed' 'STALE: o/a#2' 'OK:    o/a#3'
 
 reset
-pr o/a 1 '{"state": "weird", "merged_at": null}'
+pr o/a 1 '{"state": "weird", "pull_request": {"merged_at": null}}'
 list_of 'o/a#1'
 expect 'unexpected state' 2 "ERROR: o/a#1: unexpected state 'weird'"
+
+# An issue number is not a pull request; ignorePulls never matches it.
+reset
+pr o/a 1 "$ISSUE"
+list_of 'o/a#1'
+expect 'issue, not a pull' 1 'STALE: o/a#1: an issue, not a pull request'
+
+# The first real run: a transient non-JSON 503 is retried, not reported.
+reset
+pr o/a 1 "$(printf '__FAIL_ONCE__\n%s' "$OPEN")"
+list_of 'o/a#1'
+expect 'transient failure retried' 0 'OK:    o/a#1: open'
+[ "$(calls repos/o/a/issues/1)" -eq 2 ] || bad "transient: $(calls repos/o/a/issues/1) calls, expected 2"
+
+# A failure that persists is an error after exactly ATTEMPTS tries.
+reset
+pr o/a 1 __503TEXT__
+list_of 'o/a#1'
+expect 'persistent failure' 2 "ERROR: o/a#1: lookup failed: invalid character"
+[ "$(calls repos/o/a/issues/1)" -eq 3 ] || bad "persistent: $(calls repos/o/a/issues/1) calls, expected 3"
+
+# A 404 is an answer: not retried.
+reset
+pr o/a 1 __404__
+list_of 'o/a#1'
+expect '404 once' 1 'STALE: o/a#1: not found'
+[ "$(calls repos/o/a/issues/1)" -eq 1 ] || bad "404: $(calls repos/o/a/issues/1) calls, expected 1"
 
 # Malformed entries fail the whole run before any lookup: every one is
 # reported, and no valid entry is looked up (o/a#1 has no mock, so a lookup
