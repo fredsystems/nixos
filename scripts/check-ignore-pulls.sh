@@ -20,6 +20,7 @@
 #
 #   open                       OK
 #   merged / closed            STALE   -> exit 1 (remove the entry)
+#   an issue, not a PR         STALE   -> exit 1 (ignorePulls only matches PRs)
 #   repository or PR not found STALE   -> exit 1. Usually a typo: the list
 #                                         once held `docker-jareo#6` for
 #                                         sdr-enthusiasts/docker-jaero#6, which
@@ -28,8 +29,8 @@
 #                                         exporter's token is `public_repo`, so
 #                                         it never sees one and the entry is
 #                                         dead either way.
-#   lookup failed otherwise    ERROR   -> exit 2. A check that could not run is
-#                                         not a pass.
+#   lookup failed otherwise    ERROR   -> exit 2, after retries. A check that
+#                                         could not run is not a pass.
 #   malformed entry            ERROR   -> exit 2, before any lookup
 #
 # Every entry is checked even after a failure, so one run reports all of them.
@@ -84,6 +85,34 @@ entries="$(jq -r '.[]' "${LIST}")"
 errfile="$(mktemp)"
 trap 'rm -f "${errfile}"' EXIT
 
+# lookup <repo> <number>: print open / closed / merged / not-a-pull.
+#
+# The issues endpoint, not pulls/<n>: pulls/<n> computes diff stats and
+# mergeability, and on a pull request with a large diff it intermittently
+# answers 503 with a plain-text body (gh then reports "invalid character 'S'
+# looking for beginning of value"). The first daily run failed on five of
+# seven entries that way. issues/<n> carries the same answer cheaply: every
+# pull request is an issue, with `pull_request.merged_at` set once merged.
+#
+# A failure other than 404 is retried, for the transient 5xx that remain; a
+# 404 is an answer, not a failure, so it is returned at once.
+ATTEMPTS="${CHECK_IGNORE_PULLS_ATTEMPTS:-3}"
+RETRY_DELAY="${CHECK_IGNORE_PULLS_RETRY_DELAY:-5}"
+lookup() {
+    local attempt
+    for ((attempt = 1; ; attempt++)); do
+        if gh api "repos/$1/issues/$2" \
+            --jq 'if .pull_request == null then "not-a-pull" elif .pull_request.merged_at then "merged" else .state end' \
+            2>"${errfile}"; then
+            return 0
+        fi
+        if grep -q 'HTTP 404' "${errfile}" || ((attempt >= ATTEMPTS)); then
+            return 1
+        fi
+        sleep "${RETRY_DELAY}"
+    done
+}
+
 stale_entries=()
 errors=0
 while IFS= read -r entry; do
@@ -92,8 +121,7 @@ while IFS= read -r entry; do
     repo="${entry%#*}"
     number="${entry##*#}"
 
-    if ! state="$(gh api "repos/${repo}/pulls/${number}" \
-        --jq 'if .merged_at then "merged" else .state end' 2>"${errfile}")"; then
+    if ! state="$(lookup "${repo}" "${number}")"; then
         if grep -q 'HTTP 404' "${errfile}"; then
             echo "STALE: ${entry}: not found (typo, renamed, deleted or private)"
             stale_entries+=("${entry}")
@@ -110,6 +138,10 @@ while IFS= read -r entry; do
         ;;
     merged | closed)
         echo "STALE: ${entry}: ${state}"
+        stale_entries+=("${entry}")
+        ;;
+    not-a-pull)
+        echo "STALE: ${entry}: an issue, not a pull request"
         stale_entries+=("${entry}")
         ;;
     *)
