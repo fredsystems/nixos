@@ -275,58 +275,6 @@ tests:
         exp_alerts: []
 
   # ---------------------------------------------------------------------------
-  # NixosChannelBlocked
-  # ---------------------------------------------------------------------------
-
-  - interval: 5m
-    name: NixosChannelBlocked fires for a followed channel stuck 3 days with tested failing
-    input_series:
-      - series: 'nixos_channel_update_timestamp_seconds{channel="nixos-unstable"}'
-        values: "-259200+0x30"
-      - series: 'nixos_channel_tested_failed{channel="nixos-unstable"}'
-        values: "1+0x30"
-      - series: 'github_flake_input_locked_timestamp_seconds{repo="fredsystems/nixos", input="nixpkgs", path="nixpkgs", ref="nixos-unstable", channel="nixos-unstable"}'
-        values: "1+0x30"
-    alert_rule_test:
-      - eval_time: 90m
-        alertname: NixosChannelBlocked
-        exp_alerts:
-          - exp_labels:
-              severity: info
-              vacation: mute
-              channel: nixos-unstable
-            exp_annotations:
-              summary: "NixOS channel nixos-unstable has not moved in 3d 1h 30m 0s"
-              description: "Its tested job is failing on Hydra, so the channel is blocked upstream. Inputs following it cannot update until it moves."
-
-  - interval: 5m
-    name: NixosChannelBlocked stays quiet when tested passes, the channel moved, or nothing follows it
-    input_series:
-      # Stuck, but tested passes: just quiet upstream.
-      - series: 'nixos_channel_update_timestamp_seconds{channel="nixos-26.05"}'
-        values: "-345600+0x30"
-      - series: 'nixos_channel_tested_failed{channel="nixos-26.05"}'
-        values: "0+0x30"
-      - series: 'github_flake_input_locked_timestamp_seconds{repo="fredsystems/nixos", input="nixpkgs-stable", path="nixpkgs-stable", ref="nixos-26.05", channel="nixos-26.05"}'
-        values: "1+0x30"
-      # tested failing, but the channel moved a day ago.
-      - series: 'nixos_channel_update_timestamp_seconds{channel="nixos-unstable"}'
-        values: "-86400+0x30"
-      - series: 'nixos_channel_tested_failed{channel="nixos-unstable"}'
-        values: "1+0x30"
-      - series: 'github_flake_input_locked_timestamp_seconds{repo="fredsystems/nixos", input="nixpkgs", path="nixpkgs", ref="nixos-unstable", channel="nixos-unstable"}'
-        values: "1+0x30"
-      # Stuck and failing, but no tracked node follows it.
-      - series: 'nixos_channel_update_timestamp_seconds{channel="nixos-26.05-small"}'
-        values: "-345600+0x30"
-      - series: 'nixos_channel_tested_failed{channel="nixos-26.05-small"}'
-        values: "1+0x30"
-    alert_rule_test:
-      - eval_time: 90m
-        alertname: NixosChannelBlocked
-        exp_alerts: []
-
-  # ---------------------------------------------------------------------------
   # FlakeWatchStale
   # ---------------------------------------------------------------------------
 

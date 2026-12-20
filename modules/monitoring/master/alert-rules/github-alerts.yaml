@@ -476,23 +476,11 @@ groups:
 
   - name: nixos-channels
     rules:
-      # A channel our locks follow has not advanced in 3 days and its tested
-      # job is failing on Hydra: updates are blocked upstream, not on us.
-      # nixos-unstable sat for three days like this while the brave re-add
-      # waited behind it. Only channels some tracked node follows.
-      - alert: NixosChannelBlocked
-        expr: |
-          (time() - nixos_channel_update_timestamp_seconds > 3 * 24 * 3600)
-          and on (channel) (nixos_channel_tested_failed == 1)
-          and on (channel) count by (channel) (github_flake_input_locked_timestamp_seconds{channel!=""})
-        for: 1h
-        labels:
-          severity: info
-          vacation: mute
-        annotations:
-          summary: "NixOS channel {{ $labels.channel }} has not moved in {{ $value | humanizeDuration }}"
-          description: "Its tested job is failing on Hydra, so the channel is blocked upstream. Inputs following it cannot update until it moves."
-
+      # There is deliberately no alert for a channel blocked on Hydra (stuck
+      # for days with its tested job failing). Nothing here can unblock it, so
+      # it was noise; the Flake Inputs dashboard still shows channel age and
+      # tested status.
+      #
       # The flake-input-watch workflow has not succeeded recently, so impact
       # classifications and source-change dispatches are going stale.
       #
