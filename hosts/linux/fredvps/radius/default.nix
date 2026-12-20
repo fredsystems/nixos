@@ -15,9 +15,12 @@
 #   - No EAP. The old host loaded it with FreeRADIUS's expired example
 #     certificate. Nothing uses it: the only client is the hotspot portal,
 #     which sends plain MS-CHAPv2, and no UniFi network is WPA-Enterprise.
-#   - auth_log on, so every login request is kept with its device address and
-#     access point, which the post-auth table does not record. MS-CHAP
+#   - auth_log on, so every login request is kept as received. MS-CHAP
 #     challenge/response is stripped from it; it is crackable offline.
+#   - The post-auth table records each login's device (Calling-Station-Id)
+#     and access point (Called-Station-Id), in two columns radius-schema adds
+#     to the stock table, and never its password: a PAP login used to store
+#     it in plain text. daloRADIUS's Devices page reads them.
 #   - auth = yes in radiusd.conf: a "Login OK" / "Login incorrect" line per
 #     request, with the device, for daloRADIUS's RADIUS log page
 #     (../daloradius/logs.nix).
@@ -50,6 +53,18 @@ let
   package = pkgs.freeradius.override { withMysql = true; };
 
   mariadb = "${config.services.mysql.package}/bin/mariadb";
+
+  # Columns this host adds to FreeRADIUS's stock schema. Appended, so nothing
+  # that reads the table by position moves. ADD COLUMN is instant here and
+  # keeps every row's authdate (an UPDATE would not: the column is ON UPDATE
+  # CURRENT_TIMESTAMP).
+  schemaSql = pkgs.writeText "radius-schema.sql" ''
+    ALTER TABLE radpostauth
+      ADD COLUMN IF NOT EXISTS callingstationid varchar(50) NOT NULL DEFAULT "",
+      ADD COLUMN IF NOT EXISTS calledstationid varchar(50) NOT NULL DEFAULT "";
+    CREATE INDEX IF NOT EXISTS idx_radpostauth_callingstationid
+      ON radpostauth (callingstationid);
+  '';
 
   # UniFi sends an interim update every 5 minutes (the "NATCA VPS" RADIUS
   # profile) while the device is connected. Three missed is gone.
@@ -165,6 +180,24 @@ in
         environment.TZ = "UTC";
 
         serviceConfig.RuntimeDirectory = "radiusd";
+      };
+
+      # Before FreeRADIUS, whose post-auth insert names the new columns: a failed
+      # post-auth turns an Accept into a Reject.
+      radius-schema = {
+        description = "Add fredvps's columns to the RADIUS schema";
+        requires = [ "mysql.service" ];
+        after = [ "mysql.service" ];
+        before = [ "freeradius.service" ];
+        requiredBy = [ "freeradius.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          User = "radius";
+          Group = "radius";
+          StandardInput = "file:${schemaSql}";
+          ExecStart = "${mariadb} radius";
+        };
       };
 
       radius-close-stale = {

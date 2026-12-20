@@ -32,6 +32,15 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # The operator UI rewrites its own config file, so it lives in state.
     ln -s /var/lib/daloradius/daloradius.conf.php \
       $out/app/common/includes/daloradius.conf.php
+
+    # fredvps's Devices report (./pages/rep-devices.php), linked under the
+    # Reports sidebar's "Other reports". --replace-fail: a release that
+    # reshapes that menu fails the build rather than hiding the page.
+    install -m 0444 ${./pages/rep-devices.php} $out/app/operators/rep-devices.php
+    substituteInPlace $out/app/operators/include/menu/sidebar/rep/default.php \
+      --replace-fail '$descriptors2 = array();' \
+        "\$descriptors2 = array();
+    \$descriptors2[] = array( 'type' => 'link', 'label' => 'Devices', 'href' => 'rep-devices.php', 'icon' => 'phone', );"
     runHook postInstall
   '';
 

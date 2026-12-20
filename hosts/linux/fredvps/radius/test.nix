@@ -250,6 +250,17 @@ in
           skew = int(sql(fresh, "SELECT MAX(ABS(TIMESTAMPDIFF(SECOND, authdate, UTC_TIMESTAMP()))) FROM radpostauth"))
           assert skew < 300, f"authdate is {skew}s off UTC"
 
+      with subtest("post-auth rows record the device and access point, and never a password"):
+          row = sql(fresh, "SELECT callingstationid, calledstationid FROM radpostauth WHERE username = '${mschapv2.user}' AND reply = 'Access-Accept' LIMIT 1")
+          assert row.split("\t") == ["AA-BB-CC-DD-EE-01", "44-D9-E7-00-00-01:NATCA One"], row
+          # The PAP login above is the kind that used to store its password.
+          assert sql(fresh, "SELECT COUNT(*) FROM radpostauth WHERE pass <> '''") == "0"
+
+      with subtest("radius-schema reruns cleanly and leaves every row's authdate alone"):
+          before = sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth")
+          fresh.succeed("systemctl restart radius-schema")
+          assert sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth") == before
+
       with subtest("accounting Start/Interim/Stop land in radacct, in UTC"):
           common = (
               'User-Name = "alice", Acct-Session-Id = "sess1", NAS-IP-Address = 127.0.0.1, '
@@ -387,6 +398,19 @@ in
           page = fresh.succeed(f"{curl} http://127.0.0.1/rep-logs-boot.php")
           assert "find it" in page, page[-2000:]
 
+      with subtest("the Devices page pairs users with devices, for operators who may see online users"):
+          where = fresh.succeed(f"{curl} -o /dev/null -w '%{{redirect_url}}' http://127.0.0.1/rep-devices.php")
+          assert "home-error.php" in where, f"no permission, yet not refused: {where!r}"
+          grant("rep_online")
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?username=${mschapv2.user}&days=0'")
+          assert "aa:bb:cc:dd:ee:01" in page, f"{page[-3000:]}\n{php_log(fresh)}"
+          # The device alice's stale session was on: both users, flagged as shared.
+          page = fresh.succeed(f"{curl} 'http://127.0.0.1/rep-devices.php?mac=AA-BB-CC-DD-EE-01&days=0'")
+          assert ">alice<" in page and ">${mschapv2.user}<" in page, page[-3000:]
+          assert "text-bg-warning" in page, page[-3000:]
+          # Linked from the Reports sidebar.
+          assert 'href="rep-devices.php"' in fresh.succeed(f"{curl} http://127.0.0.1/rep-online.php")
+
       with subtest("daloRADIUS's heartbeat endpoint is not served"):
           code = fresh.succeed(f"{curl} -o /dev/null -w '%{{http_code}}' 'http://127.0.0.1/heartbeat.php?secret_key=sillykey' || true")
           assert code == "404", code
@@ -429,6 +453,7 @@ in
 
       with subtest("upgraded: RADIUS still authenticates against the upgraded database"):
           retry(lambda _: mschapv2_accepted(upgraded))
+          assert sql(upgraded, "SELECT callingstationid FROM radpostauth WHERE reply = 'Access-Accept' ORDER BY id DESC LIMIT 1") == "AA-BB-CC-DD-EE-01"
 
       with subtest("upgraded: a second run changes nothing"):
           dumps = upgraded.succeed("ls /var/lib/daloradius/backups/").split()
