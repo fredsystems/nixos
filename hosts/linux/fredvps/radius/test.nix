@@ -170,10 +170,10 @@ in
               where = node.succeed(f"{curl} -o /dev/null -w '%{{http_code}} %{{redirect_url}}' http://127.0.0.1/mng-list-all.php")
               raise AssertionError(f"user list missing alice ({where}): {users[-1500:]!r}\n{php_log(node)}")
 
-      def mschapv2(node, nt_response):
+      def mschapv2(node, nt_response, called="44-D9-E7-00-00-01:NATCA One"):
           request = (
               'User-Name = "${mschapv2.user}", NAS-IP-Address = 127.0.0.1, '
-              'Calling-Station-Id = "AA-BB-CC-DD-EE-01", Called-Station-Id = "44-D9-E7-00-00-01:NATCA One", '
+              f'Calling-Station-Id = "AA-BB-CC-DD-EE-01", Called-Station-Id = "{called}", '
               'MS-CHAP-Challenge = 0x${mschapv2.challenge}, '
               f"MS-CHAP2-Response = 0x${mschapv2.response}{nt_response}"
           )
@@ -255,6 +255,15 @@ in
           assert row.split("\t") == ["AA-BB-CC-DD-EE-01", "44-D9-E7-00-00-01:NATCA One"], row
           # The PAP login above is the kind that used to store its password.
           assert sql(fresh, "SELECT COUNT(*) FROM radpostauth WHERE pass <> '''") == "0"
+
+      with subtest("a login from the longest SSID there can be is still accepted and recorded"):
+          # 32 octets, every one escaped to three by FreeRADIUS: 114 characters
+          # stored, against radacct's 50.
+          ssid = "#" * 32
+          reply = mschapv2(fresh, "${mschapv2.ntResponse}", called=f"44-D9-E7-00-00-03:{ssid}")
+          assert "Access-Accept" in reply, reply
+          stored = sql(fresh, "SELECT calledstationid FROM radpostauth WHERE calledstationid LIKE '44-D9-E7-00-00-03:%'")
+          assert len(stored) == 18 + 3 * 32, stored
 
       with subtest("radius-schema reruns cleanly and leaves every row's authdate alone"):
           before = sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth")

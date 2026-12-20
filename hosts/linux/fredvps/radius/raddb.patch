@@ -119,17 +119,19 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  				WHERE AcctUniqueId = '%{Acct-Unique-Session-Id}'"
 
  			#
-@@ -677,6 +692,9 @@
+@@ -677,6 +692,11 @@
  # postauth_query	- Insert some info after authentication
  #######################################################################
 
 +#  pass is never stored: a PAP login used to put its plain-text password
 +#  there. callingstationid and calledstationid (the device and the AP) are
 +#  added to the stock table by radius-schema (fredvps's radius module).
++#  Truncated to those columns' widths: in strict mode an over-long value
++#  fails the insert, and the login (still accepted) goes unrecorded.
  post-auth {
  	# Write SQL queries to a logfile. This is potentially useful for bulk inserts
  	# when used with the rlm_sql_null driver.
-@@ -684,11 +702,13 @@
+@@ -684,11 +704,13 @@
 
  	query =	"\
  		INSERT INTO ${..postauth_table} \
@@ -142,8 +144,8 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  			'%{reply:Packet-Type}', \
 -			'%S.%M' \
 +			'%S.%M', \
-+			'%{Calling-Station-Id}', \
-+			'%{Called-Station-Id}' \
++			LEFT('%{Calling-Station-Id}', 50), \
++			LEFT('%{Called-Station-Id}', 253) \
  			${..class.reply_xlat})"
  }
 diff -ruN --no-dereference a/radiusd.conf b/radiusd.conf

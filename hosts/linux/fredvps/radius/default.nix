@@ -58,10 +58,20 @@ let
   # that reads the table by position moves. ADD COLUMN is instant here and
   # keeps every row's authdate (an UPDATE would not: the column is ON UPDATE
   # CURRENT_TIMESTAMP).
+  #
+  # calledstationid is "AP-MAC:SSID". An SSID is up to 32 octets, and
+  # FreeRADIUS escapes any unsafe one into three, so 253 (the longest any
+  # RADIUS attribute can be) rather than radacct's 50: the post-auth insert
+  # truncates to these widths anyway: in strict mode an over-long value fails
+  # the insert, and the login, still accepted, goes unrecorded (the VM test
+  # saw exactly that at 50). MODIFY widens a column a first
+  # version of this created at 50; on a current one it changes nothing.
   schemaSql = pkgs.writeText "radius-schema.sql" ''
     ALTER TABLE radpostauth
       ADD COLUMN IF NOT EXISTS callingstationid varchar(50) NOT NULL DEFAULT "",
-      ADD COLUMN IF NOT EXISTS calledstationid varchar(50) NOT NULL DEFAULT "";
+      ADD COLUMN IF NOT EXISTS calledstationid varchar(253) NOT NULL DEFAULT "";
+    ALTER TABLE radpostauth
+      MODIFY COLUMN calledstationid varchar(253) NOT NULL DEFAULT "";
     CREATE INDEX IF NOT EXISTS idx_radpostauth_callingstationid
       ON radpostauth (callingstationid);
   '';
@@ -184,8 +194,8 @@ in
         serviceConfig.RuntimeDirectory = "radiusd";
       };
 
-      # Before FreeRADIUS, whose post-auth insert names the new columns: a failed
-      # post-auth turns an Accept into a Reject.
+      # Before FreeRADIUS, whose post-auth insert names the new columns: without
+      # them every insert fails and logins, still accepted, go unrecorded.
       radius-schema = {
         description = "Add fredvps's columns to the RADIUS schema";
         requires = [ "mysql.service" ];
