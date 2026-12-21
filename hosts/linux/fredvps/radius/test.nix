@@ -41,14 +41,23 @@ let
 
       environment.systemPackages = [ config.services.freeradius.package ];
 
-      # On fredvps the certificate comes from ACME, and nginx.nix defines the
-      # probe map and rate-limit zone that nginx-harden.nix's snippet uses.
+      # ACME as on fredvps, against a server that is not there: the
+      # certificate unit puts NixOS's self-signed stand-in in place, so EAP
+      # gets a certificate through the same group and path as in production.
+      # nginx.nix sets these on fredvps.
+      security.acme = {
+        acceptTerms = true;
+        defaults = {
+          email = "test@example.invalid";
+          server = "https://127.0.0.1:1/directory";
+        };
+      };
+
+      # nginx.nix defines the probe map and rate-limit zone that
+      # nginx-harden.nix's snippet uses.
       services.nginx = {
         enable = true;
-        virtualHosts."radius.zabnatca.org" = {
-          forceSSL = lib.mkForce false;
-          enableACME = lib.mkForce false;
-        };
+        virtualHosts."radius.zabnatca.org".forceSSL = lib.mkForce false;
         appendHttpConfig = ''
           limit_req_zone $binary_remote_addr zone=general:10m rate=30r/s;
         '';
@@ -71,6 +80,22 @@ in
         imports = [
           common
           ../fail2ban-ban-action.nix
+        ];
+        # An 802.1X client that talks to RADIUS directly, as an AP would on a
+        # device's behalf, and checks the server's certificate as the device
+        # does. nixpkgs builds wpa_supplicant without it.
+        environment.systemPackages = [
+          (pkgs.wpa_supplicant.overrideAttrs (old: {
+            pname = "eapol_test";
+            extraConfig = old.extraConfig + "CONFIG_EAPOL_TEST=y\n";
+            buildFlags = [ "eapol_test" ];
+            # The eapol_test target builds with -Werror, which this compiler's
+            # const-qualifier warnings in hostapd and ctrl_iface code trip.
+            env = (old.env or { }) // {
+              NIX_CFLAGS_COMPILE = "-Wno-error=discarded-qualifiers";
+            };
+            installPhase = "install -Dm755 eapol_test $out/bin/eapol_test";
+          }))
         ];
         # Only here: upgraded doubles as an outside prober of fresh, and the
         # radius-probe jail should ban it. With fredvps's ban action, since
@@ -269,6 +294,82 @@ in
           before = sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth")
           fresh.succeed("systemctl restart radius-schema")
           assert sql(fresh, "SELECT GROUP_CONCAT(authdate ORDER BY id) FROM radpostauth") == before
+
+      # 802.1X as the AP relays it. The stand-in certificate is issued for
+      # radius.zabnatca.org by the host's own little CA, which plays Let's
+      # Encrypt's part: the client trusts it and checks the name, as members'
+      # devices will.
+      def eap(method, identity="${mschapv2.user}", password="${mschapv2.password}", anonymous=None, name="radius.zabnatca.org", mac="02-00-00-00-00-01"):
+          phase2 = {"PEAP": "auth=MSCHAPV2", "TTLS": "auth=PAP"}[method]
+          conf = "\n".join([
+              "network={",
+              '  key_mgmt=WPA-EAP',
+              f'  eap={method}',
+              f'  identity="{identity}"',
+              f'  password="{password}"',
+              f'  phase2="{phase2}"',
+              '  ca_cert="/var/lib/acme/.minica/cert.pem"',
+              f'  domain_match="{name}"',
+              *([f'  anonymous_identity="{anonymous}"'] if anonymous else []),
+              "}",
+          ])
+          fresh.succeed(f"cat > /tmp/eap.conf <<'EOF'\n{conf}\nEOF")
+          status, out = fresh.execute(f"eapol_test -c /tmp/eap.conf -a 127.0.0.1 -s ${secret} -M {mac.replace('-', ':')} -t 10 2>&1")
+          return status == 0 and "SUCCESS" in out, out
+
+      def newest_login():
+          return sql(fresh, "SELECT username, reply, callingstationid FROM radpostauth ORDER BY id DESC LIMIT 1").split("\t")
+
+      with subtest("EAP's certificate is Let's Encrypt's for the host, shared through a group of its own"):
+          for f in ("key.pem", "fullchain.pem"):
+              mode = fresh.succeed(f"stat -c '%G %a' /var/lib/acme/radius.zabnatca.org/{f}").strip()
+              assert mode == "radius-tls 640", (f, mode)
+          for user in ("radius", "nginx"):
+              assert "radius-tls" in fresh.succeed(f"id -nG {user}").split(), user
+          assert "nginx" not in fresh.succeed("id -nG radius").split()
+
+      with subtest("802.1X PEAP-MSCHAPv2 is accepted, and only from a server with the right name"):
+          ok, out = eap("PEAP")
+          assert ok, out
+          assert newest_login() == ["${mschapv2.user}", "Access-Accept", "02-00-00-00-00-01"], newest_login()
+          ok, out = eap("PEAP", name="wrong.example")
+          assert not ok, "a client checking for another name accepted the server"
+
+      with subtest("802.1X: a wrong password is rejected and logged"):
+          ok, out = eap("PEAP", password="wrong")
+          assert not ok, out
+          assert newest_login()[:2] == ["${mschapv2.user}", "Access-Reject"], newest_login()
+
+      with subtest("802.1X TTLS-PAP is accepted"):
+          ok, out = eap("TTLS")
+          assert ok, out
+
+      with subtest("an anonymous outer identity: logged and accounted under the real user"):
+          ok, out = eap("PEAP", anonymous="anon-once", mac="02-00-00-00-00-02")
+          assert ok, out
+          # The post-auth query takes the reply's User-Name, which is also what
+          # the AP accounts the session under.
+          assert newest_login() == ["${mschapv2.user}", "Access-Accept", "02-00-00-00-00-02"], newest_login()
+
+      with subtest("an 802.1X login is one auth_log entry, without its EAP payload"):
+          auth = fresh.succeed("cat /var/log/radius/radacct/127.0.0.1/auth-detail-*")
+          assert auth.count('User-Name = "anon-once"') == 1, auth.count('User-Name = "anon-once"')
+          assert "EAP-Message" not in auth
+
+      with subtest("a user disabled in daloRADIUS is refused over 802.1X too, whatever the outer identity"):
+          # What daloRADIUS's disable does: a group whose check item rejects.
+          sql(fresh, "INSERT INTO radgroupcheck (groupname, attribute, op, value) SELECT 'daloRADIUS-Disabled-Users', 'Auth-Type', ':=', 'Reject' "
+                     "FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM radgroupcheck WHERE groupname = 'daloRADIUS-Disabled-Users')")
+          sql(fresh, "INSERT INTO radusergroup (username, groupname, priority) VALUES ('${mschapv2.user}', 'daloRADIUS-Disabled-Users', -1)")
+          for method in ("PEAP", "TTLS"):
+              ok, out = eap(method)
+              assert not ok, (method, out[-2000:])
+              ok, out = eap(method, anonymous="anonymous")
+              assert not ok, (method, "anonymous", out[-2000:])
+          assert not mschapv2_accepted(fresh), "the portal let a disabled user in"
+          sql(fresh, "DELETE FROM radusergroup WHERE username = '${mschapv2.user}'")
+          ok, out = eap("PEAP")
+          assert ok, out
 
       with subtest("accounting Start/Interim/Stop land in radacct, in UTC"):
           common = (

@@ -4,18 +4,25 @@
   pkgs,
   ...
 }:
-# FreeRADIUS for the NATCA office's UniFi hotspot portal, migrated from the
+# FreeRADIUS for the NATCA office's UniFi networks, migrated from the
 # zabnatca.org VPS (86.38.218.239), with MariaDB holding users, NAS clients,
 # accounting and the post-auth log. daloRADIUS (../daloradius) manages it.
+# Two kinds of client, with the same accounts: the hotspot portal, which
+# sends plain MS-CHAPv2, and WPA-Enterprise (802.1X) networks.
 #
 # The config is the package's stock raddb plus ./raddb.patch, which carries
 # the same changes the old host made to its stock config (SQL on MySQL, NAS
 # clients read from the database) and these of its own:
 #
-#   - No EAP. The old host loaded it with FreeRADIUS's expired example
-#     certificate. Nothing uses it: the only client is the hotspot portal,
-#     which sends plain MS-CHAPv2, and no UniFi network is WPA-Enterprise.
-#   - auth_log on, so every login request is kept as received. MS-CHAP
+#   - EAP for 802.1X: PEAP-MSCHAPv2 and TTLS only, on the Let's Encrypt
+#     certificate nginx already gets for ${host} (below). Devices check
+#     it by that name. The old host ran EAP on FreeRADIUS's expired example
+#     certificate.
+#   - A PEAP or TTLS login is logged, and sent to the AP for its accounting,
+#     under the name the inner tunnel authenticated, not the outer identity,
+#     which a device may set to "anonymous".
+#   - auth_log on, so every login request is kept as received: for EAP only
+#     the first of its dozen round trips, without the EAP payload. MS-CHAP
 #     challenge/response is stripped from it; it is crackable offline.
 #   - The post-auth table records each login's device (Calling-Station-Id)
 #     and access point (Called-Station-Id), in two columns radius-schema adds
@@ -51,6 +58,13 @@ let
   ];
 
   package = pkgs.freeradius.override { withMysql = true; };
+
+  # EAP's server certificate: the one nginx gets for daloRADIUS
+  # (../daloradius), shared through a group of its own rather than nginx's,
+  # which can read every site's key.
+  host = "radius.zabnatca.org";
+  certDir = config.security.acme.certs.${host}.directory;
+  certGroup = "radius-tls";
 
   mariadb = "${config.services.mysql.package}/bin/mariadb";
 
@@ -108,7 +122,7 @@ let
         cd $out
         patch -p1 --forward --no-backup-if-mismatch < ${./raddb.patch}
 
-        rm mods-enabled/eap sites-enabled/inner-tunnel
+        substituteInPlace mods-available/eap --replace-fail @certDir@ ${certDir}
         ln -s ../mods-available/sql mods-enabled/sql
 
         # Stock clients.conf defines localhost with the secret "testing123".
@@ -182,9 +196,15 @@ in
   systemd = {
     services = {
       freeradius = {
-        # NAS clients are loaded from the database at startup.
+        # NAS clients are loaded from the database at startup, and EAP will
+        # not start without its certificate. acme-${host} puts a self-signed
+        # one in place until Let's Encrypt has issued the real one.
         requires = [ "mysql.service" ];
-        after = [ "mysql.service" ];
+        wants = [ "acme-${host}.service" ];
+        after = [
+          "mysql.service"
+          "acme-${host}.service"
+        ];
 
         # The old host ran in UTC and its 11 months of records are UTC. %S in the
         # SQL queries is formatted in this process's local time, and this host is
@@ -243,6 +263,17 @@ in
     # host never cleaned them up (1.5 GB in 11 months).
     tmpfiles.settings."10-radius-detail"."/var/log/radius/radacct".e.age = "90d";
   };
+
+  security.acme.certs.${host} = {
+    group = certGroup;
+    # FreeRADIUS reads the certificate at startup. A restart (a second's
+    # outage, every couple of months) is certain to pick up the new one.
+    postRun = "systemctl --no-block try-restart freeradius.service";
+  };
+  users.groups.${certGroup}.members = [
+    "radius"
+    config.services.nginx.user
+  ];
 
   # Appended ahead of nixos-fw's final refuse, like the decoy LOG rules in
   # ../configuration.nix. The accepts come first, so the LOG rule sees only

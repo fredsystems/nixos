@@ -1,7 +1,7 @@
 diff -ruN --no-dereference a/mods-available/detail.log b/mods-available/detail.log
 --- a/mods-available/detail.log
 +++ b/mods-available/detail.log
-@@ -25,6 +25,10 @@
+@@ -25,6 +25,11 @@
  	# You may also strip out passwords completely
  	suppress {
  		User-Password
@@ -9,9 +9,225 @@ diff -ruN --no-dereference a/mods-available/detail.log b/mods-available/detail.l
 +		MS-CHAP-Challenge
 +		MS-CHAP-Response
 +		MS-CHAP2-Response
++		EAP-Message
  	}
  }
 
+diff -ruN --no-dereference a/mods-available/eap b/mods-available/eap
+--- a/mods-available/eap
++++ b/mods-available/eap
+@@ -24,7 +24,10 @@
+ 	#  then that EAP type takes precedence over the
+ 	#  default type configured here.
+ 	#
+-	default_eap_type = md5
++	#  PEAP-MSCHAPv2 is what members' devices offer first; TTLS is there
++	#  for the few that want TTLS-PAP. No EAP-TLS (no client certificates),
++	#  MD5, GTC, PSK or LEAP.
++	default_eap_type = peap
+
+ 	#  A list is maintained to correlate EAP-Response
+ 	#  packets with EAP-Request packets.  After a
+@@ -87,106 +90,6 @@
+ 	max_sessions = ${max_requests}
+
+
+-	############################################################
+-	#
+-	#  Supported EAP-types
+-	#
+-
+-
+-	#  EAP-MD5
+-	#
+-	#  We do NOT recommend using EAP-MD5 authentication
+-	#  for wireless connections.  It is insecure, and does
+-	#  not provide for dynamic WEP keys.
+-	#
+-	md5 {
+-	}
+-
+-
+-	#  EAP-PSK
+-	#
+-	#  This module implements EAP-PSK (RFC 4764).
+-	#
+-	#  The "known good" password must be in &config:PSK-Password,
+-	#  which also must be 16 octets in length.
+-	#
+-	#  The PSK should be generated from a secure source, e.g. a
+-	#  CSPRNG.
+-	#
+-	psk {
+-		#  Server identifier (ID_S)
+-		#  This should generally be the host name of the
+-		#  RADIUS server.  Or, some information to uniquely
+-		#  identify it.
+-		#
+-		identity = "FreeRADIUS"
+-	}
+-
+-	#  EAP-pwd -- secure password-based authentication
+-	#
+-	#pwd {
+-	#	group = 19
+-
+-	#	server_id = theserver@example.com
+-
+-		#  This has the same meaning as for TLS.
+-		#
+-	#	fragment_size = 1020
+-
+-		# The virtual server which determines the
+-		# "known good" password for the user.
+-		# Note that unlike TLS, only the "authorize"
+-		# section is processed.  EAP-PWD requests can be
+-		# distinguished by having a User-Name, but
+-		# no User-Password, CHAP-Password, EAP-Message, etc.
+-		#
+-	#	virtual_server = "inner-tunnel"
+-	#}
+-
+-
+-	#  Cisco LEAP
+-	#
+-	#  We do not recommend using LEAP in new deployments.  See:
+-	#  https://www.kb.cert.org/vuls/id/473108
+-	#
+-	#  LEAP is not supported.
+-	#  It is insecure, and no one should be using it.
+-	#
+-
+-
+-	#  EAP-GTC -- Generic Token Card
+-	#
+-	#  Currently, this is only permitted inside of EAP-TTLS,
+-	#  or EAP-PEAP.  The module "challenges" the user with
+-	#  text, and the response from the user is taken to be
+-	#  the User-Password.
+-	#
+-	#  Proxying the tunneled EAP-GTC session is a bad idea,
+-	#  the users password will go over the wire in plain-text,
+-	#  for anyone to see.
+-	#
+-	gtc {
+-		#  The default challenge, which many clients
+-		#  ignore..
+-		#
+-	#	challenge = "Password: "
+-
+-		#  The plain-text response which comes back
+-		#  is put into a User-Password attribute,
+-		#  and passed to another module for
+-		#  authentication.  This allows the EAP-GTC
+-		#  response to be checked against plain-text,
+-		#  or crypt'd passwords.
+-		#
+-		#  If you say "Local" instead of "PAP", then
+-		#  the module will look for a User-Password
+-		#  configured for the request, and do the
+-		#  authentication itself.
+-		#
+-		auth_type = PAP
+-	}
+-
+-
+ 	#  Common TLS configuration for TLS-based EAP types
+ 	#  ------------------------------------------------
+ 	#
+@@ -216,8 +119,9 @@
+ 	#  authenticate via EAP-TLS!  This is likely not what you want.
+ 	#
+ 	tls-config tls-common {
+-		private_key_password = whatever
+-		private_key_file = ${certdir}/server.pem
++		#  Let's Encrypt's certificate for the host, which members' devices
++		#  check by name. @certDir@ is filled in by the radius module.
++		private_key_file = @certDir@/key.pem
+
+ 		#  If Private key & Certificate are located in
+ 		#  the same file, then private_key_file &
+@@ -253,7 +157,7 @@
+ 		#  give advice which will work everywhere.  Instead,
+ 		#  we give general guidelines.
+ 		#
+-		certificate_file = ${certdir}/server.pem
++		certificate_file = @certDir@/fullchain.pem
+
+ 		#  Trusted Root CA list
+ 		#
+@@ -266,7 +170,6 @@
+ 		#  In that case, this CA file should contain
+ 		#  *one* CA certificate.
+ 		#
+-		ca_file = ${cadir}/ca.pem
+
+ 		#
+ 		#  Directory where multiple CAs are stored.  Both
+@@ -275,7 +178,6 @@
+ 		#  Each file in this directory must contain one
+ 		#  certificate, and ONLY one certificate.
+ 		#
+-		ca_path = ${cadir}
+
+ 		# OpenSSL does not reload contents of ca_path dir over time.
+ 		# That means that if check_crl is enabled and CRLs are loaded
+@@ -876,46 +778,6 @@
+ 	}
+
+
+-	#  EAP-TLS
+-	#
+-	#  The TLS configuration for TLS-based EAP types is held in
+-	#  the "tls-config" section, above.
+-	#
+-	tls {
+-		#  Point to the common TLS configuration
+-		#
+-		tls = tls-common
+-
+-		#  As part of checking a client certificate, the EAP-TLS
+-		#  sets some attributes such as TLS-Client-Cert-Common-Name. This
+-		#  virtual server has access to these attributes, and can
+-		#  be used to accept or reject the request.
+-		#
+-	#	virtual_server = check-eap-tls
+-
+-		#  You can control whether or not EAP-TLS requires a
+-		#  client certificate by setting
+-		#
+-		#	configurable_client_cert = yes
+-		#
+-		#  Once that setting has been changed, you can then set
+-		#
+-		#	EAP-TLS-Require-Client-Cert = No
+-		#
+-		#  in the control items for a request, and the EAP-TLS
+-		#  module will not require a client certificate from
+-		#  the supplicant.
+-		#
+-		#  WARNING: This configuration should only be used
+-		#  when the users are placed into a "captive portal"
+-		#  or "walled garden", where they have limited network
+-		#  access.  Otherwise the configuration will allow
+-		#  anyone on the network, without authenticating them!
+-		#
+-#		configurable_client_cert = no
+-	}
+-
+-
+ 	#  EAP-TTLS -- Tunneled TLS
+ 	#
+ 	#  The TTLS module implements the EAP-TTLS protocol,
+@@ -943,7 +805,7 @@
+ 		#  EAP conversation, then this configuration entry is
+ 		#  ignored.
+ 		#
+-		default_eap_type = md5
++		default_eap_type = mschapv2
+
+ 		#  The tunneled authentication request does not usually
+ 		#  contain useful attributes like 'Calling-Station-Id',
 diff -ruN --no-dereference a/mods-available/sql b/mods-available/sql
 --- a/mods-available/sql
 +++ b/mods-available/sql
@@ -119,27 +335,30 @@ diff -ruN --no-dereference a/mods-config/sql/main/mysql/queries.conf b/mods-conf
  				WHERE AcctUniqueId = '%{Acct-Unique-Session-Id}'"
 
  			#
-@@ -677,6 +692,11 @@
+@@ -677,6 +692,13 @@
  # postauth_query	- Insert some info after authentication
  #######################################################################
 
 +#  pass is never stored: a PAP login used to put its plain-text password
 +#  there. callingstationid and calledstationid (the device and the AP) are
 +#  added to the stock table by radius-schema (fredvps's radius module).
++#  username is the reply's User-Name when there is one: for PEAP and TTLS
++#  the user the inner tunnel authenticated (sites-available/default).
 +#  Truncated to those columns' widths: in strict mode an over-long value
 +#  fails the insert, and the login (still accepted) goes unrecorded.
  post-auth {
  	# Write SQL queries to a logfile. This is potentially useful for bulk inserts
  	# when used with the rlm_sql_null driver.
-@@ -684,11 +704,13 @@
+@@ -684,11 +706,13 @@
 
  	query =	"\
  		INSERT INTO ${..postauth_table} \
 -			(username, pass, reply, authdate ${..class.column_name}) \
 +			(username, pass, reply, authdate, callingstationid, calledstationid ${..class.column_name}) \
  		VALUES ( \
- 			'%{SQL-User-Name}', \
+-			'%{SQL-User-Name}', \
 -			'%{%{User-Password}:-%{Chap-Password}}', \
++			'%{%{reply:User-Name}:-%{SQL-User-Name}}', \
 +			'', \
  			'%{reply:Packet-Type}', \
 -			'%S.%M' \
@@ -166,74 +385,73 @@ diff -ruN --no-dereference a/radiusd.conf b/radiusd.conf
 diff -ruN --no-dereference a/sites-available/default b/sites-available/default
 --- a/sites-available/default
 +++ b/sites-available/default
-@@ -344,7 +344,7 @@
+@@ -344,7 +344,12 @@
  	#
  	#  If you want to have a log of authentication requests,
  	#  un-comment the following line.
 -#	auth_log
-+	auth_log
++	#
++	#  Only a request without State: the first of an EAP conversation
++	#  (a dozen round trips of TLS) and every portal login.
++	if (!&State) {
++		auth_log
++	}
 
  	#
  	#  The chap module will set 'Auth-Type := CHAP' if we are
-@@ -478,10 +478,8 @@
- 	#  uncomment it as well; this will further reduce the number of
- 	#  LDAP and/or SQL queries for TTLS or PEAP.
+@@ -861,6 +866,16 @@
+ #  Once we KNOW that the user has been authenticated, there are
+ #  additional steps we can take.
+ post-auth {
++	#  PEAP and TTLS: the user the inner tunnel authenticated, not the
++	#  outer identity, which a client may set to "anonymous". The AP
++	#  sends the reply's User-Name in its accounting, and the post-auth
++	#  query logs it (mods-config/sql/main/mysql/queries.conf).
++	if (&session-state:User-Name) {
++		update reply {
++			&User-Name := &session-state:User-Name
++		}
++	}
++
  	#
--	eap {
--		ok = return
--#		updated = return
--	}
-+	#  No EAP: the only client is UniFi's hotspot portal, which uses
-+	#  plain MS-CHAPv2. eap is not loaded, so it is not called.
+ 	#  If you need to have a State attribute, you can
+ 	#  add it here.  e.g. for later CoA-Request with
+diff -ruN --no-dereference a/sites-available/inner-tunnel b/sites-available/inner-tunnel
+--- a/sites-available/inner-tunnel
++++ b/sites-available/inner-tunnel
+@@ -325,9 +325,11 @@
+ 	#  If you want the Access-Accept to contain the inner
+ 	#  User-Name, uncomment the following lines.
+ 	#
+-#	update outer.session-state {
+-#	       User-Name := &User-Name
+-#	}
++	#  The outer server's post-auth puts it in its reply and its
++	#  post-auth log.
++	update outer.session-state {
++		&User-Name := &User-Name
++	}
 
  	#
- 	#  Pull crypt'd passwords from /etc/passwd or /etc/shadow,
-@@ -681,35 +679,7 @@
- #	}
+ 	#  If you want to have a log of authentication replies,
+@@ -339,7 +341,9 @@
+ 	#  After authenticating the user, do another SQL query.
+ 	#
+ 	#  See "Authentication Logging Queries" in `mods-config/sql/main/$driver/queries.conf`
+-	-sql
++	#
++	#  Not here: the outer server logs the login once, with the device
++	#  and access point, which the inner request does not carry.
 
  	#
--	#  Allow EAP authentication.
--	Auth-Type eap {
--		#
--		#  Note that some EAP methods allow "fast resumption",
--		#  i.e. TLS session tickets.  This means that once a
--		#  user has a session ticket, they can use it to
--		#  resume the session.  See mods-available/eap, and
--		#  the "cache" subsection.
--		#
--		#  This behavior has some surprising consequences.  If
--		#  the user is deleted from a database, then they
--		#  still have a session ticket, and can resume their
--		#  session, up to the cache "lifetime".
--		#
--		#  The fix is to either delete the cache entry when
--		#  the user is deleted from the database, or add a
--		#  database lookup here.
--		#
--#		if (user not found in database) {
--#			reject
--#		}
--#
--		eap
--
--		#
--		#  If you want to filter attributes in the Access-Challenge,
--		#  see the Post-Auth-Type Challenge section below.
--		#
--	}
-+	#  No EAP (see authorize).
- }
-
-
-@@ -1075,11 +1045,6 @@
- 		-sql
+ 	#  Un-comment the following if you have set
+@@ -403,8 +407,7 @@
+ 	#  'edir = yes' in the ldap module configuration
+ 	#
+ 	Post-Auth-Type REJECT {
+-		# log failed authentications in SQL, too.
+-		-sql
++		#  The outer server logs the reject (see post-auth above).
  		attr_filter.access_reject
 
--		# Insert EAP-Failure message if the request was
--		# rejected by policy instead of because of an
--		# authentication failure
--		eap
--
- 		#  Remove reply message if the response contains an EAP-Message
- 		remove_reply_message_if_eap
- 	}
+ 		#
