@@ -26,6 +26,19 @@
       "locked_rev": "7b40180a94fa63d2d29386bc0835f531f33b0710",
       "upstream_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "cac0b3bd7615c9e6f28b9a30a3afcb1785a81069c15bae2540bdf935b1ddbce3"
+      },
+      "classified_at": "2026-12-21T01:19:50Z",
+      "dispatched_at": "2026-12-21T01:19:50Z",
+      "dispatched_rev": "8c39d9ded7ae57d37bf7e5cdffc7296068dd6096",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "aefa00948ac7a463ee2d81d54fa0639416e555ba",
+      "upstream_rev": "8c39d9ded7ae57d37bf7e5cdffc7296068dd6096"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "cac0b3bd7615c9e6f28b9a30a3afcb1785a81069c15bae2540bdf935b1ddbce3",
@@ -38,6 +51,19 @@
       },
       "locked_rev": "4556916afbd8de0c7c60525f824a7c41066622c1",
       "upstream_rev": "6651f321fa4cb57f6fd98c7b8527aec2fbc497f1"
+    },
+    "home-manager": {
+      "bases": {
+        "darwin": "cac0b3bd7615c9e6f28b9a30a3afcb1785a81069c15bae2540bdf935b1ddbce3"
+      },
+      "classified_at": "2026-12-21T01:19:50Z",
+      "dispatched_at": "2026-12-21T01:19:50Z",
+      "dispatched_rev": "1292bd7ad19090ec8257dbbc5ad5eda19e065f0a",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc",
+      "upstream_rev": "1292bd7ad19090ec8257dbbc5ad5eda19e065f0a"
     },
     "niri": {
       "bases": {
