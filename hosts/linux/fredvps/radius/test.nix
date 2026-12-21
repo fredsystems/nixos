@@ -336,13 +336,16 @@ in
           assert not ok, "a client checking for another name accepted the server"
 
       with subtest("802.1X: a wrong password is rejected and logged"):
-          ok, out = eap("PEAP", password="wrong")
+          ok, out = eap("PEAP", password="wrong", mac="02-00-00-00-00-0A")
           assert not ok, out
-          assert newest_login()[:2] == ["${mschapv2.user}", "Access-Reject"], newest_login()
+          assert newest_login() == ["${mschapv2.user}", "Access-Reject", "02-00-00-00-00-0A"], newest_login()
 
-      with subtest("802.1X TTLS-PAP is accepted"):
-          ok, out = eap("TTLS")
+      with subtest("802.1X TTLS-PAP is accepted, under the real user behind an anonymous identity"):
+          # TTLS hands the inner user back by a different path from PEAP's
+          # MSCHAPv2 (PAP inside the tunnel).
+          ok, out = eap("TTLS", anonymous="anon-ttls", mac="02-00-00-00-00-03")
           assert ok, out
+          assert newest_login() == ["${mschapv2.user}", "Access-Accept", "02-00-00-00-00-03"], newest_login()
 
       with subtest("an anonymous outer identity: logged and accounted under the real user"):
           ok, out = eap("PEAP", anonymous="anon-once", mac="02-00-00-00-00-02")
@@ -353,7 +356,11 @@ in
 
       with subtest("an 802.1X login is one auth_log entry, without its EAP payload"):
           auth = fresh.succeed("cat /var/log/radius/radacct/127.0.0.1/auth-detail-*")
-          assert auth.count('User-Name = "anon-once"') == 1, auth.count('User-Name = "anon-once"')
+          # PEAP and TTLS accepted, and a PEAP login rejected in the tunnel:
+          # each device made exactly one login above.
+          for mac in ("02-00-00-00-00-02", "02-00-00-00-00-03", "02-00-00-00-00-0A"):
+              entries = auth.count(f'Calling-Station-Id = "{mac}"')
+              assert entries == 1, (mac, entries)
           assert "EAP-Message" not in auth
 
       with subtest("a user disabled in daloRADIUS is refused over 802.1X too, whatever the outer identity"):
@@ -361,11 +368,20 @@ in
           sql(fresh, "INSERT INTO radgroupcheck (groupname, attribute, op, value) SELECT 'daloRADIUS-Disabled-Users', 'Auth-Type', ':=', 'Reject' "
                      "FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM radgroupcheck WHERE groupname = 'daloRADIUS-Disabled-Users')")
           sql(fresh, "INSERT INTO radusergroup (username, groupname, priority) VALUES ('${mschapv2.user}', 'daloRADIUS-Disabled-Users', -1)")
-          for method in ("PEAP", "TTLS"):
-              ok, out = eap(method)
-              assert not ok, (method, out[-2000:])
-              ok, out = eap(method, anonymous="anonymous")
-              assert not ok, (method, "anonymous", out[-2000:])
+          attempts = [
+              ("PEAP", None, "02-00-00-00-00-11"),
+              ("PEAP", "anonymous", "02-00-00-00-00-12"),
+              ("TTLS", None, "02-00-00-00-00-13"),
+              ("TTLS", "anonymous", "02-00-00-00-00-14"),
+          ]
+          for method, anonymous, mac in attempts:
+              ok, out = eap(method, anonymous=anonymous, mac=mac)
+              assert not ok, (method, anonymous, out[-2000:])
+              # Refused by policy, not by a failed handshake: a TLS error also
+              # ends in a reject, and its log line names it.
+              fresh.wait_until_succeeds(f"grep -q 'Login incorrect.* cli {mac})' /var/log/radius/radius.log")
+              lines = fresh.succeed(f"grep ' cli {mac})' /var/log/radius/radius.log")
+              assert "(TLS)" not in lines, (method, anonymous, lines)
           assert not mschapv2_accepted(fresh), "the portal let a disabled user in"
           sql(fresh, "DELETE FROM radusergroup WHERE username = '${mschapv2.user}'")
           ok, out = eap("PEAP")
