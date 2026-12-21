@@ -278,6 +278,28 @@ tests:
               summary: "Docker daemon is not running on vdlmhub"
               description: "dockerd is not active. Every container on this host is down."
 
+  - interval: 1m
+    name: FreeRadiusDown fires after 5 minutes of FreeRADIUS inactive, not before
+    input_series:
+      - series: 'node_systemd_unit_state{state="active", name="freeradius.service", hostname="fredvps"}'
+        values: "0+0x10"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: FreeRadiusDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: FreeRadiusDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              vacation: keep
+              state: active
+              name: freeradius.service
+              hostname: fredvps
+            exp_annotations:
+              summary: "FreeRADIUS is DOWN on fredvps"
+              description: "FreeRADIUS has been inactive for 5+ minutes. Nobody can log in to the NATCA office Wi-Fi, neither through the hotspot portal nor on the 802.1X network."
+
   # ---------------------------------------------------------------------------
   # Deploy-state alerts.
   #

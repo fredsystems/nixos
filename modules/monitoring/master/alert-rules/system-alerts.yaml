@@ -246,6 +246,21 @@ groups:
           summary: "Attic Nix cache server is DOWN on fredhub"
           description: "The Attic binary cache server has been inactive for 5+ minutes. NixOS builds will fall back to cache.nixos.org and be significantly slower."
 
+      # The NATCA office's Wi-Fi: its hotspot portal and its 802.1X network
+      # both authenticate against FreeRADIUS on fredvps, so while it is down
+      # nobody new gets on. Includes the restart after a certificate renewal
+      # (hosts/linux/fredvps/radius) failing to come back. Kept on vacation:
+      # the office does not go away with the house.
+      - alert: FreeRadiusDown
+        expr: node_systemd_unit_state{state="active", name="freeradius.service", hostname="fredvps"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          vacation: keep
+        annotations:
+          summary: "FreeRADIUS is DOWN on fredvps"
+          description: "FreeRADIUS has been inactive for 5+ minutes. Nobody can log in to the NATCA office Wi-Fi, neither through the hotspot portal nor on the 802.1X network."
+
   # Tailscale node key expiry.
   #
   # Metric source: modules/services/tailscale/default.nix, which is imported by
