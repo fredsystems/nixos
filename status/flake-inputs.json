@@ -39,21 +39,6 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "3e14a26897708a94c42a5ffdf1a5b5b20a46138f"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "aa68cdff3fd588a5812e2677f321b9bd395c9159d4d57aa160013e1d1a181431",
-        "linux": "7c934107ef6fa78405f6bee3d31d54769a343c41d735cc905745a3a912f052f6"
-      },
-      "classified_at": "2026-12-21T18:22:39Z",
-      "dispatched_at": "2026-12-21T18:19:38Z",
-      "dispatched_rev": "6bc87058a68ae6e9385b9ed0fb6f9309fb7a1bec",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "29711d781443db8fd4c691420fe961959cf5e7af",
-      "upstream_rev": "6bc87058a68ae6e9385b9ed0fb6f9309fb7a1bec"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "aa68cdff3fd588a5812e2677f321b9bd395c9159d4d57aa160013e1d1a181431",
@@ -66,32 +51,6 @@
       },
       "locked_rev": "4556916afbd8de0c7c60525f824a7c41066622c1",
       "upstream_rev": "6651f321fa4cb57f6fd98c7b8527aec2fbc497f1"
-    },
-    "niri": {
-      "bases": {
-        "darwin": "aa68cdff3fd588a5812e2677f321b9bd395c9159d4d57aa160013e1d1a181431",
-        "linux": "7c934107ef6fa78405f6bee3d31d54769a343c41d735cc905745a3a912f052f6"
-      },
-      "classified_at": "2026-12-21T18:22:39Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "871417c5630efb8a938887fc2640dcbba1148889",
-      "upstream_rev": "816bd7c5e8c74920b2f943901975e45d4040ac38"
-    },
-    "nixpkgs-kernel": {
-      "bases": {
-        "darwin": "aa68cdff3fd588a5812e2677f321b9bd395c9159d4d57aa160013e1d1a181431",
-        "linux": "7c934107ef6fa78405f6bee3d31d54769a343c41d735cc905745a3a912f052f6"
-      },
-      "classified_at": "2026-12-21T15:33:43Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
-      "upstream_rev": "1fbe61b5b2777efca71359c92e61e1a638760997"
     },
     "sops-nix": {
       "bases": {
@@ -120,6 +79,6 @@
       "upstream_rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7"
     }
   },
-  "planned_at": "2026-12-21T18:17:20Z",
+  "planned_at": "2026-12-21T19:17:20Z",
   "version": 1
 }
