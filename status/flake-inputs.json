@@ -26,6 +26,17 @@
       "locked_rev": "7b40180a94fa63d2d29386bc0835f531f33b0710",
       "upstream_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895"
     },
+    "disko": {
+      "bases": {
+        "darwin": "6bbd4a7187c5c70b7df1a39de5cd5a20fa4ed7c83edc146ec6dceec3305b2b15"
+      },
+      "classified_at": "2026-12-21T06:18:46Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
+      "upstream_rev": "3e14a26897708a94c42a5ffdf1a5b5b20a46138f"
+    },
     "freminal": {
       "bases": {
         "darwin": "cac0b3bd7615c9e6f28b9a30a3afcb1785a81069c15bae2540bdf935b1ddbce3",
