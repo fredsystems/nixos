@@ -39,6 +39,19 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "3e14a26897708a94c42a5ffdf1a5b5b20a46138f"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "a14f59a2058889690e85fa74c2aaae97bc7fced47bae41589d46e2fa92f8d6c5"
+      },
+      "classified_at": "2026-12-21T20:19:40Z",
+      "dispatched_at": "2026-12-21T20:19:40Z",
+      "dispatched_rev": "75a8f9a89d272eb06542f7783cfc7009e5a1f5d7",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "6bc87058a68ae6e9385b9ed0fb6f9309fb7a1bec",
+      "upstream_rev": "75a8f9a89d272eb06542f7783cfc7009e5a1f5d7"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "a14f59a2058889690e85fa74c2aaae97bc7fced47bae41589d46e2fa92f8d6c5",
@@ -51,6 +64,17 @@
       },
       "locked_rev": "4556916afbd8de0c7c60525f824a7c41066622c1",
       "upstream_rev": "6651f321fa4cb57f6fd98c7b8527aec2fbc497f1"
+    },
+    "lan-mouse": {
+      "bases": {
+        "darwin": "a14f59a2058889690e85fa74c2aaae97bc7fced47bae41589d46e2fa92f8d6c5"
+      },
+      "classified_at": "2026-12-21T20:19:40Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "4819d8796f7b7b7dcb92dc9085c32e0d867bf7bb",
+      "upstream_rev": "e2b0f9b423b23bf9e9603422eda9872f4dd577ee"
     },
     "niri": {
       "bases": {
