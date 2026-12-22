@@ -28,11 +28,13 @@
     },
     "disko": {
       "bases": {
-        "darwin": "a8e6c21ef27d8af5c418a8e7c21a13330a7b7f51c153518b6f4085f724452cb9"
+        "darwin": "a8e6c21ef27d8af5c418a8e7c21a13330a7b7f51c153518b6f4085f724452cb9",
+        "linux": "a3d55263b5e11fdb1c24065c91023acfc15a55d4396baf7bb0b1477768dc0db2"
       },
-      "classified_at": "2026-12-22T15:18:51Z",
+      "classified_at": "2026-12-22T15:20:44Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c"
