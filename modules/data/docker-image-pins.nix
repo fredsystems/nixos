@@ -72,7 +72,7 @@
 
       # fredvps: freminal.com. Only `latest` is published, so Renovate follows
       # its digest; every data sync from freminal produces a new image.
-      freminalSite = "ghcr.io/fredsystems/freminal-website:latest@sha256:9135da53d5986bdee4fb5096aaad1ebe4585b54d09cc332bec52bfad49acbca3";
+      freminalSite = "ghcr.io/fredsystems/freminal-website:latest@sha256:b6de0473b8c35efd76ba6e2a984c8bb42a55393499823e72209b35f4101cf771";
 
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 
