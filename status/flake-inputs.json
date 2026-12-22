@@ -67,6 +67,17 @@
       "locked_rev": "4556916afbd8de0c7c60525f824a7c41066622c1",
       "upstream_rev": "6651f321fa4cb57f6fd98c7b8527aec2fbc497f1"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "a8e6c21ef27d8af5c418a8e7c21a13330a7b7f51c153518b6f4085f724452cb9"
+      },
+      "classified_at": "2026-12-22T14:18:55Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "69436795f4d77a0db0af50be012a19f746a44517",
+      "upstream_rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c"
+    },
     "lan-mouse": {
       "bases": {
         "darwin": "a8e6c21ef27d8af5c418a8e7c21a13330a7b7f51c153518b6f4085f724452cb9",
