@@ -39,6 +39,19 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "d1f6871fe0d890a25149c11dfdf27d12cf12edca313d1f93da92bf9d0a0eb993"
+      },
+      "classified_at": "2026-12-23T03:18:49Z",
+      "dispatched_at": "2026-12-23T03:18:49Z",
+      "dispatched_rev": "1b878f00f72e5c9abd3c4ea1c0f040e3de2cbfcf",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "ee713f8f001c0b85cae64bee6048b85a7e3101d9",
+      "upstream_rev": "1b878f00f72e5c9abd3c4ea1c0f040e3de2cbfcf"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "d1f6871fe0d890a25149c11dfdf27d12cf12edca313d1f93da92bf9d0a0eb993",
