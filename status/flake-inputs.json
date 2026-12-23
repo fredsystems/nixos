@@ -41,13 +41,15 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "aeee570485d00cf234634a1643f011464a84336c0ae53b3c3dc4400adab9817d"
+        "darwin": "aeee570485d00cf234634a1643f011464a84336c0ae53b3c3dc4400adab9817d",
+        "linux": "8f6e3155d57f9950cfb735ae9d13a8ec7c6d8279728f4cde8d2816059c05579f"
       },
-      "classified_at": "2026-12-23T05:20:31Z",
+      "classified_at": "2026-12-23T05:23:21Z",
       "dispatched_at": "2026-12-23T05:20:31Z",
       "dispatched_rev": "9ba5dec9f3feb7733c8a7ad630d8d502e49b3561",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "1b878f00f72e5c9abd3c4ea1c0f040e3de2cbfcf",
       "upstream_rev": "9ba5dec9f3feb7733c8a7ad630d8d502e49b3561"
@@ -106,11 +108,13 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "aeee570485d00cf234634a1643f011464a84336c0ae53b3c3dc4400adab9817d"
+        "darwin": "aeee570485d00cf234634a1643f011464a84336c0ae53b3c3dc4400adab9817d",
+        "linux": "8f6e3155d57f9950cfb735ae9d13a8ec7c6d8279728f4cde8d2816059c05579f"
       },
-      "classified_at": "2026-12-23T05:20:31Z",
+      "classified_at": "2026-12-23T05:23:21Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "source"
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d"
