@@ -66,11 +66,15 @@ jobs:
           # update-ha-component.sh exits 2 to mean "changed, not an error";
           # the invocation must BE the `if` condition so bash -e does not
           # abort first. See the same note in update-tmog.yaml.
-          if nix shell nixpkgs#jq nixpkgs#curl -c ./scripts/update-ha-component.sh "$COMPONENT"; then
+          #
+          # Its output goes to a file so the requirement-change report can be
+          # read out of it below, then straight to the log.
+          if nix shell nixpkgs#jq nixpkgs#curl -c ./scripts/update-ha-component.sh "$COMPONENT" >update.log 2>&1; then
             rc=0
           else
             rc=$?
           fi
+          cat update.log
 
           # 0 = already current, 2 = pin was updated, anything else = error.
           case "$rc" in
@@ -81,6 +85,29 @@ jobs:
 
           echo "version=$(jq -r .version "$PIN")" >> "$GITHUB_OUTPUT"
           echo "repo=$(jq -r .repo "$PIN")" >> "$GITHUB_OUTPUT"
+
+          # What the new release changed about its Python requirements, as
+          # the script reported it. A requirement naming a git commit is
+          # resolved into the pin and not reported; what reaches here is a
+          # requirement that may need a package this repo builds by hand
+          # (e.g. myq/tendcam.nix) to move with it, so the owner sees it in
+          # the PR rather than in a failed build.
+          changes="$(sed -n 's/^requirement-change: //p' update.log)"
+          if [ -n "$changes" ]; then
+            {
+              echo "requirements<<REQEOF"
+              echo "This release changes the integration's Python requirements:"
+              echo
+              echo '```text'
+              echo "$changes"
+              echo '```'
+              echo
+              echo "Requirements naming a git commit are already resolved into \`pin.json\`. An exact version pin may need the package this repo builds for it to move too."
+              echo "REQEOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "requirements=" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Verify the integration builds
         if: steps.update.outputs.changed == 'true'
@@ -119,6 +146,7 @@ jobs:
           NEW_VERSION: ${{ steps.update.outputs.version }}
           REPO: ${{ steps.update.outputs.repo }}
           WAIVERS: ${{ steps.waivers.outputs.note }}
+          REQUIREMENTS: ${{ steps.update.outputs.requirements }}
         run: |
           set -euo pipefail
 
@@ -151,6 +179,8 @@ jobs:
 
           The build was proven by this workflow: source hash, manifest
           requirements against nixpkgs, and an import of every module.
+
+          ${REQUIREMENTS}
 
           ${WAIVERS}
 

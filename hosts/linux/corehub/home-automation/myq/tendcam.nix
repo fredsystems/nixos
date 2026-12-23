@@ -4,7 +4,11 @@
 #
 # Not in nixpkgs, so packaged here. The integration's manifest.json pins an
 # exact version, so `version` must match what that manifest requires or the
-# component's manifest check fails. Bump both together.
+# component's manifest check fails. Unlike ./myqcloud.nix's commit, an exact
+# PyPI pin is not resolved into ./pin.json -- whether a requirement is
+# packaged here or comes from nixpkgs is not something the updater can know
+# -- so a release that moves it is reported in the bump PR instead, and this
+# file and the pin are bumped together by hand.
 {
   lib,
   buildPythonPackage,

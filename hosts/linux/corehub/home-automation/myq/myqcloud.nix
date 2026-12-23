@@ -4,8 +4,11 @@
 # packaged here.
 #
 # It is neither in nixpkgs nor on PyPI: the integration's manifest.json
-# requires it straight from a commit of bvdcode/myqcloud, so `rev` must be the
-# commit that manifest names. Bump both together.
+# requires it straight from a commit of bvdcode/myqcloud, and a release can
+# move that commit (0.2.31 did). Nothing about the source is hand-maintained
+# here for that reason -- scripts/update-ha-component.sh reads the commit the
+# new release's manifest names and records it, resolved, in ./pin.json. Both
+# therefore move in the one automated bump.
 {
   lib,
   buildPythonPackage,
@@ -16,16 +19,21 @@
   firebase-messaging,
   protobuf,
 }:
+let
+  pin = (lib.importJSON ./pin.json).gitRequirements.myqcloud;
+in
 buildPythonPackage {
   pname = "myqcloud";
-  version = "0-unstable-2026-12-23";
+  version = "0-unstable-${pin.date}";
   pyproject = true;
 
   src = fetchFromGitHub {
-    owner = "bvdcode";
-    repo = "myqcloud";
-    rev = "a6dbc72fd9d358757955f4c7289f51dd38ae10b8";
-    hash = "sha256-ZxtIN8S+77dGwTQMxXQ0PVzuSRig9donHEPR2U+H/5s=";
+    inherit (pin)
+      owner
+      repo
+      rev
+      hash
+      ;
   };
 
   # setuptools-scm takes the version from a git tag, and the repository has
