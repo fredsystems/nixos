@@ -3,9 +3,9 @@
     "beast-compare": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -16,9 +16,9 @@
     "disko": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -29,9 +29,9 @@
     "freminal-bot": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,11 +41,13 @@
     },
     "lan-mouse": {
       "bases": {
-        "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550"
+        "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "4819d8796f7b7b7dcb92dc9085c32e0d867bf7bb",
       "upstream_rev": "deac5400c4e8a0a28f8b917b7bcbd9cc9cdd35d8"
@@ -53,9 +55,9 @@
     "niri": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -66,9 +68,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
@@ -79,9 +81,9 @@
     "sops-nix": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -92,9 +94,9 @@
     "sops-nix-stable": {
       "bases": {
         "darwin": "c38454f558cdff043bc52e4a4b08a5cb8af29f67e217b478cd49bc249cb89550",
-        "linux": "e5e675e521248cfa6362ad16512e728d8e0ead9ac9734f5f82c3fb5176001369"
+        "linux": "dcaaac29d0ca57084e483ba31633ca46db4722c0fd358939c47477cf22c5a64a"
       },
-      "classified_at": "2026-12-23T23:24:22Z",
+      "classified_at": "2026-12-23T23:33:51Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
