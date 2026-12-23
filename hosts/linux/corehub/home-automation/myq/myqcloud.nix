@@ -18,14 +18,14 @@
 }:
 buildPythonPackage {
   pname = "myqcloud";
-  version = "0-unstable-2026-12-22";
+  version = "0-unstable-2026-12-23";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "bvdcode";
     repo = "myqcloud";
-    rev = "639d321e53d3da2b8b62caf6648c098b95c99ad8";
-    hash = "sha256-6Tvm+KUObVMp3uYMAZpWdSb75goZ+k269bNYsyyMGjM=";
+    rev = "a6dbc72fd9d358757955f4c7289f51dd38ae10b8";
+    hash = "sha256-ZxtIN8S+77dGwTQMxXQ0PVzuSRig9donHEPR2U+H/5s=";
   };
 
   # setuptools-scm takes the version from a git tag, and the repository has
