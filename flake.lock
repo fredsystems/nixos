@@ -502,11 +502,11 @@
         "precommit": "precommit"
       },
       "locked": {
-        "lastModified": 1798005476,
-        "narHash": "sha256-lwAknKr8GY6o6Cn4OjZWDAXezfvEze4lkYbEilz1aUQ=",
+        "lastModified": 1798009639,
+        "narHash": "sha256-W+Ws1NFqSMy9+SF7p2oqgGb3/xz8ozJqaHO7/aIvnxE=",
         "owner": "FredSystems",
         "repo": "freminal",
-        "rev": "bfacc286b5fcdba585e78cb9e475ccb6368b63bc",
+        "rev": "ccf718497cdd84a0b58c8c5ca2645213c61db8c6",
         "type": "github"
       },
       "original": {
