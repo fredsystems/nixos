@@ -26,21 +26,6 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "76c83661496119df78aae962aa250228323efea099e83ce522552b029bcf6b03",
-        "linux": "50fc866ff8c40a37ccac3a8f59d1c58e3e68fa60e3064b139e941cecdb2688f2"
-      },
-      "classified_at": "2026-12-23T17:20:38Z",
-      "dispatched_at": "2026-12-23T17:18:56Z",
-      "dispatched_rev": "846b31a11f4ad09dee11429bcc1a431e176d09e8",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "8f321e2f05f564e9fdd250b4025a466faf8cacc6",
-      "upstream_rev": "846b31a11f4ad09dee11429bcc1a431e176d09e8"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "76c83661496119df78aae962aa250228323efea099e83ce522552b029bcf6b03",
@@ -53,32 +38,6 @@
       },
       "locked_rev": "4556916afbd8de0c7c60525f824a7c41066622c1",
       "upstream_rev": "6651f321fa4cb57f6fd98c7b8527aec2fbc497f1"
-    },
-    "home-manager": {
-      "bases": {
-        "darwin": "76c83661496119df78aae962aa250228323efea099e83ce522552b029bcf6b03",
-        "linux": "50fc866ff8c40a37ccac3a8f59d1c58e3e68fa60e3064b139e941cecdb2688f2"
-      },
-      "classified_at": "2026-12-23T15:36:11Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "69436795f4d77a0db0af50be012a19f746a44517",
-      "upstream_rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c"
-    },
-    "lan-mouse": {
-      "bases": {
-        "darwin": "76c83661496119df78aae962aa250228323efea099e83ce522552b029bcf6b03",
-        "linux": "50fc866ff8c40a37ccac3a8f59d1c58e3e68fa60e3064b139e941cecdb2688f2"
-      },
-      "classified_at": "2026-12-23T16:20:25Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "4819d8796f7b7b7dcb92dc9085c32e0d867bf7bb",
-      "upstream_rev": "4186791d5d5ceed0e4ab624dd0468d9d30a40aa3"
     },
     "niri": {
       "bases": {
@@ -133,6 +92,6 @@
       "upstream_rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7"
     }
   },
-  "planned_at": "2026-12-23T17:17:23Z",
+  "planned_at": "2026-12-23T18:17:23Z",
   "version": 1
 }
