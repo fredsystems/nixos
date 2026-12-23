@@ -1,5 +1,12 @@
 {
   "repo": "ibasebcast/ha-alarmdotcom",
   "version": "2026.12.16",
-  "hash": "sha256-T/fmfYyVriO6s5WbXuYWo9Z2SKbCyNBLc2hX/2UwjcA="
+  "hash": "sha256-T/fmfYyVriO6s5WbXuYWo9Z2SKbCyNBLc2hX/2UwjcA=",
+  "requirements": [
+    "beautifulsoup4>=4.10.0",
+    "mashumaro~=3.16",
+    "phonenumbers>=9.0.4",
+    "pyhumps~=3.8.0",
+    "typer>=0.15.2"
+  ]
 }

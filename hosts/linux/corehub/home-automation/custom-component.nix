@@ -8,6 +8,11 @@
 # never pip. The manifest check fails the build when one no longer satisfies
 # manifest.json, and the install check imports every module, so a missing or
 # renamed dependency fails here rather than on corehub.
+#
+# A pin also records the release's manifest requirements, and resolves any
+# that name a git commit into `gitRequirements`, so a package built for one
+# (./myq/myqcloud.nix) moves in the same automated bump. See
+# scripts/update-ha-component.sh.
 {
   lib,
   fetchFromGitHub,
