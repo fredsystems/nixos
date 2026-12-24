@@ -26,6 +26,19 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073"
+      },
+      "classified_at": "2026-12-24T20:19:49Z",
+      "dispatched_at": "2026-12-24T20:19:49Z",
+      "dispatched_rev": "7f8e9432e96a2cd53c4e48dbb98d3b8070671c77",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "1fd15d4ba32dd411f78819b9504b1b38bd07aa0f",
+      "upstream_rev": "7f8e9432e96a2cd53c4e48dbb98d3b8070671c77"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073",
@@ -77,6 +90,17 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "ad135c11eae95cad9e5c1c57fd6917ae0b2d58f9"
+    },
+    "precommit-base": {
+      "bases": {
+        "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073"
+      },
+      "classified_at": "2026-12-24T20:19:49Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "ec3c3293053094d13e676bd053a3461eb4068996",
+      "upstream_rev": "723ed9ae7204be355c970ad0e504bb3ecaf41b2b"
     },
     "sops-nix": {
       "bases": {
