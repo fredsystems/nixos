@@ -28,13 +28,15 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073"
+        "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073",
+        "linux": "dd1219a9e27b6a42a7e8f049db1beccaa0d92cdc17057c91a2f8fa22e9062c2b"
       },
-      "classified_at": "2026-12-24T20:19:49Z",
+      "classified_at": "2026-12-24T20:22:47Z",
       "dispatched_at": "2026-12-24T20:19:49Z",
       "dispatched_rev": "7f8e9432e96a2cd53c4e48dbb98d3b8070671c77",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "1fd15d4ba32dd411f78819b9504b1b38bd07aa0f",
       "upstream_rev": "7f8e9432e96a2cd53c4e48dbb98d3b8070671c77"
@@ -93,11 +95,13 @@
     },
     "precommit-base": {
       "bases": {
-        "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073"
+        "darwin": "ece61900bca0dcd6fc7cfbd5ae8ae30748a2f24cc020acdea4f07e2c8bfef073",
+        "linux": "dd1219a9e27b6a42a7e8f049db1beccaa0d92cdc17057c91a2f8fa22e9062c2b"
       },
-      "classified_at": "2026-12-24T20:19:49Z",
+      "classified_at": "2026-12-24T20:22:47Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "ec3c3293053094d13e676bd053a3461eb4068996",
       "upstream_rev": "723ed9ae7204be355c970ad0e504bb3ecaf41b2b"
