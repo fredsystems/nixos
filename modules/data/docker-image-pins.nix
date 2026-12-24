@@ -114,7 +114,7 @@
 
       sdrmap = "ghcr.io/sdr-enthusiasts/docker-sdrmap:latest-build-123@sha256:31e0812e4ffa2a91e866f56d39483b11f8aac989ab59c94e753ee4c33696f226";
 
-      acarshubV4 = "ghcr.io/sdr-enthusiasts/docker-acarshub:v4-latest-build-81@sha256:3fb93fb4f0f122b7f22c5f125bf531b8b88c2655f07f3747b13fd9845067f5e8";
+      acarshubV4 = "ghcr.io/sdr-enthusiasts/docker-acarshub:v4-latest-build-82@sha256:f30b45daef14ae9ff2cfbddb459a48ed335fec26fc404876a8a1af482f0f4784";
 
       acars2posAlt = "ghcr.io/rpatel3001/docker-acars2pos:latest-build-32@sha256:79eef9eaaa123f79a350e466452d577e71a6f11cedebad59ff91ebf97a6b6ea8"; # inactive (commented-out alternative)
 
