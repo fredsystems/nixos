@@ -81,7 +81,7 @@
       # Shared verbatim: adsbhub + fredvps.
       acarsRouter = "ghcr.io/sdr-enthusiasts/acars_router:latest-build-607@sha256:f90f0f84c08a800f5f2f41ec735c0ec42afde8df39a068bc57f5517c8098136b";
 
-      acarshub = "ghcr.io/sdr-enthusiasts/docker-acarshub:latest-build-1538@sha256:39d19669826dd72780dd566a90dd0a4104d052f9e7b1bef5a41eda5fc8ac2c3f";
+      acarshub = "ghcr.io/sdr-enthusiasts/docker-acarshub:latest-build-1539@sha256:c7d9d49aee84e40eadab65e902650b703c9a0aa8aefae928711cc47c26497b0d";
 
       # hfdlhub1 host
       dumphfdl = "ghcr.io/sdr-enthusiasts/docker-dumphfdl:latest-build-220@sha256:4d30ab8f55e6cad2bbc1f40247f6242df08071665bb9df11eae3a75c636efcd2";
