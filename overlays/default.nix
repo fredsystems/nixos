@@ -199,6 +199,195 @@ final: prev: {
         ];
       });
 
+  # FIXME(nixpkgs-wezterm-clang23-cairo-sys): WORKAROUND, not a fix.
+  #
+  # wezterm vendors cairo through cairo-sys-rs 0.18.0, whose build script
+  # compiles cairo's own C sources. nixpkgs' darwin clang moved to 23.1.7,
+  # which makes -Wincompatible-pointer-types an error by default, and
+  # cairo-image-source.c passes `pixman_image_t **` where `void **` is
+  # expected (lines 89, 121 and 153), so the build dies in cc-rs. The
+  # `-w` that cc-rs already passes does not help: these are errors, not
+  # warnings. This re-downgrades exactly that diagnostic; NIX_CFLAGS_COMPILE
+  # is appended by the cc wrapper, so it wins over cc-rs's own flags.
+  #
+  # Darwin-only: the Linux wezterm build does not compile this code with a
+  # clang new enough to reject it.
+  #
+  # Nothing is filed upstream (neither nixpkgs, gtk-rs/gtk-rs-core nor
+  # wezterm); the real fix is cairo-sys-rs vendoring a cairo that compiles
+  # clean, or wezterm not vendoring cairo at all.
+  #
+  # Revert: once wezterm builds on darwin without it, delete this override
+  # and the FIXME, and confirm `.#darwinConfigurations.Freds-Mac-Studio`
+  # builds. See .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  wezterm =
+    if prev.stdenv.hostPlatform.isDarwin then
+      prev.wezterm.overrideAttrs (old: {
+        NIX_CFLAGS_COMPILE = (old.NIX_CFLAGS_COMPILE or "") + " -Wno-error=incompatible-pointer-types";
+      })
+    else
+      prev.wezterm;
+
+  # FIXME(nixpkgs-nodejs-26-zwave-js-server): WORKAROUND, not a fix.
+  #
+  # nixpkgs moved the default `nodejs` from 24.22.3 to 26.15.1, and
+  # zwave-js-server 3.13.0's `npm run build` dies under it with
+  # "ReferenceError: require is not defined in ES module scope" from a
+  # yargs entry point (`require('./build/index.cjs')`) -- Node 26 resolves
+  # that ambiguous .js file as ESM where Node 24 resolved it as CommonJS.
+  # The same source and npmDepsHash build cleanly on nodejs_24, which is
+  # what this pins. zwave-js-server itself declares `engines: node >= 20`,
+  # so this is a dependency's problem, not a deliberate upstream bound.
+  #
+  # `nodejs` is a top-level argument of buildNpmPackage (defaulted
+  # per-call via `nodejs ? topLevelArgs.nodejs`), and the package does not
+  # take it, so the builder is what gets overridden here.
+  #
+  # Only corehub builds this (services.zwave-js), where a Node 24 runtime
+  # is fine: Home Assistant talks to it over a websocket.
+  #
+  # Revert: once nixpkgs' zwave-js-server builds on the default nodejs
+  # again -- upstream fixes the dependency, or nixpkgs pins the Node
+  # version itself -- delete this override and the FIXME, and confirm
+  # `.#nixosConfigurations.corehub.config.system.build.toplevel` still
+  # builds. No upstream issue is filed yet. See
+  # .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  zwave-js-server = prev.zwave-js-server.override {
+    buildNpmPackage = prev.buildNpmPackage.override { nodejs = prev.nodejs_24; };
+  };
+
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (pyFinal: pyPrev: {
+      # FIXME(nixpkgs-607160-hid-parser-flit-core): WORKAROUND, not a fix.
+      #
+      # nixpkgs moved `flit-core` to 4.2.0, but hid-parser 0.1.0's
+      # pyproject.toml still requires `flit_core >=3.2,<4`, so its
+      # pypaBuildPhase fails with "Unmet dependencies ... found: 4.2.0".
+      # That takes out solaar (hid-parser is a runtime dependency), and
+      # with it Daytona's system-path and udev rules.
+      #
+      # nixpkgs keeps the 3.x series as `flit-core_3` for exactly this
+      # case; building against it is what upstream's own fix,
+      # https://github.com/NixOS/nixpkgs/pull/607160 ("hid-parser: pin to
+      # flit-core_3, adopt"), does.
+      #
+      # Revert: once #607160 (or an equivalent) is in our pinned nixpkgs,
+      # delete this override and the FIXME, and confirm solaar still
+      # builds. See .github/tracked-upstream-fixes.json and
+      # .github/workflows/track-upstream-fixes.yaml.
+      hid-parser = pyPrev.hid-parser.overridePythonAttrs (_: {
+        build-system = [ pyFinal.flit-core_3 ];
+      });
+
+      # FIXME(otel-contrib-5118-sqlalchemy-2-1): WORKAROUND, not a fix.
+      #
+      # nixpkgs ships sqlalchemy 2.1.10 but opentelemetry-instrumentation-
+      # sqlalchemy 0.64b0, whose `_instruments` caps sqlalchemy at
+      # "< 2.1.0". Every instrumentor call then raises DependencyConflict,
+      # which fails 37 of its own tests and so breaks open-webui (maranello
+      # and fredhub).
+      #
+      # Upstream widened the bound to the value used here -- issue
+      # https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5118,
+      # closed as completed -- and released it in 0.67b0, which our pin has
+      # not reached. Only the bound changes; the relaxed package then
+      # passes its full test suite against sqlalchemy 2.1.10, which is the
+      # evidence that 0.64b0's instrumentation code itself is compatible.
+      #
+      # Version-gated so a nixpkgs bump to >= 0.67b0 drops it on its own
+      # rather than failing on a `--replace-fail` that no longer matches.
+      #
+      # Revert: once our pinned nixpkgs ships >= 0.67b0, delete this
+      # override and the FIXME. See .github/tracked-upstream-fixes.json
+      # and .github/workflows/track-upstream-fixes.yaml.
+      # FIXME(chroma-pytest9-nodeid): WORKAROUND, not a fix.
+      #
+      # chromadb 1.5.9's own test suite does not run under pytest 9.2:
+      # chromadb/test/conftest.py's pytest_itemcollected writes
+      # `item._nodeid` to tag each test with a [single-region] /
+      # [multi-region] suffix, and pytest 9 removed that private
+      # attribute, so collection dies with "AttributeError: 'Function'
+      # object has no attribute '_nodeid'" and the run ends in an
+      # INTERNALERROR. open-webui depends on chromadb, so maranello and
+      # fredhub cannot build.
+      #
+      # This is upstream's, not ours: plain `nixpkgs#python3Packages
+      # .chromadb` at this revision fails identically, and no prebuilt
+      # output for it exists on cache.nixos.org. Nothing is filed yet,
+      # with chroma-core/chroma or nixpkgs.
+      #
+      # The suffixing is cosmetic, so the two writes become `pass`. Its
+      # one real consequence is that nixpkgs' three `--deselect`s for
+      # `test_add_{small,medium,large}[single-region]` stop matching, so
+      # those names are added to disabledTests to keep them excluded.
+      # --replace-fail means a chromadb bump that rewrites this hook
+      # fails loudly here rather than silently dropping the workaround.
+      #
+      # Revert: once chromadb's conftest works under pytest 9, delete this
+      # override and the FIXME, and confirm the package builds with its
+      # tests enabled. See .github/tracked-upstream-fixes.json and
+      # .github/workflows/track-upstream-fixes.yaml.
+      chromadb = pyPrev.chromadb.overridePythonAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace chromadb/test/conftest.py \
+            --replace-fail 'item._nodeid = f"{item._nodeid}{suffix}"' pass \
+            --replace-fail 'item._nodeid = f"{item._nodeid}[single-region]"' pass
+        '';
+        disabledTests = (old.disabledTests or [ ]) ++ [
+          "test_add_small"
+          "test_add_medium"
+          "test_add_large"
+        ];
+      });
+
+      # FIXME(otel-contrib-5000-starlette-native-telemetry): WORKAROUND, not
+      # a fix.
+      #
+      # starlette 1.x emits its own OpenTelemetry spans, so with nixpkgs'
+      # starlette 1.10.0 and fastapi 0.162.0 the instrumentation's span
+      # counts no longer match what its tests assert: 7 of 105 fail with
+      # "AssertionError: 7 != 3" and the like, including
+      # `test_no_instrumentation` ("4 != 0" -- spans exist with the
+      # instrumentation switched off entirely, which is the native
+      # telemetry). That breaks open-webui (maranello and fredhub).
+      #
+      # The co-existence problem is upstream's, tracked in
+      # https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5000,
+      # and is still unresolved on 0.67b2, so this is not something a
+      # nixpkgs bump of the package fixes. Only the three affected test
+      # names are skipped (the other 98 still run); the instrumentation
+      # code is untouched.
+      #
+      # Revert: once #5000 lands and nixpkgs ships a release carrying it,
+      # delete this override and the FIXME, and confirm the test suite
+      # passes against the pinned starlette. See
+      # .github/tracked-upstream-fixes.json and
+      # .github/workflows/track-upstream-fixes.yaml.
+      opentelemetry-instrumentation-fastapi =
+        pyPrev.opentelemetry-instrumentation-fastapi.overridePythonAttrs
+          (old: {
+            disabledTests = (old.disabledTests or [ ]) ++ [
+              "test_sub_app_fastapi_call"
+              "test_uninstrument_app"
+              "test_no_instrumentation"
+            ];
+          });
+
+      opentelemetry-instrumentation-sqlalchemy =
+        if prev.lib.versionAtLeast pyPrev.opentelemetry-instrumentation-sqlalchemy.version "0.67b0" then
+          pyPrev.opentelemetry-instrumentation-sqlalchemy
+        else
+          pyPrev.opentelemetry-instrumentation-sqlalchemy.overridePythonAttrs (old: {
+            postPatch = (old.postPatch or "") + ''
+              substituteInPlace src/opentelemetry/instrumentation/sqlalchemy/package.py \
+                --replace-fail '"sqlalchemy >= 1.0.0, < 2.1.0"' '"sqlalchemy >= 1.4.3, < 2.2.0"'
+            '';
+          });
+    })
+  ];
+
   # Shadow the deprecated top-level `pkgs.hostPlatform` warnAlias (added
   # 2025-10-28 in nixpkgs aliases.nix) with the real value so that packages
   # which still reference `pkgs.hostPlatform` (e.g. the Flutter build

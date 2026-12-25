@@ -9,6 +9,16 @@ let
   system = config.nixpkgs.hostPlatform.system;
   unstablePkgs = import inputs.nixpkgs {
     inherit system;
+    # This instance is created here rather than by flake/lib/mk-system.nix, so
+    # it starts with no overlays at all -- including the package fixes in
+    # overlays/default.nix, which is where this repo carries workarounds for
+    # broken nixpkgs builds. Without it, a fix that unbreaks `pkgs.foo` for
+    # every other host silently does not apply to the unstable packages taken
+    # here, and the host fails to build on the unfixed derivation (that is how
+    # open-webui broke on the otel-contrib-5118-sqlalchemy-2-1 fix). The other
+    # overlays mk-system.nix adds are inputs' own, not fixes, so only this one
+    # is needed.
+    overlays = [ (import ../../../overlays/default.nix) ];
     config.allowUnfreePredicate =
       pkg:
       builtins.elem (lib.getName pkg) [

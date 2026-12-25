@@ -690,6 +690,119 @@
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/600547"],
       "workaround": "REMOVED. `hassNixpkgs` (a fetchTarball of nixpkgs master at cc522ed5c14f) and its FIXME were deleted from hosts/linux/corehub/home-automation/unstable.nix; Home Assistant, its module and custom components come from inputs.nixpkgs again.",
       "revert_action": "DONE (2026-12-17). Our unstable pin (0e38b80e) has home-assistant 2026.12.2. Deleted hassNixpkgs and its FIXME, took `inputs` as a module argument again, and pointed `unstable`, the module import and `defaultText` at inputs.nixpkgs. Verified: corehub's services.home-assistant.package.version is 2026.12.2, and the corehub toplevel and .#checks.x86_64-linux.home-assistant-reconciler build."
+    },
+    {
+      "id": "nixpkgs-607160-hid-parser-flit-core",
+      "done": false,
+      "summary": "nixpkgs moved flit-core to 4.2.0, but hid-parser 0.1.0 requires `flit_core >=3.2,<4`, so its build fails with \"Unmet dependencies ... found: 4.2.0\". hid-parser is a runtime dependency of solaar, so Daytona's system-path and udev rules fail to build.",
+      "repo": "NixOS/nixpkgs",
+      "check": "issue-closed",
+      "issue": 607160,
+      "tracking": ["https://github.com/NixOS/nixpkgs/pull/607160"],
+      "workaround": "overlays/default.nix -- the `hid-parser` entry in the pythonPackagesExtensions block builds it against `flit-core_3` (FIXME(nixpkgs-607160-hid-parser-flit-core)), which is what upstream's PR does.",
+      "revert_action": "Once #607160 (or an equivalent) is merged AND in our pinned nixpkgs, delete the `hid-parser` override and its FIXME from overlays/default.nix, then confirm `.#nixosConfigurations.Daytona.pkgs.solaar` still builds before setting `done: true`. issue-closed fires on the PR closing, which is earlier than our pin carrying it, so re-check the pin at that point."
+    },
+    {
+      "id": "nixpkgs-wezterm-clang23-cairo-sys",
+      "done": false,
+      "summary": "nixpkgs' darwin clang moved to 23.1.7, which errors on -Wincompatible-pointer-types by default. wezterm vendors cairo via cairo-sys-rs 0.18.0, whose cairo-image-source.c passes `pixman_image_t **` as `void **` (lines 89/121/153), so cc-rs fails and both Darwin hosts fail to build.",
+      "repo": "NixOS/nixpkgs",
+      "check": "pkgs-min-version",
+      "package": "wezterm",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": ["https://github.com/wezterm/wezterm/blob/main/Cargo.toml"],
+      "workaround": "overlays/default.nix -- the darwin branch of the `wezterm` override adds `-Wno-error=incompatible-pointer-types` to NIX_CFLAGS_COMPILE (FIXME(nixpkgs-wezterm-clang23-cairo-sys)).",
+      "revert_action": "BLOCKED: nothing filed upstream (nixpkgs, gtk-rs/gtk-rs-core or wezterm), and the fix is a vendored-source change rather than a version bump, so min_version stays null and this never auto-resolves. The real fix is cairo-sys-rs vendoring a cairo that compiles clean under clang 23, or wezterm dropping the vendored cairo. On each wezterm bump, try dropping the override and build `.#darwinConfigurations.Freds-Mac-Studio.system`. eval_host is Daytona only because the checker needs a Linux host to read the version from; the breakage itself is darwin-only."
+    },
+    {
+      "id": "nixpkgs-ladybird-rust-1-100-rustffi",
+      "done": false,
+      "summary": "rustc 1.100.1 (1.99.1 before this nixpkgs bump) breaks ladybird 0-unstable-2026-11-01: sync_rust_ffi_header.cmake fails with \"Failed to find RustFFI.h in Cargo build output for libtextcodec_rust\", so both desktops' user-environment fails. The derivation is byte-identical to plain nixpkgs at this revision, and the same ladybird builds on the previous pin, where the only relevant difference is the Rust toolchain.",
+      "repo": "NixOS/nixpkgs",
+      "check": "pkgs-min-version",
+      "package": "ladybird",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/la/ladybird/package.nix"
+      ],
+      "workaround": "features/desktop/default.nix -- `ladybird.enable` defaults to false instead of true (FIXME(nixpkgs-ladybird-rust-1-100-rustffi)).",
+      "revert_action": "BLOCKED: nothing is filed upstream yet and ladybird's version will not necessarily move for the fix, so min_version stays null and this never auto-resolves. File a nixpkgs build-failure issue, then set `issue`/`check` accordingly. Meanwhile, on each nixpkgs bump try `lib.mkDefault true` again and build `.#nixosConfigurations.Daytona.config.system.build.toplevel`; ladybird is also pinned to a baseline CPU build, so no other override interacts with this."
+    },
+    {
+      "id": "nixpkgs-607214-mission-center",
+      "done": false,
+      "summary": "mission-center 1.2.0 fails to build: its magpie-platform-linux build script performs a hostname lookup, which the build sandbox refuses (\"failed to lookup address information: Temporary failure in name resolution\"), so both desktops' user-environment fails. Reproduced on Hydra (build 358600525).",
+      "repo": "NixOS/nixpkgs",
+      "check": "issue-closed",
+      "issue": 607214,
+      "tracking": ["https://github.com/NixOS/nixpkgs/issues/607214"],
+      "workaround": "features/desktop/default.nix -- `missioncenter.enable` defaults to false instead of true (FIXME(nixpkgs-607214-mission-center)). The feature module itself is untouched, so a host can still opt in once the build works.",
+      "revert_action": "Once #607214 is closed AND the fix is in our pinned nixpkgs, set `missioncenter.enable = lib.mkDefault true;` again, delete the FIXME, and confirm `.#nixosConfigurations.Daytona.config.system.build.toplevel` builds before setting `done: true`. issue-closed fires when the report closes, which can precede our pin carrying the fix, so re-check the pin at that point."
+    },
+    {
+      "id": "nixpkgs-nodejs-26-zwave-js-server",
+      "done": false,
+      "summary": "nixpkgs moved the default nodejs from 24.22.3 to 26.15.1, and zwave-js-server 3.13.0's `npm run build` then dies with \"ReferenceError: require is not defined in ES module scope\" from a yargs entry point that Node 26 resolves as ESM. The same source builds on nodejs_24, so corehub's services.zwave-js (and its toplevel) fails on the default.",
+      "repo": "NixOS/nixpkgs",
+      "check": "pkgs-min-version",
+      "package": "zwave-js-server",
+      "eval_host": "corehub",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/zw/zwave-js-server/package.nix"
+      ],
+      "workaround": "overlays/default.nix -- the `zwave-js-server` override builds it with `buildNpmPackage.override { nodejs = nodejs_24; }` (FIXME(nixpkgs-nodejs-26-zwave-js-server)). corehub takes the package from its own unstable nixpkgs instance, so hosts/linux/corehub/home-automation/unstable.nix now applies overlays/default.nix to that instance.",
+      "revert_action": "BLOCKED: no upstream issue is filed yet, and the version will not move for this (the fix is either in a dependency or in nixpkgs pinning the Node version), so min_version stays null and the entry never auto-resolves. On each nixpkgs bump that touches nodejs or zwave-js-server, try dropping the override: delete it and the FIXME, then build `.#nixosConfigurations.corehub.config.system.build.toplevel`. Keep the overlays wiring in unstable.nix either way -- it is correct independently of this fix."
+    },
+    {
+      "id": "chroma-pytest9-nodeid",
+      "done": false,
+      "summary": "chromadb 1.5.9's test suite does not run under pytest 9.2: chromadb/test/conftest.py's pytest_itemcollected writes the private `item._nodeid` (removed in pytest 9) to tag tests with a [single-region]/[multi-region] suffix, so collection ends in an INTERNALERROR. open-webui depends on chromadb, so maranello and fredhub cannot build. Plain nixpkgs#python3Packages.chromadb at this revision fails identically and has no prebuilt output on cache.nixos.org.",
+      "repo": "chroma-core/chroma",
+      "check": "pkgs-min-version",
+      "package": "python3Packages.chromadb",
+      "eval_host": "maranello",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/chroma-core/chroma/blob/main/chromadb/test/conftest.py"
+      ],
+      "workaround": "overlays/default.nix -- the `chromadb` entry in the pythonPackagesExtensions block rewrites both `item._nodeid = ...` writes to `pass` and adds test_add_{small,medium,large} to disabledTests, since nixpkgs' --deselects for those carry the now-absent suffix (FIXME(chroma-pytest9-nodeid)).",
+      "revert_action": "BLOCKED: nothing is filed with chroma-core/chroma or nixpkgs yet, so min_version stays null and this never auto-resolves. File an upstream issue (the hook needs a pytest-9-compatible way to label those tests), then set min_version to the chromadb release that carries the fix. Meanwhile, on each chromadb bump the --replace-fail will fail loudly if the hook changed; re-check whether the override is still needed then."
+    },
+    {
+      "id": "otel-contrib-5000-starlette-native-telemetry",
+      "done": false,
+      "summary": "starlette 1.x emits its own OpenTelemetry spans, so against nixpkgs' starlette 1.10.0 / fastapi 0.162.0 seven of opentelemetry-instrumentation-fastapi 0.64b0's span-count assertions fail (including test_no_instrumentation, which sees 4 spans with the instrumentation off). That breaks open-webui on maranello and fredhub. Still unresolved on upstream 0.67b2, so a nixpkgs version bump does not fix it.",
+      "repo": "open-telemetry/opentelemetry-python-contrib",
+      "check": "issue-closed",
+      "issue": 5000,
+      "tracking": [
+        "https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5000"
+      ],
+      "workaround": "overlays/default.nix -- the `opentelemetry-instrumentation-fastapi` entry in the pythonPackagesExtensions block adds test_sub_app_fastapi_call, test_uninstrument_app and test_no_instrumentation to disabledTests (FIXME(otel-contrib-5000-starlette-native-telemetry)). The other 98 tests still run.",
+      "revert_action": "Once #5000 is closed AND nixpkgs ships a release carrying the fix, delete the override and its FIXME, then confirm the package's full test suite passes against the pinned starlette and that open-webui builds before setting `done: true`."
+    },
+    {
+      "id": "otel-contrib-5118-sqlalchemy-2-1",
+      "done": false,
+      "summary": "nixpkgs ships sqlalchemy 2.1.10 with opentelemetry-instrumentation-sqlalchemy 0.64b0, whose `_instruments` caps sqlalchemy at \"< 2.1.0\". Every instrumentor call raises DependencyConflict, failing 37 of the package's own tests and so breaking open-webui on maranello and fredhub.",
+      "repo": "open-telemetry/opentelemetry-python-contrib",
+      "check": "pkgs-min-version",
+      "package": "python3Packages.opentelemetry-instrumentation-sqlalchemy",
+      "eval_host": "maranello",
+      "min_version": "0.67b0",
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5118"
+      ],
+      "workaround": "overlays/default.nix -- the `opentelemetry-instrumentation-sqlalchemy` entry in the pythonPackagesExtensions block rewrites `_instruments` to upstream 0.67b0's `\"sqlalchemy >= 1.4.3, < 2.2.0\"` (FIXME(otel-contrib-5118-sqlalchemy-2-1)). Version-gated: it is a no-op once the package is >= 0.67b0.",
+      "revert_action": "Once our pinned nixpkgs ships opentelemetry-instrumentation-sqlalchemy >= 0.67b0 (the release that carries upstream's widened bound), the override self-disables; delete it and its FIXME from overlays/default.nix and confirm the package's test suite still passes and open-webui builds before setting `done: true`."
     }
   ]
 }

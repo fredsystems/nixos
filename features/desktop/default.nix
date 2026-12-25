@@ -93,7 +93,23 @@ in
       ghostty.enable = lib.mkDefault true;
       githubdesktop.enable = lib.mkDefault true;
       kitty.enable = lib.mkDefault true;
-      ladybird.enable = lib.mkDefault true;
+      # FIXME(nixpkgs-ladybird-rust-1-100-rustffi): WORKAROUND, not a fix.
+      # The nixpkgs bump to rustc 1.100.1 (1.99.1 before it) breaks
+      # ladybird 0-unstable-2026-11-01: its generated Rust FFI header is
+      # no longer where the build expects it ("Failed to find RustFFI.h in
+      # Cargo build output for libtextcodec_rust", Meta/CMake/
+      # sync_rust_ffi_header.cmake), which fails both desktops'
+      # user-environment. Confirmed to be the toolchain and not our
+      # config: the ladybird derivation here is byte-identical to plain
+      # nixpkgs at this revision, and the same ladybird builds on the
+      # previous pin, whose only relevant difference is rustc 1.99.1.
+      # Unlike nodejs there is no older rustc attribute to pin, so the
+      # browser is disabled until upstream catches up. Not reported
+      # upstream yet. Restore this line to `lib.mkDefault true` once
+      # ladybird builds again; tracked in
+      # .github/tracked-upstream-fixes.json and
+      # .github/workflows/track-upstream-fixes.yaml.
+      ladybird.enable = lib.mkDefault false;
       # No `lan-mouse.enable` line here on purpose, unlike every other entry
       # in this block. It pairs one specific machine with one specific peer
       # sitting at one specific edge of that machine's monitor layout, so
@@ -103,7 +119,17 @@ in
       # hosts/linux/maranello/configuration.nix.
       ledger.enable = lib.mkDefault cfg.enable_extra;
       libreoffice.enable = lib.mkDefault true;
-      missioncenter.enable = lib.mkDefault true;
+      # FIXME(nixpkgs-607214-mission-center): WORKAROUND, not a fix.
+      # mission-center 1.2.0 no longer builds: its magpie-platform-linux
+      # build script resolves a hostname, which a build sandbox refuses
+      # ("failed to lookup address information"), so both desktops'
+      # user-environment fails. Reproduced on Hydra, reported upstream as
+      # https://github.com/NixOS/nixpkgs/issues/607214. Disabled rather
+      # than patched: it is a GUI task manager, and nothing else needs it.
+      # Restore this line to `lib.mkDefault true` once #607214 is fixed in
+      # our pin; tracked in .github/tracked-upstream-fixes.json and
+      # .github/workflows/track-upstream-fixes.yaml.
+      missioncenter.enable = lib.mkDefault false;
       multiviewer.enable = lib.mkDefault true;
       music.enable = lib.mkDefault cfg.enable_extra;
       nix-ld.enable = lib.mkDefault true;

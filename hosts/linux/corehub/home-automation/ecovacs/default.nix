@@ -82,6 +82,15 @@ in
       # unstable channel's Home Assistant ships a fix; tracked in
       # .github/tracked-upstream-fixes.json and
       # .github/workflows/track-upstream-fixes.yaml.
+      #
+      # deebot-client-login2.patch tracks the pinned deebot-client, so a
+      # version bump can break it: 18.9.0 reworked the public key handling
+      # (RsaPublicKey/encrypt_pkcs1v15 -> PublicKey/encrypt, for EC keys),
+      # which left the hunk renaming __encrypt_account to __encrypt
+      # rejected. Rebase by applying the patch to the new source, fixing
+      # the .rej by hand, and regenerating it with `git diff`; the package
+      # build runs deebot-client's own test suite, including the cases
+      # this patch adds, so a successful build is the check.
       pythonOverrides = [
         (_: prev: {
           deebot-client = prev.deebot-client.overridePythonAttrs (old: {
