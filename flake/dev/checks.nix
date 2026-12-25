@@ -685,6 +685,29 @@
         '';
       };
 
+      # Verifies that a hand-rolled nixpkgs package set in the module tree
+      # (`import inputs.nixpkgs { }`, used to take a few packages from
+      # another channel on a host) takes the host's own overlays and
+      # nixpkgs config. Such an instance is not the one mk-system.nix
+      # configures: it starts with nothing, so every fix in
+      # overlays/default.nix silently skips it -- which is how open-webui
+      # and zwave-js-server broke on fixes this repo already carried. See
+      # scripts/check-nixpkgs-instances.sh's header.
+      nixpkgsInstancesCheck = pkgs.writeShellApplication {
+        name = "check-nixpkgs-instances";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+          pkgs.gnugrep
+          pkgs.gnused
+          pkgs.gawk
+        ];
+        text = ''
+          bash scripts/tests/check-nixpkgs-instances-test.sh
+          bash scripts/check-nixpkgs-instances.sh
+        '';
+      };
+
       # Verifies that every root flake input which keeps its OWN nixpkgs
       # (does not follow one of ours) carries a `# NOTE:` reason directly
       # above its `<input> = {` block in flake.nix. An owned nixpkgs is
@@ -956,6 +979,20 @@
               # view cannot tell whether that file is reachable from
               # anywhere else.
               files = "\\.nix$";
+              pass_filenames = false;
+            };
+
+            nixpkgs-instances = {
+              enable = true;
+              name = "hand-rolled nixpkgs instances inherit the host's overlays";
+              entry = "${pkgs.lib.getExe nixpkgsInstancesCheck}";
+
+              # Any .nix file under the module tree can introduce an
+              # instance, and the check re-scans that whole tree anyway (it
+              # is a grep, not an evaluation), so it reacts to every .nix
+              # change rather than to a path list that would go stale as
+              # soon as a new host or feature directory appears.
+              files = "^(hosts|modules|features|profiles|home-profiles|dotfiles)/.*\\.nix$|^scripts/(check-nixpkgs-instances|tests/check-nixpkgs-instances-test)\\.sh$|^scripts/tests/fixtures/nixpkgs-instances/.*$";
               pass_filenames = false;
             };
 
@@ -1654,6 +1691,17 @@
           ''
             cd ${self}
             check-opencode-jsonc --offline
+            touch "$out"
+          '';
+
+      nixpkgs-instances =
+        pkgs.runCommand "nixpkgs-instances-check"
+          {
+            nativeBuildInputs = [ nixpkgsInstancesCheck ];
+          }
+          ''
+            cd ${self}
+            check-nixpkgs-instances
             touch "$out"
           '';
 

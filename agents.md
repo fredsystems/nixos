@@ -296,6 +296,21 @@ relock` is run.
   release bump until expired gates are deleted, and
   `stable-channel-consistency` keeps the four stable inputs (kernel
   included) on one release. Load `nixos-stable-channel-bump`.
+- **A hand-rolled nixpkgs package set inherits from `pkgs`.** An `import
+  inputs.nixpkgs { }` in a module (used to take a few packages from
+  another channel on one host) is NOT the instance
+  `flake/lib/mk-system.nix` configures: it starts with no overlays and no
+  nixpkgs config, so every fix in `overlays/default.nix` silently skips
+  it -- which is how open-webui and zwave-js-server came to be built
+  unfixed on fredhub and corehub. Write `inherit (pkgs) overlays
+  config;`, so the instance differs from `pkgs` in its tree and nothing
+  else. Restating `mk-system.nix`'s overlay list drifts from it, and
+  `config.nixpkgs.overlays` records what the module system was asked to
+  build rather than what `pkgs` was built with -- the two diverge when a
+  package set is handed in from outside it. Checked
+  mechanically by `scripts/check-nixpkgs-instances.sh` (pre-commit hook +
+  flake check), which also takes a `# nixpkgs-instance-exempt: <reason>`
+  comment when a pristine set really is the point.
 - **Never put the flake's git revision into a host's closure.** No
   `self.rev` in `system.activationScripts`, no `environment.etc` entry
   holding it, no `system.configurationRevision`. Anything reachable from
