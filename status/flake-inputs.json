@@ -78,6 +78,19 @@
       "locked_rev": "871417c5630efb8a938887fc2640dcbba1148889",
       "upstream_rev": "25a6f3fc1abc58e0d8a9202b527988625f800265"
     },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "40e4aedf2a229f23392651b8f87c63b417b4d6dae44d4bfc6fe88e26e6d5e6cc"
+      },
+      "classified_at": "2026-12-25T09:19:31Z",
+      "dispatched_at": "2026-12-25T09:19:31Z",
+      "dispatched_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+      "upstream_rev": "cdaea047fcab9e534ffff5011e32872ec500665d"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "40e4aedf2a229f23392651b8f87c63b417b4d6dae44d4bfc6fe88e26e6d5e6cc",
