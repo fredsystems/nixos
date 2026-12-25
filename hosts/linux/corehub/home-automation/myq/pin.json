@@ -1,8 +1,8 @@
 {
   "repo": "bvdcode/home-assistant-myq",
-  "version": "0.2.32",
+  "version": "0.2.34",
   "asset": "myq.zip",
-  "hash": "sha256-zem0sEDsFMABdub5SSxGQUkI0saczkCi4D9rsN13kDc=",
+  "hash": "sha256-CKINFj1VLFNmbNp/bx/t6KzjX2Ra2smTNkHgUDgT05M=",
   "requirements": [
     "myqcloud@git+https://github.com/bvdcode/myqcloud.git@2579a9c256aff426e17268328fe2f7274b288ff8",
     "tendcam==1.0.0"
