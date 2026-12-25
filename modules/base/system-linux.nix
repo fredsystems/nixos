@@ -45,15 +45,29 @@
 
   # The goModules fixed-output derivation in nixpkgs includes "GOPROXY" in
   # impureEnvVars, meaning it inherits GOPROXY from the Nix daemon's environment.
-  # proxy.golang.org redirects Go module downloads to a GCS bucket
-  # (proxy-golang-org-prod) which is geo-restricted ("not available in your
-  # location") on this local network.
-  # goproxy.cn has its own storage for most modules but falls back to
-  # proxy.golang.org (GCS) for uncached entries, which also fails.
-  # mirrors.aliyun.com/goproxy/ is backed by Alibaba Cloud OSS (not GCS)
-  # and confirmed to serve all required modules directly.
+  #
+  # This is a fallback LIST, and `|` (not `,`) makes Go move to the next entry
+  # on ANY error, not just 404/410, so one bad mirror still reaches the rest.
+  # A single entry is not safe: mirrors.aliyun.com/goproxy/ alone served
+  # TRUNCATED zips -- HTTP 200, content-type application/zip, a content-length
+  # matching the short body -- for testcontainers-go v0.45.0 (1.0 MB of 10.4),
+  # ntcharts v0.5.2 (2.3 MB of 3.9) and sahilm/fuzzy v0.1.1 (2.6 MB of 3.4),
+  # which failed the g5a 0.1.30 vendor fetch with "zip: not a valid zip file"
+  # (#3481) and, before the mirror backfilled them, with plain 404s.
+  #
+  # proxy.golang.org goes first because it is authoritative and because the
+  # pins themselves are computed against it: scripts/update-g5a.sh and the
+  # other vendorHash updaters run on GitHub-hosted runners, where GOPROXY is
+  # the default. Fetching through a mirror that can serve different bytes than
+  # the proxy the hash was computed on is the failure above. The GCS redirect
+  # (proxy-golang-org-prod) that is geo-restricted ("not available in your
+  # location") on this network is no longer in the path -- proxy.golang.org
+  # now serves module zips directly -- but the mirrors stay in the list as a
+  # fallback in case it returns. goproxy.cn has its own storage for most
+  # modules and falls back to the same GCS bucket for uncached entries, so it
+  # sits after aliyun, which is backed by Alibaba Cloud OSS instead.
   systemd.services.nix-daemon.environment = {
-    GOPROXY = "https://mirrors.aliyun.com/goproxy/";
+    GOPROXY = "https://proxy.golang.org|https://mirrors.aliyun.com/goproxy/|https://goproxy.cn|direct";
     GONOSUMDB = "*";
   };
 }
