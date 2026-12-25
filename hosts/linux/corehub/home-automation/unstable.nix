@@ -20,7 +20,18 @@
   ...
 }:
 let
-  unstable = import inputs.nixpkgs { inherit (config.nixpkgs.hostPlatform) system; };
+  # overlays/default.nix is where this repo carries its fixes for broken
+  # nixpkgs builds, and an instance created here (rather than by
+  # flake/lib/mk-system.nix) starts with no overlays at all. Without it, a
+  # fix that unbreaks `pkgs.foo` for every other host silently misses the
+  # unstable packages taken from here, and the host fails to build on the
+  # unfixed derivation -- which is how zwave-js-server broke on the
+  # nixpkgs-nodejs-26-zwave-js-server fix. The other overlays mk-system.nix
+  # adds are inputs' own, not fixes, so only this one is needed.
+  unstable = import inputs.nixpkgs {
+    inherit (config.nixpkgs.hostPlatform) system;
+    overlays = [ (import ../../../../overlays/default.nix) ];
+  };
 in
 {
   disabledModules = [ "services/home-automation/home-assistant.nix" ];

@@ -1,8 +1,8 @@
 diff --git a/deebot_client/authentication.py b/deebot_client/authentication.py
-index daf28815f..c3c857f70 100644
+index 75eea4b..e8699e5 100644
 --- a/deebot_client/authentication.py
 +++ b/deebot_client/authentication.py
-@@ -39,7 +39,7 @@
+@@ -39,7 +39,7 @@ _CLIENT_KEY = "1520391301804"
  _CLIENT_SECRET = "6c319b2a5cd3e66e39159c2e28f2fce9"  # noqa: S105
  _AUTH_CLIENT_KEY = "1520391491841"
  _AUTH_CLIENT_SECRET = "77ef58ce3afbe337da74aa8c5ab963a9"  # noqa: S105
@@ -11,7 +11,7 @@ index daf28815f..c3c857f70 100644
  _GLOBAL_AUTHCODE_PATH = "/v1/global/auth/getAuthCode"
  _PUBLIC_KEY_CONFIG = "PUBLIC.KEY.CONFIG"
  # How long teardown waits for subscribers to store new account credentials.
-@@ -47,7 +47,7 @@
+@@ -47,7 +47,7 @@ _ACCOUNT_CALLBACK_TIMEOUT = 5
  _META = {
      "lang": "EN",
      "appCode": "global_e",
@@ -20,7 +20,7 @@ index daf28815f..c3c857f70 100644
      "channel": "google_play",
      "deviceType": "1",
  }
-@@ -109,12 +109,16 @@ def __init__(
+@@ -109,12 +109,16 @@ class _AuthClient:
          account_id: str,
          password_hash: str,
          *,
@@ -37,7 +37,7 @@ index daf28815f..c3c857f70 100644
 
          self._meta: dict[str, str] = {
              **_META,
-@@ -126,29 +130,41 @@ def __init__(
+@@ -126,29 +130,41 @@ class _AuthClient:
      async def login(self) -> Credentials:
          """Login using username and password."""
          _LOGGER.debug("Start login to EcovacsAPI")
@@ -89,7 +89,7 @@ index daf28815f..c3c857f70 100644
          response = await self.__call_private_api(
              "user/verifyDevice",
              {
-@@ -161,6 +177,26 @@ async def verify_device(self, verification_code: str) -> Credentials:
+@@ -161,6 +177,26 @@ class _AuthClient:
          )
          return await self.__complete_login(response, "Invalid verifyDevice response")
 
@@ -116,7 +116,7 @@ index daf28815f..c3c857f70 100644
      async def __complete_login(self, response: Any, error: str) -> Credentials:
          """Complete login using the Ecovacs user credentials of the response."""
          data = self.__expect_dict(response, error)
-@@ -245,13 +281,40 @@ async def __call_login_api(self, account_id: str, password_hash: str) -> Any:
+@@ -245,13 +281,40 @@ class _AuthClient:
              endpoint, {"account": account_id, "password": password_hash}
          )
 
@@ -159,20 +159,20 @@ index daf28815f..c3c857f70 100644
          )
          return await self.__do_auth_response(
              url,
-@@ -312,10 +375,10 @@ def __load_public_key(config_value: str) -> RsaPublicKey:
-             msg = f"Invalid Ecovacs public key: {ex}"
-             raise AuthenticationError(msg) from ex
+@@ -317,10 +380,10 @@ class _AuthClient:
+         _LOGGER.debug("Loaded Ecovacs public key: %s", public_key.algorithm)
+         return public_key
 
 -    async def __encrypt_account(self, account: str) -> str:
 +    async def __encrypt(self, value: str) -> str:
          public_key = await self.__get_public_key()
-         # PKCS1v15 padding is required by the Ecovacs api
--        encrypted = public_key.encrypt_pkcs1v15(account.encode())
-+        encrypted = public_key.encrypt_pkcs1v15(value.encode())
+         # RSA keys use PKCS1v15 padding as required by the Ecovacs api, EC keys ECIES
+-        encrypted = public_key.encrypt(account.encode())
++        encrypted = public_key.encrypt(value.encode())
          return base64.b64encode(encrypted).decode()
 
      @staticmethod
-@@ -480,12 +543,14 @@ def __init__(
+@@ -485,12 +548,14 @@ class Authenticator:
          account_id: str,
          password_hash: str,
          *,
@@ -188,7 +188,7 @@ index daf28815f..c3c857f70 100644
          )
 
 diff --git a/deebot_client/logging_filter.py b/deebot_client/logging_filter.py
-index 4ba3ab291..8cd9c8a07 100644
+index 4ba3ab2..8cd9c8a 100644
 --- a/deebot_client/logging_filter.py
 +++ b/deebot_client/logging_filter.py
 @@ -16,6 +16,7 @@ class SanitizeFilter(Filter):
@@ -200,10 +200,10 @@ index 4ba3ab291..8cd9c8a07 100644
          "uid",
          "user",
 diff --git a/tests/test_authentication.py b/tests/test_authentication.py
-index 597881ec6..10b655129 100644
+index c5e3b7a..e7dee5a 100644
 --- a/tests/test_authentication.py
 +++ b/tests/test_authentication.py
-@@ -32,6 +32,7 @@
+@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
  _ACCOUNT_ID = "test@example.com"
  _PASSWORD_HASH = "password-hash"  # noqa: S105
@@ -211,7 +211,7 @@ index 597881ec6..10b655129 100644
  _DEVICE_ID = "ABC12345"
  _PUBLIC_KEY_CONFIG = "PUBLIC.KEY.CONFIG"
 
-@@ -114,10 +115,19 @@ def _public_key_config(
+@@ -115,10 +116,19 @@ def _public_key_config(
 
  def _successful_responses(private_key: rsa.RSAPrivateKey) -> dict[str, Any]:
      """Return the responses of a successful login and device verification."""
@@ -232,7 +232,7 @@ index 597881ec6..10b655129 100644
          "verifyDevice": user,
          "sendEmailVerifyCode": {"code": "0000", "data": {"verifyId": "verify-id"}},
          "getAuthCode": {"code": "0000", "data": {"authCode": "auth-code"}},
-@@ -170,6 +180,38 @@ async def auth(
+@@ -171,6 +181,38 @@ async def auth(
      await authenticator.teardown()
 
 
@@ -269,9 +269,9 @@ index 597881ec6..10b655129 100644
 +
 +
  def _decrypt_parameter(
-     private_key: rsa.RSAPrivateKey, params: dict[str, Any], parameter: str
- ) -> str:
-@@ -293,7 +335,7 @@ async def test_login_completes_login_and_sanitizes_response_log(
+     private_key: rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey,
+     params: dict[str, Any],
+@@ -294,7 +336,7 @@ async def test_login_completes_login_and_sanitizes_response_log(
 
      request = api.requests["login"][0]
      assert request.path == (
@@ -280,7 +280,7 @@ index 597881ec6..10b655129 100644
      )
      assert request.query["account"] == _ACCOUNT_ID
      assert request.query["password"] == _PASSWORD_HASH
-@@ -329,7 +371,7 @@ async def test_login_china_uses_check_mobile_endpoint(
+@@ -330,7 +372,7 @@ async def test_login_china_uses_check_mobile_endpoint(
 
      assert credentials.token == "portal-token"  # noqa: S105
      assert api.requests["loginCheckMobile"][0].path == (
@@ -289,7 +289,7 @@ index 597881ec6..10b655129 100644
      )
      portal_json = api.requests["user.do"][0].json
      assert portal_json is not None
-@@ -612,3 +654,110 @@ async def _store(account: AccountCredentials) -> None:
+@@ -629,3 +671,110 @@ async def test_teardown_lets_account_credentials_be_stored(auth: Authenticator)
      assert stored == [
          AccountCredentials(access_token="access-token", user_id="user-id")  # noqa: S106
      ]
