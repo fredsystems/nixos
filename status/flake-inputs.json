@@ -80,13 +80,15 @@
     },
     "nixpkgs": {
       "bases": {
-        "darwin": "40e4aedf2a229f23392651b8f87c63b417b4d6dae44d4bfc6fe88e26e6d5e6cc"
+        "darwin": "40e4aedf2a229f23392651b8f87c63b417b4d6dae44d4bfc6fe88e26e6d5e6cc",
+        "linux": "6ac8c2f4ab32ee32f971488a9eaa51f147b3d911de193814144f563ad8b0a44b"
       },
-      "classified_at": "2026-12-25T09:19:31Z",
+      "classified_at": "2026-12-25T09:20:47Z",
       "dispatched_at": "2026-12-25T09:19:31Z",
       "dispatched_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
       "upstream_rev": "cdaea047fcab9e534ffff5011e32872ec500665d"
