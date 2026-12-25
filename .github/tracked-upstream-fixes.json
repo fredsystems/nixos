@@ -573,6 +573,22 @@
       "revert_action": "Not yet reported upstream. Once the module gives go2rtc a writable config (or the first -config is writable) in the stable channel, set fix_commit. Then delete the ExecStart/RuntimeDirectory override, deploy corehub, open a camera's live view in a browser, and confirm no 'Go2RtcClientError' / 400 from 127.0.0.1:1984/api/streams in the home-assistant journal."
     },
     {
+      "id": "noctalia-brightness-test-deadline",
+      "done": false,
+      "summary": "noctalia's tests/brightness_service_test.cpp fixture gives every wait a 2500ms wall-clock deadline (waitFor's default). On a loaded builder that is too short: checkScheduleWaitsForResolvedCoordinates failed in CI at line 555 waiting for the first scheduled setvcp, with the simulated display only discovered at 2.51s. The service's own ddcutil timeouts are 15s/10s/8s, so the slack is all on the test's side. Only we hit it: the temperature-unit patch below changes our derivation, so we cannot substitute Hydra's build and compile and test noctalia ourselves on every bump that moves its dependencies.",
+      "repo": "noctalia-dev/noctalia",
+      "check": "pkgs-min-version",
+      "package": "noctalia",
+      "eval_host": "Daytona",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/noctalia-dev/noctalia/blob/main/tests/brightness_service_test.cpp"
+      ],
+      "workaround": "overlays/default.nix -- the `noctalia` attribute's postPatch raises waitFor's default deadline from 2500ms to 30000ms (FIXME(noctalia-brightness-test-deadline)). No assertion is disabled: a write that never happens still fails, and observe()'s negative-space windows pass their own explicit durations.",
+      "revert_action": "BLOCKED: nothing filed upstream, so min_version stays null and this never auto-resolves. The real fix is the fixture not treating wall-clock patience as a correctness bound. On each noctalia bump the --replace-fail fails loudly if the default changed; re-check then whether the override is still needed, and confirm the suite passes on a busy machine before setting `done: true`."
+    },
+    {
       "id": "noctalia-4722-temperature-unit",
       "done": false,
       "summary": "Noctalia only exposes `[weather] unit = \"metric\" | \"imperial\"`, which drives temperature, wind speed and elevation together. Locales that mix units (e.g. the UK: Celsius temperature, mph wind) have no matching `unit` value, so the desktops' weather widgets show either Fahrenheit-with-mph or Celsius-with-km/h, never the wanted Celsius-with-mph.",

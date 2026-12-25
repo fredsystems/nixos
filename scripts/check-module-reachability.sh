@@ -29,6 +29,9 @@
 #   - profiles/*.nix                                    -- selected by
 #     name from flake/hosts/servers.nix / the host's own module list, not
 #     imported by basename from inside modules/.
+#   - scripts/tests/fixtures/**                         -- test data for
+#     the checkers under scripts/: a fixture tree is fed to one script as
+#     a path, so nothing imports it by name and nothing should.
 #   - any `default.nix` reached by directory import (`import ./foo` picks
 #     up `foo/default.nix` without ever spelling out the filename) -- see
 #     below for how this is handled; it is not a blanket exemption.
@@ -124,6 +127,12 @@ is_entry_point() {
     hosts/*/*/hardware-configuration.nix) return 0 ;;
     hosts/*/*/home.nix) return 0 ;;
     profiles/*.nix) return 0 ;;
+    # Test data for the checkers under scripts/, not modules: each
+    # fixture tree exists to be fed to one script, so nothing imports it
+    # by name and nothing should. (Some fixtures passed anyway, by
+    # coincidence -- "flake.nix" and "configuration.nix" appear in plenty
+    # of real files -- which is luck, not reachability.)
+    scripts/tests/fixtures/*) return 0 ;;
     *) return 1 ;;
   esac
 }

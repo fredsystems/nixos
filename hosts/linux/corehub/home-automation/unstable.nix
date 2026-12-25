@@ -17,20 +17,31 @@
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }:
 let
-  # overlays/default.nix is where this repo carries its fixes for broken
-  # nixpkgs builds, and an instance created here (rather than by
-  # flake/lib/mk-system.nix) starts with no overlays at all. Without it, a
+  # An instance created here, rather than by flake/lib/mk-system.nix, starts
+  # with no overlays and no nixpkgs config at all. Without the overlays, a
   # fix that unbreaks `pkgs.foo` for every other host silently misses the
-  # unstable packages taken from here, and the host fails to build on the
+  # unstable packages taken from here and this host fails to build on the
   # unfixed derivation -- which is how zwave-js-server broke on the
-  # nixpkgs-nodejs-26-zwave-js-server fix. The other overlays mk-system.nix
-  # adds are inputs' own, not fixes, so only this one is needed.
+  # nixpkgs-nodejs-26-zwave-js-server fix.
+  #
+  # Both are taken from `pkgs` rather than restated, so this instance
+  # differs from it in the tree it comes from and in nothing else, and a new
+  # entry in mk-system.nix's overlay list cannot leave it behind.
+  #
+  # From `pkgs`, not `config.nixpkgs.*`: the option records what the module
+  # system was asked to build, while `pkgs.overlays` is what the package set
+  # in use was actually built with. The two diverge when a set is handed in
+  # from outside the module system -- which matters here, because this file
+  # is also imported into the reconciler's VM test nodes
+  # (flake/dev/checks.nix). scripts/check-nixpkgs-instances.sh enforces that
+  # shape for every package-set instance under hosts/ and modules/.
   unstable = import inputs.nixpkgs {
-    inherit (config.nixpkgs.hostPlatform) system;
-    overlays = [ (import ../../../../overlays/default.nix) ];
+    inherit (pkgs.stdenv.hostPlatform) system;
+    inherit (pkgs) overlays config;
   };
 in
 {

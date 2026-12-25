@@ -1,29 +1,35 @@
 {
   config,
   inputs,
-  lib,
   pkgs,
   ...
 }:
 let
-  system = config.nixpkgs.hostPlatform.system;
+  # This instance is created here rather than by flake/lib/mk-system.nix, so
+  # it starts with no overlays and no nixpkgs config at all. Without the
+  # overlays it misses the package fixes in overlays/default.nix, where this
+  # repo carries its workarounds for broken nixpkgs builds: a fix that
+  # unbreaks `pkgs.foo` for every other host would silently not apply to the
+  # unstable packages taken here, and the host would fail to build on the
+  # unfixed derivation (that is how open-webui broke on the
+  # otel-contrib-5118-sqlalchemy-2-1 fix).
+  #
+  # Both are taken from `pkgs` rather than restated, so this instance
+  # differs from it in the tree it comes from and in nothing else, and a new
+  # entry in mk-system.nix's overlay list cannot leave it behind. That also
+  # means open-webui's unfree allowance arrives through the same
+  # `nixpkgsUnfree.allowed` entry that features/ai/lammacpp/default.nix
+  # contributes for `pkgs`, instead of a second predicate restated here.
+  #
+  # From `pkgs`, not `config.nixpkgs.*`: the option records what the module
+  # system was asked to build, while `pkgs.overlays` is what the package set
+  # in use was actually built with, and the two diverge when a set is handed
+  # in from outside the module system.
+  # scripts/check-nixpkgs-instances.sh enforces that shape for every
+  # package-set instance under hosts/ and modules/.
   unstablePkgs = import inputs.nixpkgs {
-    inherit system;
-    # This instance is created here rather than by flake/lib/mk-system.nix, so
-    # it starts with no overlays at all -- including the package fixes in
-    # overlays/default.nix, which is where this repo carries workarounds for
-    # broken nixpkgs builds. Without it, a fix that unbreaks `pkgs.foo` for
-    # every other host silently does not apply to the unstable packages taken
-    # here, and the host fails to build on the unfixed derivation (that is how
-    # open-webui broke on the otel-contrib-5118-sqlalchemy-2-1 fix). The other
-    # overlays mk-system.nix adds are inputs' own, not fixes, so only this one
-    # is needed.
-    overlays = [ (import ../../../overlays/default.nix) ];
-    config.allowUnfreePredicate =
-      pkg:
-      builtins.elem (lib.getName pkg) [
-        "open-webui"
-      ];
+    inherit (pkgs.stdenv.hostPlatform) system;
+    inherit (pkgs) overlays config;
   };
 in
 {
@@ -36,10 +42,9 @@ in
 
   # open-webui's nixpkgsUnfree.allowed entry is contributed by
   # features/ai/lammacpp/default.nix itself (mkIf ai.local-llm.enable), so no
-  # entry is needed here. The near-identical predicate in the `let` above is
-  # NOT a duplicate of that: this one configures a separate
-  # `import nixpkgs { }` instance for unstable packages, which the NixOS
-  # module system never reaches.
+  # entry is needed here -- and since the `unstablePkgs` instance in the `let`
+  # above now inherits this host's `nixpkgs.config`, that one entry covers the
+  # unstable open-webui too.
 
   ai = {
     local-llm = {

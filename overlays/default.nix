@@ -118,8 +118,45 @@ final: prev: {
   # settings, or kept if upstream's key matches). See
   # .github/tracked-upstream-fixes.json and
   # .github/workflows/track-upstream-fixes.yaml.
+  #
+  # FIXME(noctalia-brightness-test-deadline): WORKAROUND, not a fix. A
+  # SECOND, unrelated reason this attribute exists -- see the entry above
+  # for the temperature-unit patch.
+  #
+  # tests/brightness_service_test.cpp's fixture gives every wait 2500ms
+  # (`waitFor`'s default), which is a wall-clock deadline on a machine the
+  # test does not control. On a loaded builder that is not enough:
+  # `checkScheduleWaitsForResolvedCoordinates` failed in CI at line 555
+  # waiting for the first scheduled `setvcp`, with the log showing the
+  # simulated display being discovered at 2.51s -- just past the deadline.
+  # The service's own ddcutil timeouts are 15s/10s/8s and the fixture
+  # allows only three discovery retries, so the slack is all on the test's
+  # side.
+  #
+  # We are the only ones who run these tests: Hydra built plain
+  # noctalia-5.8.0 fine, but the temperature-unit patch above changes our
+  # derivation, so we cannot substitute that build and compile (and test)
+  # it ourselves on every bump that touches its dependencies.
+  #
+  # Raising the DEFAULT deadline cannot mask a real regression: a write
+  # that never happens still fails the check, just later, and the negative
+  # assertions ("no write in this window") come from `observe()`, which
+  # passes its own explicit duration and is untouched. The cost is that a
+  # genuine failure now takes 30s to report instead of 2.5s.
+  #
+  # Revert: once the fixture derives its deadline from something other than
+  # wall-clock patience (or upstream drops the vendored-timing assumption),
+  # delete this postPatch and the FIXME, and confirm the suite passes on a
+  # busy machine. See .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
   noctalia = prev.noctalia.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./noctalia-temperature-unit.patch ];
+
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace tests/brightness_service_test.cpp \
+        --replace-fail 'std::chrono::milliseconds timeout = 2500ms' \
+          'std::chrono::milliseconds timeout = 30000ms'
+    '';
   });
 
   # sbomnix source patches.  (The deriver-recovery patch that used to live
