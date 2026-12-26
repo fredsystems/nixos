@@ -26,21 +26,6 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "136c36844e0ed81244016e7f3bd34f706d706f99a4585ca6b3a9794a5da310cb",
-        "linux": "e9619d292e5732834436f359d4db52c64cb151e30d30178e2bc23c8a59bc8fc4"
-      },
-      "classified_at": "2026-12-26T01:22:13Z",
-      "dispatched_at": "2026-12-26T01:19:58Z",
-      "dispatched_rev": "eb9b0eec840415cad4e370a02a20c2e681838f67",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "a33a7d6cb21de12274aa0b50838f5e49f069adc4",
-      "upstream_rev": "eb9b0eec840415cad4e370a02a20c2e681838f67"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "136c36844e0ed81244016e7f3bd34f706d706f99a4585ca6b3a9794a5da310cb",
@@ -133,6 +118,6 @@
       "upstream_rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7"
     }
   },
-  "planned_at": "2026-12-26T01:18:24Z",
+  "planned_at": "2026-12-26T02:18:10Z",
   "version": 1
 }
