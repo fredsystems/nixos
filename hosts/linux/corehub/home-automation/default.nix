@@ -6,6 +6,7 @@
     ./zwave-js.nix
     ./home-assistant.nix
     ./devices.nix
+    ./locks.nix
     ./homekit.nix
     ./automations.nix
     ./house-mode.nix

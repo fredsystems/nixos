@@ -6,6 +6,9 @@
   reconciler,
   cameras,
   rooms,
+  # Every deadbolt, from ../locks.nix: a lock added to ../devices.nix gets a
+  # card and a logbook row here without editing this file.
+  locks,
 }:
 let
   noAction = {
@@ -16,11 +19,7 @@ let
   startAt = "input_datetime.vacation_start";
   endAt = "input_datetime.vacation_end";
 
-  # Every deadbolt, from ../devices.nix: a lock added there gets a card and a
-  # logbook row here without editing this file.
-  lockIds = lib.concatMap (
-    d: map (e: e.entityId) (lib.filter (e: e.domain == "lock") d.entities)
-  ) reconciler.devices;
+  lockIds = map (l: l.entityId) locks;
 
   # Shown only while the schedule is in (or out of) a given state. A sections
   # view takes `visibility` on the card itself, so this needs no conditional

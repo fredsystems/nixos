@@ -87,10 +87,8 @@ let
       inherit entity;
     };
 
-  # Every deadbolt, from ../devices.nix.
-  lockIds = lib.concatMap (
-    d: map (e: e.entityId) (lib.filter (e: e.domain == "lock") d.entities)
-  ) reconciler.devices;
+  # Every deadbolt, from ../locks.nix.
+  lockIds = map (l: l.entityId) config.homeAutomation.locks;
 
   # Never a toggle here: a stray tap must not start the disposal or unlock
   # a door.
@@ -308,6 +306,7 @@ let
       cameras
       rooms
       ;
+    inherit (config.homeAutomation) locks;
   };
 
   views = [

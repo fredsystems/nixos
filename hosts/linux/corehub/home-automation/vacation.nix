@@ -90,17 +90,10 @@ let
 
   alarm = "alarm_control_panel.alarm_panel";
 
-  # Every deadbolt, from ./devices.nix, with the door's own name for the
-  # pushes below, so a lock added there is checked and reported here without
-  # editing this file. Derived rather than listed, like ./away.nix's
-  # `declared`.
-  locks = lib.concatMap (
-    d:
-    map (e: {
-      inherit (e) entityId;
-      label = lib.toLower d.name;
-    }) (lib.filter (e: e.domain == "lock") d.entities)
-  ) config.services.home-assistant-reconciler.devices;
+  # Every deadbolt, from ./locks.nix, with the door's own name for the pushes
+  # below, so a lock added to ./devices.nix is checked and reported here
+  # without editing this file.
+  locks = config.homeAutomation.locks;
 
   lockIds = map (l: l.entityId) locks;
 
