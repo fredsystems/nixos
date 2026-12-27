@@ -1158,9 +1158,22 @@ in
         environment = {
           PUID = "1000";
           PGID = "1000";
-          DEGOOG_SETTINGS_PASSWORDS = "fred";
           DEGOOG_PUBLIC_INSTANCE = "false";
         };
+
+        # DEGOOG_SETTINGS_PASSWORDS lives in the sops secret rather than here.
+        # Set inline, it was interpolated into this container's unit file, and
+        # a unit file is a world-readable store path: the password could be
+        # read with no privilege at all, on this host and on anything that
+        # substituted the closure. degoog's own documentation is blunt about
+        # the stakes -- an unlocked instance lets anyone install extensions,
+        # and extensions run code on the server.
+        #
+        # The previous value is to be treated as public knowledge; this is a
+        # new one. Rotating is the point of the change, not an extra.
+        environmentFiles = [
+          config.sops.secrets."docker/corehub/degoog.env".path
+        ];
 
         ports = [
           "4444:4444"
@@ -1342,6 +1355,9 @@ in
     };
     "docker/corehub/syncclipboard.env" = mkContainerSecret "syncclipboard" // {
       sopsFile = ../../../modules/secrets/services/syncclipboard.yaml;
+    };
+    "docker/corehub/degoog.env" = mkContainerSecret "degoog" // {
+      sopsFile = ../../../modules/secrets/services/degoog.yaml;
     };
 
     # Deliberately NOT mkContainerSecret. Declared but unconsumed: the
