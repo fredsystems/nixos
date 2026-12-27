@@ -39,6 +39,19 @@
       "locked_rev": "7b6fcfb76a42e0ffdad2e571bef7da741e697b01",
       "upstream_rev": "5417927429234bfde97f5f0ade823cb8870c3b0a"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "dc2954307accdf756488078f98c118c99df325d5945d28ef88b246309ee1aca4"
+      },
+      "classified_at": "2026-12-27T23:20:54Z",
+      "dispatched_at": "2026-12-27T23:20:54Z",
+      "dispatched_rev": "3162f22b2dec3fb49ae04d8b03f50a3cc251f086",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "b6cc56a63aff4bbf35f9b147820d3ff55a4acdce",
+      "upstream_rev": "3162f22b2dec3fb49ae04d8b03f50a3cc251f086"
+    },
     "home-manager-stable": {
       "bases": {
         "darwin": "dc2954307accdf756488078f98c118c99df325d5945d28ef88b246309ee1aca4",
@@ -90,6 +103,17 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "31b54f730299a4bcc7f1e5649df6b041712fe604"
+    },
+    "nixvim": {
+      "bases": {
+        "darwin": "dc2954307accdf756488078f98c118c99df325d5945d28ef88b246309ee1aca4"
+      },
+      "classified_at": "2026-12-27T23:20:54Z",
+      "kinds": {
+        "darwin": "rebuild"
+      },
+      "locked_rev": "073d2ee99c5de9550b2b9ee597abf9dd7eadefca",
+      "upstream_rev": "12e8f8b1de16e641ba308d9f8988bb36e30c6451"
     }
   },
   "planned_at": "2026-12-27T23:17:45Z",
