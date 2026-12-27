@@ -8,7 +8,14 @@ boundaries: an empty slot, a changed code, a disabled slot, pruning.
 
 import unittest
 
-from lock_codes import AVAILABLE, ENABLED, LockCodeError, plan, validate
+from lock_codes import (
+    AVAILABLE,
+    ENABLED,
+    LockCodeError,
+    plan,
+    slots_to_read,
+    validate,
+)
 
 
 def held(**slots):
@@ -166,6 +173,35 @@ class PlanTest(unittest.TestCase):
             plan({}, wanted(**{"3": "3333", "1": "1111", "2": "2222"}))[0],
             [1, 2, 3],
         )
+
+
+class SlotsToReadTest(unittest.TestCase):
+    """Each read wakes a battery deadbolt and costs a round trip, so reading
+    all thirty slots when one can change is both slow and unreliable -- it is
+    what made node 109 stop answering half way through."""
+
+    def test_reads_only_the_declared_slots(self):
+        self.assertEqual(slots_to_read(30, wanted(**{"1": "1234"})), [1])
+
+    def test_reads_declared_slots_in_order(self):
+        self.assertEqual(
+            slots_to_read(30, wanted(**{"7": "7777", "2": "2222"})), [2, 7]
+        )
+
+    def test_reads_nothing_for_an_empty_declaration(self):
+        self.assertEqual(slots_to_read(30, {}), [])
+
+    def test_prune_reads_every_slot(self):
+        # Nothing can be found undeclared without looking at it.
+        self.assertEqual(slots_to_read(4, wanted(**{"1": "1234"}), prune=True), [1, 2, 3, 4])
+
+    def test_prune_reads_every_slot_even_with_no_declaration(self):
+        self.assertEqual(slots_to_read(3, {}, prune=True), [1, 2, 3])
+
+    def test_skips_a_slot_beyond_what_the_lock_has(self):
+        # validate() rejects this first; belt and braces, since asking a lock
+        # for a slot it does not have is how a read hangs.
+        self.assertEqual(slots_to_read(10, wanted(**{"1": "1234", "31": "4321"})), [1])
 
 
 class NoCodeLeaksTest(unittest.TestCase):

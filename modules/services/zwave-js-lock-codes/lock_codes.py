@@ -55,6 +55,11 @@ STATUS_NAMES = {
 MIN_LENGTH = 4
 MAX_LENGTH = 10
 
+# A sleeping battery lock on a mesh drops the occasional frame, which is not
+# the same thing as a lock that cannot be reached at all.
+READ_ATTEMPTS = 3
+RETRY_DELAY = 2
+
 
 class LockCodeError(Exception):
     pass
@@ -180,13 +185,46 @@ async def connect(url, timeout):
             await asyncio.sleep(5)
 
 
+def slots_to_read(slots, wanted, prune=False):
+    """Which of the lock's slots have to be asked for.
+
+    Every read is a separate round trip to a battery deadbolt that has to be
+    woken for it, and a 910 has thirty slots. Without prune the only slots
+    that can produce a change are the declared ones, so those are all that is
+    read. With prune on, a slot cannot be found to be undeclared without
+    looking at it, so every slot is read.
+    """
+    if prune:
+        return list(range(1, slots + 1))
+    return sorted(slot for slot in wanted if slot <= slots)
+
+
 async def read_slots(server, node, slots):
-    """What the lock holds, slot -> {"status", "code"}."""
+    """What the lock holds for `slots`, as slot -> {"status", "code"}.
+
+    A slot is retried before it is called a failure: these are sleeping
+    battery devices on a mesh, and one lost frame is not a broken lock.
+    """
     held = {}
-    for slot in range(1, slots + 1):
-        reply = await server.cc(node, "get", slot)
-        if reply is None:
-            raise LockCodeError(f"node {node} slot {slot}: the lock did not answer")
+    for slot in slots:
+        for attempt in range(1, READ_ATTEMPTS + 1):
+            reply = await server.cc(node, "get", slot)
+            if reply is not None:
+                break
+            if attempt < READ_ATTEMPTS:
+                log.warning(
+                    "node %s slot %s: no answer, retrying (%d/%d)",
+                    node,
+                    slot,
+                    attempt,
+                    READ_ATTEMPTS,
+                )
+                await asyncio.sleep(RETRY_DELAY)
+        else:
+            raise LockCodeError(
+                f"node {node} slot {slot}: the lock did not answer "
+                f"{READ_ATTEMPTS} times; is it awake and in range?"
+            )
         held[slot] = {"status": reply.get("userIdStatus"), "code": reply.get("userCode")}
     return held
 
@@ -221,13 +259,16 @@ async def apply(server, nodes, codes, prune=False, dry_run=False):
             raise LockCodeError(f"node {node} reports no user code slots; is it a lock?")
         low, high = await limits(server, node)
         wanted = validate(codes, slots, low, high)
-        held = await read_slots(server, node, slots)
+        held = await read_slots(server, node, slots_to_read(slots, wanted, prune))
 
+        # A slot in one of the states this does not set was put there by other
+        # means -- a keypad, or an app -- so say so plainly. It is still
+        # access, so prune does clear it; the clear line below reports that.
         for slot, entry in sorted(held.items()):
             status = entry.get("status")
-            if status not in (AVAILABLE, ENABLED) and slot not in wanted:
+            if status not in (AVAILABLE, ENABLED):
                 log.warning(
-                    "node %s slot %s: %s, which is not a state this manages; left alone",
+                    "node %s slot %s: %s, which is not a state this sets",
                     node,
                     slot,
                     STATUS_NAMES.get(status, status),
@@ -247,10 +288,11 @@ async def apply(server, nodes, codes, prune=False, dry_run=False):
 
         if dry_run or not (write or clear):
             continue
-        # Read back. A lock that acknowledges a Set and stores nothing is the
-        # failure this exists to catch, and it cannot be seen any other way.
-        after = await read_slots(server, node, slots)
-        still_write, still_clear = plan(after, wanted, prune)
+        # Read back the slots that were touched, over what was already read.
+        # A lock that acknowledges a Set and stores nothing is the failure
+        # this exists to catch, and nothing else reveals it.
+        held.update(await read_slots(server, node, sorted(set(write) | set(clear))))
+        still_write, still_clear = plan(held, wanted, prune)
         if still_write or still_clear:
             raise LockCodeError(
                 f"node {node}: slots still differ after applying "
