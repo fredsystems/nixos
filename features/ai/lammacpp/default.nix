@@ -6,6 +6,14 @@
 }:
 let
   cfg = config.ai.local-llm;
+
+  # ollama resolves a bare name to its ":latest" tag, and reports models
+  # back over the API fully qualified, so compare on the qualified form or
+  # a declared "gemma4" would never match the installed "gemma4:latest"
+  # and the prune would delete a model that is in fact declared.
+  qualify = model: if lib.hasInfix ":" model then model else "${model}:latest";
+
+  protectedModels = lib.unique (map qualify (cfg.models ++ cfg.keepModels));
 in
 {
   options.ai.local-llm = {
@@ -41,6 +49,28 @@ in
       description = "Bind address for services";
     };
 
+    contextLength = lib.mkOption {
+      type = lib.types.nullOr lib.types.ints.positive;
+      default = null;
+      example = 65536;
+      description = ''
+        Context window in tokens, as OLLAMA_CONTEXT_LENGTH.
+
+        `null` (the default) omits the variable and lets ollama size the
+        window itself: it picks a default from the accelerator's reported
+        memory and then clamps that to each model's trained maximum, so a
+        model is never run past the context it was trained for. On a 24 GiB
+        card that currently yields 32768; on fredhub's 62.5 GiB of unified
+        memory it yields the full 262144 of qwen3.6.
+
+        Set a number only to override that per host. It applies to every
+        model on the host, so size it for the largest one -- a value the
+        weights plus KV cache cannot fit in will push layers onto the CPU
+        and cost far more speed than the longer window buys. Individual
+        requests can still ask for a smaller or larger `num_ctx`.
+      '';
+    };
+
     models = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -52,6 +82,28 @@ in
         Models to pull at boot and keep updated on a weekly schedule.
         Passed to services.ollama.loadModels and also checked for
         updates by a periodic systemd timer.
+
+        This list is authoritative: anything in the model store that is
+        not named here or in `keepModels` is removed on activation. A tag
+        is optional and defaults to `:latest`, matching ollama itself.
+      '';
+    };
+
+    keepModels = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "qwen4:35b-a3b" ];
+      description = ''
+        Models to leave in place that `models` does not name, exempting
+        them from the activation-time prune.
+
+        Use this for weights that should survive a deploy without being
+        pulled or refreshed -- a model being evaluated before it earns a
+        place in `models`, or one kept for comparison. Everything here is
+        unmanaged: nothing pulls it, and the weekly updater ignores it.
+
+        Models pulled by hand and listed nowhere are not an error; they
+        simply last until the next activation.
       '';
     };
   };
@@ -80,8 +132,10 @@ in
       loadModels = cfg.models;
 
       environmentVariables = {
-        OLLAMA_CONTEXT_LENGTH = "4096";
         OLLAMA_KEEP_ALIVE = "5m";
+      }
+      // lib.optionalAttrs (cfg.contextLength != null) {
+        OLLAMA_CONTEXT_LENGTH = toString cfg.contextLength;
       };
     };
 
@@ -125,6 +179,89 @@ in
               echo "Updating ${model}..."
               ${lib.getExe cfg.ollamaPackage} pull ${lib.escapeShellArg model}
             '') cfg.models}
+          '';
+        };
+
+        # Makes `models` authoritative rather than merely additive. Dropping
+        # a model from that list used to leave its weights on disk forever
+        # while the updater kept refreshing only the current list, which is
+        # how five superseded models sat unused for seven months and cost
+        # 57 GiB on each host.
+        #
+        # Activation-scoped on purpose: this is wanted by multi-user.target
+        # and driven by no timer, so a prune follows a deliberate change to
+        # the config (and a boot), and a model pulled by hand to try out
+        # survives in between. `keepModels` exempts one for longer.
+        ollama-model-pruner = lib.mkIf (cfg.models != [ ]) {
+          description = "Remove ollama models that are no longer declared";
+          wantedBy = [ "multi-user.target" ];
+          after = [
+            "ollama.service"
+            # The loader pulls the declared models; pruning before it
+            # finishes would race it over a partially fetched model.
+            "ollama-model-loader.service"
+          ];
+          requires = [ "ollama.service" ];
+
+          serviceConfig = {
+            Type = "oneshot";
+            DynamicUser = true;
+          };
+
+          environment = {
+            HOME = "/var/lib/ollama";
+            OLLAMA_HOST = "${cfg.host}:${toString cfg.ollamaPort}";
+          };
+
+          script = ''
+            set -euo pipefail
+
+            protected=(${lib.escapeShellArgs protectedModels})
+
+            # Wait for the API rather than trusting `after=`: the unit is
+            # up before the server is listening, and a connection refused
+            # here reads as an empty model list.
+            answered=""
+            tags=""
+            for _ in $(seq 1 30); do
+              if tags=$(${lib.getExe pkgs.curl} -sf --max-time 10 \
+                "http://$OLLAMA_HOST/api/tags"); then
+                answered=1
+                break
+              fi
+              sleep 2
+            done
+
+            # A failed query must never be read as "nothing is installed",
+            # which would prune every model on the host. Note this tests
+            # whether the server answered, not whether the answer was
+            # empty: an empty store is a legitimate answer, and the loader
+            # fetches the declared models in the background, so on a fresh
+            # host this unit can genuinely find nothing yet.
+            if [ -z "$answered" ]; then
+              echo "could not read the installed model list; pruning nothing" >&2
+              exit 1
+            fi
+
+            installed=$(printf '%s' "$tags" | ${lib.getExe pkgs.jq} -r '.models[].name')
+
+            if [ -z "$installed" ]; then
+              echo "no models installed; nothing to prune"
+              exit 0
+            fi
+
+            while IFS= read -r model; do
+              [ -n "$model" ] || continue
+
+              for keep in "''${protected[@]}"; do
+                if [ "$model" = "$keep" ]; then
+                  continue 2
+                fi
+              done
+
+              echo "pruning $model: named by neither models nor keepModels"
+              ${lib.getExe cfg.ollamaPackage} rm "$model"
+            done <<< "$installed"
           '';
         };
 

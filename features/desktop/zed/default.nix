@@ -195,11 +195,11 @@ in
                 }
                 {
                   provider = "ollama";
-                  model = "qwen2.5-coder:7b";
+                  model = "qwen3.6:latest";
                 }
                 {
                   provider = "ollama";
-                  model = "deepseek-coder-v2:latest";
+                  model = "gemma4:latest";
                 }
                 {
                   provider = "zed.dev";
@@ -215,30 +215,46 @@ in
               ollama = {
                 api_url = "http://fredhub.local:11434";
 
+                # Keep this list to the models ai.local-llm.models actually
+                # pulls and keeps updated on fredhub. It previously named
+                # three models that had been dropped from that list months
+                # earlier, so Zed was routing to weights nothing refreshed.
+                #
+                # max_tokens is each model's trained context, which is also
+                # what fredhub now serves: ollama sizes its window from the
+                # GPU's reported memory and clamps to the trained maximum,
+                # and 62.5 GiB is enough for the full window of both.
+                # Capabilities are as reported by /api/show, not guessed.
                 available_models = [
                   {
-                    name = "qwen3-coder";
-                    display_name = "Qwen 3 Coder (FredHub)";
-                    max_tokens = 100000;
+                    name = "qwen3.6:latest";
+                    display_name = "Qwen 3.6 (FredHub)";
+                    max_tokens = 262144;
                     supports_tools = true;
-                    supports_thinking = false;
-                    supports_images = false;
+                    supports_thinking = true;
+                    supports_images = true;
                   }
                   {
-                    name = "qwen2.5-coder:7b";
-                    display_name = "Qwen 2.5 Coder (FredHub)";
-                    max_tokens = 32000;
+                    name = "gemma4:latest";
+                    display_name = "Gemma 4 (FredHub)";
+                    max_tokens = 131072;
                     supports_tools = true;
-                    supports_thinking = false;
-                    supports_images = false;
+                    supports_thinking = true;
+                    supports_images = true;
                   }
+                  # Deliberately 262144 rather than the 1048576 this model is
+                  # trained for. fredhub serves 262144 by default, and a
+                  # request for the full window makes it allocate 28.2 GiB of
+                  # KV cache -- fine on demand, but not something every Zed
+                  # request should trigger. Ask for more per request when a
+                  # job actually needs it.
                   {
-                    name = "deepseek-coder-v2:latest";
-                    display_name = "DeepSeek Coder V2 (FredHub)";
-                    max_tokens = 128000;
+                    name = "qwen4:latest";
+                    display_name = "Qwen 4, long context (FredHub)";
+                    max_tokens = 262144;
                     supports_tools = true;
-                    supports_thinking = false;
-                    supports_images = false;
+                    supports_thinking = true;
+                    supports_images = true;
                   }
                 ];
               };
