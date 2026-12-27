@@ -108,14 +108,17 @@ in
     # the same codes, so removing one from the secret removes it from every
     # door. The codes live in the sops secret, never in the Nix store.
     #
-    # prune stays off until the secret is known to name every code in use:
-    # with it on, a code that is on a lock but missing from the list is
-    # cleared, which is the right end state but the wrong first run.
+    # prune is on, so the secret is the whole truth: a code on a lock that the
+    # secret does not name is cleared. Safe to turn on here because the front
+    # door's slot 1 was the only code in existence on either lock and it is in
+    # the secret -- there is nothing for it to take away. Adding a code at a
+    # keypad from now on will be undone on the next switch, which is the
+    # point: there is one place access is granted.
     services.zwave-js-lock-codes = {
       enable = true;
       nodes = map (l: l.nodeId) cfg.locks;
       codesFile = config.sops.secrets."home-assistant/lock_codes".path;
-      prune = false;
+      prune = true;
     };
 
     sops.secrets."home-assistant/lock_codes" = {
