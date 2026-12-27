@@ -89,6 +89,43 @@ in
       '';
     };
 
+    webSearch = {
+      enable = lib.mkEnableOption ''
+        web search in Open WebUI, so a model can answer from current sources
+        instead of only its training data. Without this a model has no way to
+        reach the web, and will say so -- or, less helpfully, answer anyway
+      '';
+
+      queryUrl = lib.mkOption {
+        type = lib.types.str;
+        example = "http://192.168.31.20:4444/api/search?q=<query>";
+        description = ''
+          A SearXNG-compatible JSON search endpoint.
+
+          Open WebUI strips the query string from this and sends its own
+          parameters, so the `?q=<query>` suffix is decorative; the path is
+          what matters.
+
+          The endpoint must return `{"results": [...]}` whose entries carry
+          `url`, `title` and `content`, since that is what Open WebUI's
+          SearXNG client reads, plus `score`, which it sorts on.
+        '';
+      };
+
+      resultCount = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 8;
+        description = ''
+          How many results to hand the model per search.
+
+          Open WebUI defaults to 3, which is mean with the context windows
+          these hosts now have; every result is fetched and injected whole
+          (see the bypass note on the Open WebUI unit), so this trades
+          context for coverage rather than retrieval quality.
+        '';
+      };
+    };
+
     keepModels = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -295,6 +332,22 @@ in
 
               "HOST=${cfg.host}"
               "PORT=${toString cfg.webuiPort}"
+            ]
+            ++ lib.optionals cfg.webSearch.enable [
+              "ENABLE_WEB_SEARCH=true"
+              "WEB_SEARCH_ENGINE=searxng"
+              "SEARXNG_QUERY_URL=${cfg.webSearch.queryUrl}"
+              "WEB_SEARCH_RESULT_COUNT=${toString cfg.webSearch.resultCount}"
+
+              # Inject the fetched pages straight into the model's context
+              # instead of embedding them and retrieving chunks. Open WebUI's
+              # retrieval path would otherwise want an embedding model, which
+              # it downloads into its state directory at first use -- an
+              # undeclared runtime dependency, on a host whose context window
+              # is large enough that the chunking buys nothing. Switch this
+              # off if a host ever runs a context too small to hold
+              # resultCount pages.
+              "BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL=true"
             ];
 
             LimitNOFILE = 1048576;

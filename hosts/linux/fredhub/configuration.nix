@@ -62,6 +62,24 @@ in
       ollamaPackage = unstablePkgs.ollama-rocm;
       openwebPackage = unstablePkgs.open-webui;
       host = "0.0.0.0";
+
+      # Search goes to corehub's degoog rather than out to a search API.
+      # degoog already aggregates Bing, DuckDuckGo, Wikipedia and the
+      # Internet Archive from corehub, and emits a SearXNG-shaped payload
+      # when asked for `format=json` -- `results[]` carrying url, title,
+      # content and score, which is exactly what Open WebUI's SearXNG client
+      # reads and sorts on. So this needs no adapter between the two.
+      #
+      # The literal LAN address matches how everything else here reaches
+      # corehub (see modules/monitoring/agent/alloy.nix, which points Loki
+      # and Prometheus remote-write at the same address): the name would
+      # resolve through corehub's own AdGuard, which is a poor thing to
+      # depend on for reaching corehub.
+      webSearch = {
+        enable = true;
+        queryUrl = "http://192.168.31.20:4444/api/search?q=<query>";
+      };
+
       # Benchmarked on this host, generation throughput as the median of
       # three 256-token passes, each model resident and measured alone:
       #
