@@ -71,9 +71,43 @@
     # false, and fredvps gains a stub NetworkManager.service in its closure.
     # Verified: with the inner form, fredvps's config.systemd.units gained a
     # "NetworkManager.service" key that it does not have on main.
-    systemd.services = lib.mkIf config.networking.networkmanager.enable {
-      NetworkManager.reloadIfChanged = true;
-    };
+    systemd.services = lib.mkMerge [
+      (lib.mkIf config.networking.networkmanager.enable {
+        NetworkManager.reloadIfChanged = true;
+      })
+
+      # Clear a stale PID file before avahi-daemon starts.
+      #
+      # avahi refuses to start if /run/avahi-daemon/pid already exists, even
+      # when the PID in it belongs to no live process. It does try to clean up
+      # ("Process N died: No such process; trying to remove PID file") but that
+      # attempt does not succeed, and the next line is always:
+      #
+      #   open(/run/avahi-daemon//pid): File exists
+      #   Failed to create PID file: File exists
+      #
+      # systemd then retries, hits the start limit within a second, and the
+      # unit stays dead until someone removes the file by hand. That is not
+      # hypothetical: maranello's avahi died this way on the 2026-12-26 reboot
+      # (daemon exited without unlinking its own PID file) and stayed down for
+      # 13 hours, which took `maranello.local` off the air and made Prometheus
+      # report the host as down while it was serving metrics the whole time.
+      #
+      # /run/avahi-daemon is NOT a systemd RuntimeDirectory here -- the unit
+      # only lists it under ReadWritePaths -- so nothing wipes it between
+      # starts. Making it a RuntimeDirectory would be the tidier fix, but the
+      # socket unit's ListenStream lives in that same directory and would be
+      # removed along with it.
+      #
+      # Safe unconditionally: `-` ignores a failed rm, and removing the file is
+      # a no-op when it is absent. Under systemd the PID file guards nothing
+      # anyway -- the unit cannot be started twice.
+      (lib.mkIf config.services.avahi.enable {
+        avahi-daemon.serviceConfig.ExecStartPre = [
+          "-${pkgs.coreutils}/bin/rm -f /run/avahi-daemon/pid"
+        ];
+      })
+    ];
 
     environment.systemPackages = with pkgs; [
       pass
