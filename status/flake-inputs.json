@@ -1,17 +1,11 @@
 {
   "inputs": {
     "beast-compare": {
-      "bases": {
-        "darwin": "e116739fab381819d8bc1ec6bd593517c99ab2f66fa9158d9d469dd9486aa5be",
-        "linux": "a82ca169f994a89783bb9aa9dc87f6ebed26ce40dbd4c94c45498484bfe14263"
-      },
-      "classified_at": "2026-12-27T01:45:24Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
+      "dispatched_at": "2026-12-27T05:18:25Z",
+      "dispatched_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544",
+      "kinds": {},
       "locked_rev": "7b40180a94fa63d2d29386bc0835f531f33b0710",
-      "upstream_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895"
+      "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
     },
     "catppuccin": {
       "bases": {
@@ -39,33 +33,12 @@
       "locked_rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
       "upstream_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "e116739fab381819d8bc1ec6bd593517c99ab2f66fa9158d9d469dd9486aa5be",
-        "linux": "a82ca169f994a89783bb9aa9dc87f6ebed26ce40dbd4c94c45498484bfe14263"
-      },
-      "classified_at": "2026-12-27T04:21:23Z",
-      "dispatched_at": "2026-12-27T04:19:41Z",
-      "dispatched_rev": "d6223e22855e8461b45c13b9a10257b7e8d0a290",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "88c113d01231be29e53b0d011b982703dac1dd52",
-      "upstream_rev": "d6223e22855e8461b45c13b9a10257b7e8d0a290"
-    },
     "freminal-bot": {
-      "bases": {
-        "darwin": "e116739fab381819d8bc1ec6bd593517c99ab2f66fa9158d9d469dd9486aa5be",
-        "linux": "a82ca169f994a89783bb9aa9dc87f6ebed26ce40dbd4c94c45498484bfe14263"
-      },
-      "classified_at": "2026-12-27T01:45:24Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
+      "dispatched_at": "2026-12-27T05:18:25Z",
+      "dispatched_rev": "7b6fcfb76a42e0ffdad2e571bef7da741e697b01",
+      "kinds": {},
       "locked_rev": "4556916afbd8de0c7c60525f824a7c41066622c1",
-      "upstream_rev": "6651f321fa4cb57f6fd98c7b8527aec2fbc497f1"
+      "upstream_rev": "7b6fcfb76a42e0ffdad2e571bef7da741e697b01"
     },
     "home-manager": {
       "bases": {
@@ -159,6 +132,6 @@
       "upstream_rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7"
     }
   },
-  "planned_at": "2026-12-27T04:18:09Z",
+  "planned_at": "2026-12-27T05:18:23Z",
   "version": 1
 }
