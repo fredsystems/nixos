@@ -89,6 +89,43 @@ in
       '';
     };
 
+    webSearch = {
+      enable = lib.mkEnableOption ''
+        web search in Open WebUI, so a model can answer from current sources
+        instead of only its training data. Without this a model has no way to
+        reach the web, and will say so -- or, less helpfully, answer anyway
+      '';
+
+      queryUrl = lib.mkOption {
+        type = lib.types.str;
+        example = "http://192.168.31.20:4444/api/search?q=<query>";
+        description = ''
+          A SearXNG-compatible JSON search endpoint.
+
+          Open WebUI strips the query string from this and sends its own
+          parameters, so the `?q=<query>` suffix is decorative; the path is
+          what matters.
+
+          The endpoint must return `{"results": [...]}` whose entries carry
+          `url`, `title` and `content`, since that is what Open WebUI's
+          SearXNG client reads, plus `score`, which it sorts on.
+        '';
+      };
+
+      resultCount = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 8;
+        description = ''
+          How many results to hand the model per search.
+
+          Open WebUI defaults to 3, which is mean with the context windows
+          these hosts now have; every result is fetched and injected whole
+          (see the bypass note on the Open WebUI unit), so this trades
+          context for coverage rather than retrieval quality.
+        '';
+      };
+    };
+
     keepModels = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -295,6 +332,42 @@ in
 
               "HOST=${cfg.host}"
               "PORT=${toString cfg.webuiPort}"
+            ]
+            ++ lib.optionals cfg.webSearch.enable [
+              # Without this, none of the settings below take effect. Open
+              # WebUI treats its environment as *seed* values for a config
+              # table in its own database: a key absent from the table is
+              # written from the environment on startup, and a key already
+              # present wins over it forever after. This instance was first
+              # started in July 2026, long before any of these variables
+              # existed here, so `web.search.enable` had already been stored
+              # as false and no amount of setting ENABLE_WEB_SEARCH could
+              # move it. Turning persistence off makes the environment
+              # authoritative on every start, which is the behaviour a
+              # declaratively configured host wants in the first place.
+              #
+              # The cost is that the admin settings UI stops having a
+              # durable effect, since the environment now wins. That is
+              # cheap here: of the 487 keys in that table, every one holds
+              # the default it was seeded with, either at install or when a
+              # later version added the key -- nothing in this instance was
+              # ever configured by hand.
+              "ENABLE_PERSISTENT_CONFIG=false"
+
+              "ENABLE_WEB_SEARCH=true"
+              "WEB_SEARCH_ENGINE=searxng"
+              "SEARXNG_QUERY_URL=${cfg.webSearch.queryUrl}"
+              "WEB_SEARCH_RESULT_COUNT=${toString cfg.webSearch.resultCount}"
+
+              # Inject the fetched pages straight into the model's context
+              # instead of embedding them and retrieving chunks. Open WebUI's
+              # retrieval path would otherwise want an embedding model, which
+              # it downloads into its state directory at first use -- an
+              # undeclared runtime dependency, on a host whose context window
+              # is large enough that the chunking buys nothing. Switch this
+              # off if a host ever runs a context too small to hold
+              # resultCount pages.
+              "BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL=true"
             ];
 
             LimitNOFILE = 1048576;

@@ -62,6 +62,31 @@ in
       ollamaPackage = unstablePkgs.ollama-rocm;
       openwebPackage = unstablePkgs.open-webui;
       host = "0.0.0.0";
+
+      # Search goes to corehub's degoog rather than out to a search API.
+      # degoog already aggregates Bing, DuckDuckGo, Wikipedia and the
+      # Internet Archive from corehub, and emits a SearXNG-shaped payload
+      # when asked for `format=json` -- `results[]` carrying url, title,
+      # content and score, which is exactly what Open WebUI's SearXNG client
+      # reads and sorts on. So this needs no adapter between the two.
+      #
+      # Over TLS, by the name on corehub's certificate. The queries carry
+      # whatever the chat was about, and the snippets come back into the
+      # model's context, so a plaintext hop lets anything on the LAN read
+      # the one and rewrite the other. corehub already terminates TLS for
+      # this exact service (the `search` vhost in its configuration.nix,
+      # on the *.int.fredsystems.org ACME certificate), so this costs a
+      # hostname.
+      #
+      # It does NOT cost the property the literal address was chosen for:
+      # the networking.hosts entry below answers the name locally, so
+      # reaching corehub still does not mean asking corehub's own AdGuard
+      # how to get to corehub.
+      webSearch = {
+        enable = true;
+        queryUrl = "https://search.int.fredsystems.org/api/search?q=<query>";
+      };
+
       # Benchmarked on this host, generation throughput as the median of
       # three 256-token passes, each model resident and measured alone:
       #
@@ -97,6 +122,19 @@ in
   };
 
   networking.hostName = "fredhub";
+
+  # Resolve corehub's search vhost without using DNS. int.fredsystems.org is
+  # split-horizon -- it answers only from corehub's AdGuard, reached through
+  # the router -- so looking the name up is asking corehub for the way to
+  # corehub. Every other path to corehub in this fleet uses the literal
+  # address for that reason (flake/hosts/servers.nix's note on targetHost,
+  # modules/monitoring/agent/alloy.nix's Loki and Prometheus endpoints).
+  #
+  # Local-llm's web search is the one caller that cannot use the address:
+  # TLS verifies the certificate against the name. This entry gives it the
+  # name and keeps the independence, and is the only reason it exists --
+  # anything else here should keep using the address directly.
+  networking.hosts."192.168.31.20" = [ "search.int.fredsystems.org" ];
 
   sops.secrets."github-token".sopsFile = ../../../modules/secrets/github/runner.yaml;
 
