@@ -76,7 +76,7 @@
 
       sdreImageApi = "ghcr.io/sdr-enthusiasts/sdre-image-api:latest-build-8@sha256:cc479c2c4e0c66925c62be1ae1151acac27c7265776ef010a54423ceb1556d4a";
 
-      tar1090 = "ghcr.io/sdr-enthusiasts/docker-tar1090:telegraf-build-1523@sha256:855e931f90aec2c94ed4a73442a038d0d7c013d937976808793a6fb6ada774cd";
+      tar1090 = "ghcr.io/sdr-enthusiasts/docker-tar1090:telegraf-build-1524@sha256:a4b1f3925a4a87e6fe5f72ecb29551b4715b67d1a941d64d3424c3fb3ba3cea8";
 
       # Shared verbatim: adsbhub + fredvps.
       acarsRouter = "ghcr.io/sdr-enthusiasts/acars_router:latest-build-607@sha256:f90f0f84c08a800f5f2f41ec735c0ec42afde8df39a068bc57f5517c8098136b";
