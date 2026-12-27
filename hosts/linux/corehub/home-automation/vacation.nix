@@ -143,6 +143,13 @@ let
     {%- else %}in {{ (s / 86400) | round | int }} days
     {%- endif -%}'';
 
+  # A window that cannot be used: either half unset, or an end that does not
+  # follow the start.
+  invalidWindow = ''
+    {%- set s = state_attr('${startAt}', 'timestamp') -%}
+    {%- set e = state_attr('${endAt}', 'timestamp') -%}
+    {{ s is none or e is none or e <= s }}'';
+
   # The readiness report, as script.vacation_readiness returns it, into
   # `report`. continue_on_error, so a failed check still pushes something.
   readiness = phase: {
@@ -259,19 +266,24 @@ in
           # The lock, the garage and the alarm are only checked on entry: ten
           # minutes before leaving the owner is still inside, so the door is
           # open, the garage is about to be, and Away has not armed yet.
+          # A namespace, not a plain list: Jinja scopes a `set` inside a
+          # `for` to the loop, so the contact loop's additions were silently
+          # dropped and an open door or window was never reported. (The `if`
+          # blocks were fine -- those are not a new scope.) Same idiom as
+          # ./presence-simulation.nix.
           variables.report.problems = ''
-            {%- set p = [] -%}
+            {%- set ns = namespace(p=[]) -%}
             {%- set back = state_attr('${endAt}', 'timestamp') -%}
-            {%- if back is none or back <= as_timestamp(now()) %}{% set p = p + ['the return time is not in the future'] %}{% endif -%}
-            {%- for c in ${builtins.toJSON contacts} if not is_state(c, 'off') %}{% set p = p + [(state_attr(c, 'friendly_name') or c) ~ ' ' ~ ('open' if is_state(c, 'on') else states(c))] %}{% endfor -%}
+            {%- if back is none or back <= as_timestamp(now()) %}{% set ns.p = ns.p + ['the return time is not in the future'] %}{% endif -%}
+            {%- for c in ${builtins.toJSON contacts} if not is_state(c, 'off') %}{% set ns.p = ns.p + [(state_attr(c, 'friendly_name') or c) ~ ' ' ~ ('open' if is_state(c, 'on') else states(c))] %}{% endfor -%}
             {%- if phase == 'entry' -%}
-            {%- if not is_state('${lock}', 'locked') %}{% set p = p + ['the front door is ' ~ states('${lock}')] %}{% endif -%}
-            {%- if not is_state('cover.garage_door', 'closed') %}{% set p = p + ['the garage door is ' ~ states('cover.garage_door')] %}{% endif -%}
-            {%- if not is_state('${alarm}', 'armed_home') %}{% set p = p + ['the alarm is ' ~ states('${alarm}')] %}{% endif -%}
+            {%- if not is_state('${lock}', 'locked') %}{% set ns.p = ns.p + ['the front door is ' ~ states('${lock}')] %}{% endif -%}
+            {%- if not is_state('cover.garage_door', 'closed') %}{% set ns.p = ns.p + ['the garage door is ' ~ states('cover.garage_door')] %}{% endif -%}
+            {%- if not is_state('${alarm}', 'armed_home') %}{% set ns.p = ns.p + ['the alarm is ' ~ states('${alarm}')] %}{% endif -%}
             {%- endif -%}
-            {%- if alerts is not defined or alerts.returncode != 0 %}{% set p = p + ['Alertmanager could not be asked for alerts'] %}
-            {%- elif alerts.stdout %}{% set p = p + ['alerts: ' ~ alerts.stdout] %}{% endif -%}
-            {{ p }}'';
+            {%- if alerts is not defined or alerts.returncode != 0 %}{% set ns.p = ns.p + ['Alertmanager could not be asked for alerts'] %}
+            {%- elif alerts.stdout %}{% set ns.p = ns.p + ['alerts: ' ~ alerts.stdout] %}{% endif -%}
+            {{ ns.p }}'';
         }
         {
           stop = "";
@@ -320,6 +332,9 @@ in
             state = "idle";
           }
         ];
+        # Each write re-reads the state rather than trusting the condition
+        # above: a Save landing between the two would otherwise have its
+        # window overwritten by a refresh already past its conditions.
         actions = [
           {
             "if" = [
@@ -327,7 +342,8 @@ in
                 condition = "template";
                 value_template = ''
                   {%- set s = state_attr('${startAt}', 'timestamp') -%}
-                  {{ s is none or s - as_timestamp(now()) < 1200 }}'';
+                  {{ is_state('${scheduleState}', 'idle')
+                     and (s is none or s - as_timestamp(now()) < 1200) }}'';
               }
             ];
             "then" = [
@@ -347,7 +363,8 @@ in
                 value_template = ''
                   {%- set s = state_attr('${startAt}', 'timestamp') -%}
                   {%- set e = state_attr('${endAt}', 'timestamp') -%}
-                  {{ s is not none and (e is none or e <= s) }}'';
+                  {{ is_state('${scheduleState}', 'idle')
+                     and s is not none and (e is none or e <= s) }}'';
               }
             ];
             "then" = [
@@ -469,8 +486,67 @@ in
         ];
       }
 
+      # Editing a pending window goes straight to the helpers, so it bypasses
+      # the checks vacation_save makes and can leave a window that is not
+      # usable. A saved end is the owner's own value, so unlike an idle one
+      # it is not quietly repaired -- this says so instead. The entry report
+      # would catch it too, but only once the house is already on Vacation.
+      {
+        id = "vacation_window_invalid";
+        alias = "Vacation: the saved window is no longer usable";
+        mode = "restart";
+        triggers = [
+          {
+            trigger = "state";
+            entity_id = [
+              startAt
+              endAt
+            ];
+          }
+        ];
+        conditions = [
+          {
+            condition = "state";
+            entity_id = scheduleState;
+            state = "pending";
+          }
+          {
+            condition = "template";
+            value_template = invalidWindow;
+          }
+        ];
+        actions = [
+          # Moving both halves is two edits, and the pair is inconsistent
+          # between them. mode restart plus this delay means only a window
+          # still unusable a minute later is worth a push.
+          { delay.minutes = 1; }
+          {
+            condition = "state";
+            entity_id = scheduleState;
+            state = "pending";
+          }
+          {
+            condition = "template";
+            value_template = invalidWindow;
+          }
+          (push "Vacation window is not usable" ''
+            {%- set s = state_attr('${startAt}', 'timestamp') -%}
+            {%- set e = state_attr('${endAt}', 'timestamp') -%}
+            {% if s is none or e is none %}The start or the return time is not set.
+            {%- else %}The return time (${when endAt}) is not after the start (${when startAt}).{% endif %}
+            The return-day mop and the readiness check read it, so fix it on the Security tab.'')
+        ];
+      }
+
       # Ten minutes out: everything the owner can still fix on his way out of
       # the door, and whether the start would work at all.
+      #
+      # Editing a pending start is a second way in. A time trigger only
+      # registers a listener for a time still in the future, so moving the
+      # start to inside the warning window leaves nothing to fire and the
+      # trip would go unwarned. An edit that lands inside the window
+      # therefore warns at once. Editing twice warns twice, which is right:
+      # the report is about the start as it now stands.
       {
         id = "vacation_prearm";
         alias = "Vacation: warn before the start";
@@ -482,6 +558,12 @@ in
               entity_id = startAt;
               offset = prearmOffset;
             };
+            id = "due";
+          }
+          {
+            trigger = "state";
+            entity_id = startAt;
+            id = "edited";
           }
         ];
         conditions = [
@@ -490,10 +572,20 @@ in
             entity_id = scheduleState;
             state = "pending";
           }
+          # From the time trigger, always. From an edit, only once the time
+          # trigger can no longer do it; an edit further out still has its
+          # listener. The idle refresh rewrites the start constantly, but
+          # the condition above keeps those out.
+          {
+            condition = "template";
+            value_template = ''
+              {%- set s = state_attr('${startAt}', 'timestamp') -%}
+              {{ trigger.id == 'due' or (s is not none and s - as_timestamp(now()) <= 600) }}'';
+          }
         ];
         actions = [
           (readiness "prearm")
-          (push "Vacation starts in 10 minutes" prearmMessage)
+          (push "Vacation starts ${until startAt}" prearmMessage)
         ];
       }
 
