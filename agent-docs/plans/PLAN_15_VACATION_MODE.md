@@ -2,13 +2,14 @@
 
 - **Status:** in progress (activated 2026-12-18). 15.1-15.9 done, and
   the first trip ran 2026-12-23 to 2026-12-26. 15.10, the scheduled
-  start it prompted, is in review. Completes ahead of Plans 11 and 14,
-  as 12, 13, 16 and 17 did, by the owner's decision (2026-12-18); see
-  "Execution model".
+  start it prompted, and 15.11, the check its bug prompted, are in
+  review. Completes ahead of Plans 11 and 14, as 12, 13, 16 and 17 did,
+  by the owner's decision (2026-12-18); see "Execution model".
 - **Depends on:** Plan 06 (house mode) and Plan 13 (lights off on
   leaving).
 - **Branch:** `feat/vacation-mode`, one PR for 15.1-15.9;
-  `feat/vacation-schedule` for 15.10.
+  `feat/vacation-schedule` for 15.10; `fix/litter-box-flapping` for
+  15.11.
 
 ## Goal
 
@@ -488,7 +489,9 @@ What: on becoming Vacation, one push that lists:
 
 It says "Ready" when nothing is listed.
 
-Verification: the templates check, and corehub evaluates.
+Verification: the templates check, and corehub evaluates. *Not enough:
+the contact half of the list was discarded by Jinja for the whole of the
+first trip, and nothing here would have shown it. See 15.11.*
 
 Done.
 
@@ -590,3 +593,43 @@ Verification:
 - The pushes and the dashboard summary rendered under fake states, which
   caught `{%-` eating the space in "It starts ...".
 - `scripts/impacted-hosts.sh --os linux --eval`: corehub only, clean.
+
+### 15.11 -- Check what the readiness report actually says
+
+Scope: `flake/dev/ha-templates-check.py`,
+`flake/dev/vacation-readiness-check.py`, `flake/dev/checks.nix`,
+`.github/workflows/lint.yaml`.
+
+**Why.** 15.8's report gathered the eleven door and window contacts into
+a list inside a `{% for %}`, which Jinja scopes to the loop and discards
+at `{% endfor %}`. Every readiness report since it was written therefore
+reported the lock, the garage, the alarm and the alerts -- those sit in
+`if` blocks, which are not a new scope -- and never a door or a window.
+The first trip's "Closed, locked and armed" push could not have said
+otherwise. The house was in fact sealed, confirmed afterwards from the
+contacts' own history, so the reassurance was true but unearned.
+
+Nothing caught it. Home Assistant raises no error and logs no warning
+for a discarded accumulator, `check_config` does not render templates,
+and the templates check only parsed them. A check that parses is not a
+check that the answer is right.
+
+**What.**
+
+- `ha-templates-check.py` rejects the shape anywhere in the generated
+  configuration or the dashboards: an assignment inside a loop whose
+  target name also appears in its own value. Self-reference is the test,
+  so a loop-local temporary -- legitimate and common -- still passes.
+- A new `vacation-readiness` check renders the deployed
+  `script.vacation_readiness` problem list under fabricated states and
+  checks its answers: both phases with the house shut, the phase gating
+  of the lock, the garage and the alarm, a contact that reads neither
+  `on` nor `off`, a return time in the past and unset, Alertmanager
+  unreachable, and an alert firing. It also walks every contact the
+  template loops over and requires each to reach the list, which is the
+  regression test for the bug itself.
+
+Verification: both checks pass; with the namespace reverted, both fail
+-- the templates check naming `p`, the readiness check naming each
+missing contact. `scripts/impacted-hosts.sh --os linux --eval`: corehub
+only, clean.

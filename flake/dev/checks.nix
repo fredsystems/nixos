@@ -2052,9 +2052,11 @@
         defaults.imports = [ ../../hosts/linux/corehub/home-automation/unstable.nix ];
         node.specialArgs = { inherit inputs; };
       };
-      # Every Jinja template in corehub's Home Assistant configuration parses:
+      # Every Jinja template in corehub's Home Assistant configuration parses,
+      # and none accumulates into a name assigned inside a {% for %}:
       # check_config misses template syntax errors in scripts, which then
-      # fail only when Home Assistant loads them.
+      # fail only when Home Assistant loads them, and Jinja discards a
+      # loop-scoped accumulator with no error at all.
       home-assistant-templates =
         let
           python = pkgs.python3.withPackages (ps: [
@@ -2070,6 +2072,23 @@
         in
         pkgs.runCommand "home-assistant-templates" { } ''
           ${python}/bin/python3 ${./ha-templates-check.py} ${configuration} ${lib.escapeShellArgs dashboards}
+          touch $out
+        '';
+      # What corehub's vacation readiness report says (Plan 15, 15.8 and
+      # 15.10): the right problems for each phase, and every door and window
+      # contact reaching the list -- the report is the one thing between the
+      # owner and leaving the house open for a week.
+      vacation-readiness =
+        let
+          python = pkgs.python3.withPackages (ps: [
+            ps.jinja2
+            ps.pyyaml
+          ]);
+          configuration =
+            self.nixosConfigurations.corehub.config.environment.etc."home-assistant/configuration.yaml".source;
+        in
+        pkgs.runCommand "vacation-readiness" { } ''
+          ${python}/bin/python3 ${./vacation-readiness-check.py} ${configuration}
           touch $out
         '';
       # corehub's presence simulation (Plan 15, 15.7) draws a plan for each
