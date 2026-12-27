@@ -26,6 +26,19 @@
       "locked_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895",
       "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "0ecce6fc30ca43c4a750525d17dcf3aa325f9c100df6aa54418c37de3765b7b2"
+      },
+      "classified_at": "2026-12-27T14:20:11Z",
+      "dispatched_at": "2026-12-27T14:20:11Z",
+      "dispatched_rev": "30bc59839efe9753e79964916a67679a69cfbde7",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "f706e1e227357958a5bb71a8b59e9e76e280cba7",
+      "upstream_rev": "30bc59839efe9753e79964916a67679a69cfbde7"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "0ecce6fc30ca43c4a750525d17dcf3aa325f9c100df6aa54418c37de3765b7b2",
@@ -51,6 +64,17 @@
       },
       "locked_rev": "b6cc56a63aff4bbf35f9b147820d3ff55a4acdce",
       "upstream_rev": "e05b268846553278ff4a10ab21686c80ccd9547a"
+    },
+    "home-manager-stable": {
+      "bases": {
+        "darwin": "0ecce6fc30ca43c4a750525d17dcf3aa325f9c100df6aa54418c37de3765b7b2"
+      },
+      "classified_at": "2026-12-27T14:20:11Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
+      "upstream_rev": "c122f642a321c80f75ddc9d0748c347c5c77b03c"
     },
     "nixpkgs-kernel": {
       "bases": {
