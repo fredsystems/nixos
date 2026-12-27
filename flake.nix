@@ -377,20 +377,13 @@
         }) agentNodes
       );
 
-      desktopNodes = builtins.filter (
-        name: self.nixosConfigurations.${name}.config.deployment.role == "desktop"
-      ) (builtins.attrNames self.nixosConfigurations);
-
-      desktopScrapeMap = builtins.listToAttrs (
-        map (name: {
-          inherit name;
-          value =
-            let
-              addr = self.nixosConfigurations.${name}.config.deployment.scrapeAddress;
-            in
-            if addr != null then addr else "${name}.local";
-        }) desktopNodes
-      );
+      # There is deliberately no desktop equivalent of the two above. Both
+      # desktops push their node metrics via Alloy remote_write rather than
+      # being scraped, so the master needs no address for them -- that is the
+      # entire point of the push, since a desktop has no `<host>.local` AdGuard
+      # rewrite on corehub and a pull therefore resolved through mDNS. A host
+      # that needs the list of desktops can filter `deployment.role` exactly as
+      # agentNodes does above.
 
       ##########################################################################
       ## Shared arguments                                                     ##
@@ -409,8 +402,6 @@
           serverNodes
           agentNodes
           agentScrapeMap
-          desktopNodes
-          desktopScrapeMap
           forAllSystems
           # Channel inputs used as defaults for server nodes
           nixpkgs-stable

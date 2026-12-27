@@ -523,7 +523,7 @@
       "id": 11,
       "type": "table",
       "title": "Node Deployment Status",
-      "description": "Per-node: running closure's source commit, deploy time, whether the running closure differs from the one main expects, how long it has differed, reboot needed, and node up status",
+      "description": "Per-node: running closure's source commit, deploy time, whether the running closure differs from the one main expects, how long it has differed, reboot needed, node up status, and how long ago the node last reported. A host that stops reporting leaves `Up` blank rather than showing DOWN if it pushes its metrics, so read `Last Seen` alongside it.",
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 10 },
       "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
       "options": {
@@ -571,6 +571,28 @@
                 "value": { "type": "color-background" }
               },
               { "id": "custom.width", "value": 80 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Last Seen" },
+            "properties": [
+              { "id": "unit", "value": "s" },
+              { "id": "decimals", "value": 0 },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    { "color": "green", "value": null },
+                    { "color": "text", "value": 300 }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": { "type": "color-text" }
+              },
+              { "id": "custom.width", "value": 110 }
             ]
           },
           {
@@ -712,7 +734,8 @@
               "Value #build": "Last Deployed",
               "Value #lag": "Drift Age (h)",
               "Value #reboot": "Reboot Needed",
-              "Value #up": "Up"
+              "Value #up": "Up",
+              "Value #seen": "Last Seen"
             },
             "excludeByName": {
               "Time": true,
@@ -721,11 +744,12 @@
             "indexByName": {
               "Host": 0,
               "Up": 1,
-              "SHA": 2,
-              "Last Deployed": 3,
-              "Deploy State": 4,
-              "Drift Age (h)": 5,
-              "Reboot Needed": 6
+              "Last Seen": 2,
+              "SHA": 3,
+              "Last Deployed": 4,
+              "Deploy State": 5,
+              "Drift Age (h)": 6,
+              "Reboot Needed": 7
             }
           }
         }
@@ -767,6 +791,14 @@
           "refId": "up",
           "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
           "expr": "max by (host) (label_replace(up{job=\"node\"}, \"host\", \"$1\", \"hostname\", \"(.*)\"))",
+          "instant": true,
+          "legendFormat": "__auto",
+          "format": "table"
+        },
+        {
+          "refId": "seen",
+          "datasource": { "type": "prometheus", "uid": "PBFA97CFB590B2093" },
+          "expr": "time() - max by (host) (label_replace(last_over_time(node_time_seconds[7d]), \"host\", \"$1\", \"hostname\", \"(.*)\"))",
           "instant": true,
           "legendFormat": "__auto",
           "format": "table"

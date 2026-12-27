@@ -19,9 +19,6 @@
 #   github_email — git identity string
 #   hmlib        — home-manager lib
 #   agentNodes, agentScrapeMap — monitoring topology
-#   desktopNodes, desktopScrapeMap — desktop monitoring topology (consumed by
-#     prometheus.nix on the master; harmless on agent nodes that import the
-#     same module set)
 {
   inputs,
   self,

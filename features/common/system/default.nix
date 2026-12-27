@@ -71,9 +71,43 @@
     # false, and fredvps gains a stub NetworkManager.service in its closure.
     # Verified: with the inner form, fredvps's config.systemd.units gained a
     # "NetworkManager.service" key that it does not have on main.
-    systemd.services = lib.mkIf config.networking.networkmanager.enable {
-      NetworkManager.reloadIfChanged = true;
-    };
+    systemd.services = lib.mkMerge [
+      (lib.mkIf config.networking.networkmanager.enable {
+        NetworkManager.reloadIfChanged = true;
+      })
+
+      # Clear a stale PID file before avahi-daemon starts.
+      #
+      # avahi refuses to start if /run/avahi-daemon/pid already exists, even
+      # when the PID in it belongs to no live process. It does try to clean up
+      # ("Process N died: No such process; trying to remove PID file") but that
+      # attempt does not succeed, and the next line is always:
+      #
+      #   open(/run/avahi-daemon//pid): File exists
+      #   Failed to create PID file: File exists
+      #
+      # systemd then retries, hits the start limit within a second, and the
+      # unit stays dead until someone removes the file by hand. That is not
+      # hypothetical: maranello's avahi died this way on the 2026-12-26 reboot
+      # (daemon exited without unlinking its own PID file) and stayed down for
+      # 13 hours, which took `maranello.local` off the air and made Prometheus
+      # report the host as down while it was serving metrics the whole time.
+      #
+      # /run/avahi-daemon is NOT a systemd RuntimeDirectory here -- the unit
+      # only lists it under ReadWritePaths -- so nothing wipes it between
+      # starts. Making it a RuntimeDirectory would be the tidier fix, but the
+      # socket unit's ListenStream lives in that same directory and would be
+      # removed along with it.
+      #
+      # Safe unconditionally: `-` ignores a failed rm, and removing the file is
+      # a no-op when it is absent. Under systemd the PID file guards nothing
+      # anyway -- the unit cannot be started twice.
+      (lib.mkIf config.services.avahi.enable {
+        avahi-daemon.serviceConfig.ExecStartPre = [
+          "-${pkgs.coreutils}/bin/rm -f /run/avahi-daemon/pid"
+        ];
+      })
+    ];
 
     environment.systemPackages = with pkgs; [
       pass
@@ -107,13 +141,52 @@
       # and responders ignore off-link unicast queries), and a query sent
       # to fredvps's public address from off-net got no reply. This is
       # removing surface that serves no purpose, not closing a live hole.
+      #
+      # Docker's bridge and libvirt's NAT bridge carry no mDNS peers, and
+      # publishing them is actively harmful: avahi registers an address record
+      # per interface, so `<host>.local` answered with 172.17.0.1 and
+      # 192.168.122.1 alongside the real LAN addresses. A resolver that picks
+      # one gets a connection that cannot work, which presents as the host
+      # being down.
+      #
+      # Nothing here resolves anything THROUGH these interfaces, so ignoring
+      # them costs nothing: no container mounts /run/avahi-daemon/socket,
+      # containers have no nss-mdns of their own (a container resolving
+      # `<host>.local` goes via Docker's embedded DNS at 127.0.0.11 to the
+      # host's resolver, and corehub's AdGuard answers it from a rewrite --
+      # avahi is not in that path), and anything that genuinely needs LAN mDNS
+      # discovery must use host networking anyway, because mDNS is link-local
+      # and does not cross Docker's NAT. Home Assistant, the one service here
+      # that really needs mDNS, is a native service doing its own zeroconf.
+      #
+      # A denylist, not `allowInterfaces`. Both take exact names only -- no
+      # globs (avahi-daemon.conf(5)) -- so neither can match the `veth*` and
+      # `br-<hash>` interfaces that churn on every container restart (80
+      # join/register events in 7 days on corehub). A whitelist could, but it
+      # would have to name each host's real NIC, and if that name ever changed
+      # avahi would publish NOTHING and the host would silently look down. The
+      # denylist fails the safe way round: a renamed bridge means a useless
+      # address record comes back, which is cosmetic. docker0 and virbr0 are
+      # fixed names assigned by Docker and libvirt, not kernel-predictable NIC
+      # names, so they do not drift in the first place.
       avahi = {
         enable = !config.deployment.internetFacing;
         nssmdns4 = true;
-        settings.publish = {
-          disable-publishing = false;
-          publish-addresses = true;
-          publish-workstation = true;
+        settings = {
+          # NOT `services.avahi.denyInterfaces`. That spelling still exists as
+          # a mkRenamedOptionModule alias for this exact path, and using it
+          # emits `evaluation warning: The option services.avahi.denyInterfaces
+          # ... has been renamed`, which CI treats as a build failure.
+          server.deny-interfaces = [
+            "docker0"
+            "virbr0"
+          ];
+
+          publish = {
+            disable-publishing = false;
+            publish-addresses = true;
+            publish-workstation = true;
+          };
         };
       };
       fwupd.enable = true;

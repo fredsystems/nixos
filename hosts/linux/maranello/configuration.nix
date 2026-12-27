@@ -13,14 +13,11 @@ in
     ./hardware-configuration.nix
     ../../../profiles/desktop.nix
 
-    # Log shipping to Loki. Imported per-host rather than from the desktop
-    # profile because the two desktops need different shippers: Daytona is a
-    # roaming laptop converted to push-based monitoring (f8081793), so it
-    # carries its own inline alloy config that ALSO does prometheus
-    # remote_write, and pulling this module in there would define
-    # services.alloy twice. maranello is stationary and is scraped normally at
-    # maranello.local:9100, so it needs only the journal half -- which is all
-    # this module is, by design ("deliberately a dumb shipper").
+    # Log shipping to Loki, and (via monitoring.alloy.remoteWrite below) node
+    # metrics. Imported per-host rather than from the desktop profile because
+    # Daytona, the roaming laptop, carries its own inline alloy config
+    # (f8081793) and pulling this module in there would define services.alloy
+    # twice.
     #
     # Without this, maranello was the only host in the fleet whose logs existed
     # nowhere but its own journal, and that journal is size-bound: measured at
@@ -28,6 +25,20 @@ in
     # binds long before MaxRetentionSec=30day.
     ../../../modules/monitoring/agent/alloy.nix
   ];
+
+  # Push node metrics rather than being scraped.
+  #
+  # maranello is stationary and was scraped at maranello.local:9100 like a
+  # server, but unlike a server it has no `<host>.local` AdGuard rewrite on
+  # corehub -- the rewrite table there covers servers only -- so that pull
+  # resolved through mDNS. On 2026-12-26 avahi here died on a stale PID file
+  # and stayed dead for 13 hours; node_exporter served metrics to anyone who
+  # asked for 192.168.31.26:9100 the whole time, but the master could not
+  # resolve the name, so the fleet dashboard showed the host as down.
+  #
+  # Pushing takes name resolution out of the path. The label set is unchanged
+  # (instance stays "maranello.local:9100"), so history is continuous.
+  monitoring.alloy.remoteWrite.enable = true;
 
   # Hardware profile settings
   hardware-profile = {
