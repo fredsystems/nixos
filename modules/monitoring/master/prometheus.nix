@@ -8,12 +8,9 @@ let
   inherit (config.shared.monitoring)
     agentNodes
     agentScrapeMap
-    desktopNodes
-    desktopScrapeMap
     ;
   user = config.shared.user.name;
   agentHosts = agentNodes;
-  desktopHosts = builtins.filter (h: h != "Daytona") desktopNodes;
 
   # Shared Pushover message body.
   #
@@ -470,6 +467,19 @@ in
           ];
         }
 
+        # Servers and this host only. NEITHER desktop appears here: both push
+        # their node metrics via Alloy remote_write
+        # (modules/monitoring/agent/alloy.nix for maranello, an inline config
+        # for Daytona) and arrive already carrying role="desktop",
+        # exporter="node", job="node" and instance="<host>.local:9100".
+        #
+        # Listing one here as well would not be a duplicate target, it would be
+        # two writers of the same series: the push stamps the same label set
+        # the pull produced, deliberately, so that the switch did not break
+        # history. maranello was moved off the pull because a desktop has no
+        # `<host>.local` AdGuard rewrite on this host, so scraping it resolved
+        # through mDNS and a dead avahi on the target read as the host being
+        # down.
         {
           job_name = "node";
           static_configs =
@@ -481,14 +491,6 @@ in
                 exporter = "node";
               };
             }) agentHosts)
-            ++ (map (h: {
-              targets = [ "${desktopScrapeMap.${h}}:9100" ];
-              labels = {
-                hostname = h;
-                role = "desktop";
-                exporter = "node";
-              };
-            }) desktopHosts)
             ++ [
               {
                 targets = [ "${config.networking.hostName}.local:9100" ];
