@@ -46,10 +46,20 @@ in
   # above now inherits this host's `nixpkgs.config`, that one entry covers the
   # unstable open-webui too.
 
+  # ollama-rocm, not plain ollama: this box is a Strix Halo APU, so the plain
+  # (CPU) build left the Radeon 8060S idle and every token came off the CPU.
+  # The iGPU is a first-class ROCm target here -- the kernel exposes it as
+  # gfx1151 (gfx_target_version 110501) and nixpkgs' rocmPackages.clr lists
+  # that target -- and ollama reports 62.5 GiB of usable unified memory
+  # against it, versus the 0 B of VRAM the CPU build reported. Measured on a
+  # 6742-token prompt: prefill 284 -> 1712 tok/s, generation 48 -> 99 tok/s.
+  #
+  # The 0 B also silently capped the context window, because ollama sizes its
+  # default context from reported accelerator memory; see ai.local-llm.
   ai = {
     local-llm = {
       enable = true;
-      ollamaPackage = unstablePkgs.ollama;
+      ollamaPackage = unstablePkgs.ollama-rocm;
       openwebPackage = unstablePkgs.open-webui;
       host = "0.0.0.0";
       models = [
