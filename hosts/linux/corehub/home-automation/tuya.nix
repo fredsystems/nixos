@@ -70,6 +70,20 @@ let
   full = "binary_sensor.litter_box_full";
   tag = "litter_box_full";
 
+  # What the automation below actually watches. The device's own full_fault
+  # bit glitches: measured over 12-08 to 12-27, 308 of its 402 off periods
+  # lasted under a second, clustered at 0.20, 0.30 and 0.41 s, while the
+  # box's other datapoints did not move at all. Only 23 were a real
+  # emptying. Debouncing it here rather than in the automation means every
+  # reader gets the clean signal, and the reminder loop below can trust an
+  # `off` to mean the drawer came out.
+  #
+  # Unavailable rather than off while the cloud is out or the integration is
+  # still loading: a box that cannot be read is not an empty box, so the
+  # loop keeps the notification up instead of clearing it, and a restart
+  # cannot invent a full one.
+  debounced = "binary_sensor.litter_box_full_debounced";
+
   notifyFull = {
     action = "notify.mobile_app_iphone";
     data = {
@@ -105,23 +119,46 @@ in
     home-assistant = {
       extraComponents = [ "tuya" ];
 
+      config.template = [
+        {
+          binary_sensor = [
+            {
+              name = "Litter box full (debounced)";
+              unique_id = "litter_box_full_debounced";
+              icon = "mdi:tray-full";
+              device_class = "problem";
+              availability = "{{ states('${full}') not in ['unknown', 'unavailable'] }}";
+              state = "{{ is_state('${full}', 'on') }}";
+              # A minute each way. The glitches are sub-second, so this is
+              # two orders of magnitude clear of them, and it subsumes the
+              # `for: 1 minute` the on-trigger used to carry.
+              delay_on = "00:01:00";
+              delay_off = "00:01:00";
+            }
+          ];
+        }
+      ];
+
       config.automation = [
         {
           id = "litter_box_full";
           alias = "Litter box: tell Fred when it is full";
           # single: a trigger while the reminders run is dropped, not
-          # stacked; the running loop clears the notification itself.
+          # stacked; the running loop clears the notification itself. That
+          # drop is the intended behaviour, so it is silent -- it was
+          # logging a warning per dropped trigger, 83 of them over 12-22,
+          # 12-23 and 12-27, which is how the flapping was noticed.
           mode = "single";
+          max_exceeded = "silent";
           triggers = [
             {
               trigger = "state";
-              entity_id = full;
+              entity_id = debounced;
               to = "on";
-              "for".minutes = 1;
             }
             {
               trigger = "state";
-              entity_id = full;
+              entity_id = debounced;
               to = "off";
             }
             # A box that filled, or was emptied, while Home Assistant was
@@ -135,14 +172,18 @@ in
             {
               choose = [
                 # Full: remind every four hours until the box says it is
-                # empty. unknown or unavailable (the cloud, a restart) is
-                # not empty, so it keeps the loop, and the notification,
-                # without sending another.
+                # empty. unavailable (the cloud, a restart) is not empty, so
+                # it keeps the loop, and the notification, without sending
+                # another. Reading the debounced sensor is what makes the
+                # four hours mean four hours: against the raw one, a
+                # sub-second glitch satisfied the wait, the `while` then saw
+                # it back on, and the loop notified again -- a reminder per
+                # glitch rather than per four hours.
                 {
                   conditions = [
                     {
                       condition = "state";
-                      entity_id = full;
+                      entity_id = debounced;
                       state = "on";
                     }
                   ];
@@ -152,7 +193,7 @@ in
                         "while" = [
                           {
                             condition = "template";
-                            value_template = "{{ not is_state('${full}', 'off') }}";
+                            value_template = "{{ not is_state('${debounced}', 'off') }}";
                           }
                         ];
                         sequence = [
@@ -160,14 +201,14 @@ in
                             "if" = [
                               {
                                 condition = "state";
-                                entity_id = full;
+                                entity_id = debounced;
                                 state = "on";
                               }
                             ];
                             "then" = [ notifyFull ];
                           }
                           {
-                            wait_template = "{{ is_state('${full}', 'off') }}";
+                            wait_template = "{{ is_state('${debounced}', 'off') }}";
                             timeout.hours = 4;
                             continue_on_timeout = true;
                           }
@@ -184,7 +225,7 @@ in
                   conditions = [
                     {
                       condition = "state";
-                      entity_id = full;
+                      entity_id = debounced;
                       state = "off";
                     }
                   ];

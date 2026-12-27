@@ -164,7 +164,9 @@ let
     "Office" = [ (button "state" "sensor.printer_toner" // { name = "Printer toner"; }) ];
     "Entrance Hallway" = map (e: button "state" e) [
       "sensor.litter_box_status"
-      "binary_sensor.litter_box_full"
+      # Debounced, like the chip above and the reminder automation: the
+      # device's own bit reads empty for a few tenths of a second at a time.
+      "binary_sensor.litter_box_full_debounced"
       "binary_sensor.litter_box_drawer_out"
       "sensor.litter_box_visits_today"
       "sensor.litter_box_time_today"
@@ -350,7 +352,10 @@ let
                 type = "template";
                 icon = "mdi:cat";
                 content = "{{ states('sensor.litter_box_visits_today') }} today";
-                icon_color = "{{ 'red' if is_state('binary_sensor.litter_box_full', 'on') else ('blue' if is_state('sensor.litter_box_status', 'cleaning') else 'grey') }}";
+                # The debounced sensor, not the device's own: the raw
+                # full_fault bit glitches off for a few tenths of a second at
+                # a time (../tuya.nix), which flickered the chip.
+                icon_color = "{{ 'red' if is_state('binary_sensor.litter_box_full_debounced', 'on') else ('blue' if is_state('sensor.litter_box_status', 'cleaning') else 'grey') }}";
                 tap_action = {
                   action = "navigate";
                   navigation_path = "#entrance_hallway";
