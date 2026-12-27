@@ -84,6 +84,10 @@ let
   # cannot invent a full one.
   debounced = "binary_sensor.litter_box_full_debounced";
 
+  # Where the box is, for the device and for the debounced sensor, which is
+  # placed separately because it has no device to take it from.
+  area = "Entrance Hallway";
+
   notifyFull = {
     action = "notify.mobile_app_iphone";
     data = {
@@ -248,9 +252,21 @@ in
             device
           ];
           name = "Litter Box";
-          area = "Entrance Hallway";
+          inherit area;
           inherit entities;
           keepEntities = map (e: e.entityId) entities;
+        }
+      ];
+
+      # `entities` here, not the device's list above: a YAML template entity
+      # belongs to no device, so it inherits no area and would otherwise sit
+      # outside every one of them. Home Assistant offers nothing declarative
+      # -- its template schema takes a `device_id` only from the UI helper,
+      # not from YAML -- so the area is placed from here instead.
+      entities = [
+        {
+          entityId = debounced;
+          inherit area;
         }
       ];
     };
