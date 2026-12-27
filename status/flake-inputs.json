@@ -65,6 +65,17 @@
       "locked_rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
       "upstream_rev": "c122f642a321c80f75ddc9d0748c347c5c77b03c"
     },
+    "lan-mouse": {
+      "bases": {
+        "darwin": "9236608b82328a51dd9aa70882ae574074dd0cc39c51da8ac63c5e658523c2f1"
+      },
+      "classified_at": "2026-12-27T19:19:16Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "77d6a2070d3406a340766c52ff53865719e9dff2",
+      "upstream_rev": "b2dd3035f0797f7347ae6e119b8e4fe98b2a5946"
+    },
     "niri": {
       "bases": {
         "darwin": "9236608b82328a51dd9aa70882ae574074dd0cc39c51da8ac63c5e658523c2f1",
