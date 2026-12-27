@@ -41,6 +41,28 @@ in
       description = "Bind address for services";
     };
 
+    contextLength = lib.mkOption {
+      type = lib.types.nullOr lib.types.ints.positive;
+      default = null;
+      example = 65536;
+      description = ''
+        Context window in tokens, as OLLAMA_CONTEXT_LENGTH.
+
+        `null` (the default) omits the variable and lets ollama size the
+        window itself: it picks a default from the accelerator's reported
+        memory and then clamps that to each model's trained maximum, so a
+        model is never run past the context it was trained for. On a 24 GiB
+        card that currently yields 32768; on fredhub's 62.5 GiB of unified
+        memory it yields the full 262144 of qwen3.6.
+
+        Set a number only to override that per host. It applies to every
+        model on the host, so size it for the largest one -- a value the
+        weights plus KV cache cannot fit in will push layers onto the CPU
+        and cost far more speed than the longer window buys. Individual
+        requests can still ask for a smaller or larger `num_ctx`.
+      '';
+    };
+
     models = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -80,8 +102,10 @@ in
       loadModels = cfg.models;
 
       environmentVariables = {
-        OLLAMA_CONTEXT_LENGTH = "4096";
         OLLAMA_KEEP_ALIVE = "5m";
+      }
+      // lib.optionalAttrs (cfg.contextLength != null) {
+        OLLAMA_CONTEXT_LENGTH = toString cfg.contextLength;
       };
     };
 
