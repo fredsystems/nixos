@@ -6,6 +6,9 @@
   reconciler,
   cameras,
   rooms,
+  # Every deadbolt, from ../locks.nix: a lock added to ../devices.nix gets a
+  # card and a logbook row here without editing this file.
+  locks,
 }:
 let
   noAction = {
@@ -15,6 +18,8 @@ let
   scheduleState = "sensor.vacation_schedule_state";
   startAt = "input_datetime.vacation_start";
   endAt = "input_datetime.vacation_end";
+
+  lockIds = map (l: l.entityId) locks;
 
   # Shown only while the schedule is in (or out of) a given state. A sections
   # view takes `visibility` on the card itself, so this needs no conditional
@@ -155,11 +160,13 @@ in
             hold_action = noAction;
             double_tap_action = noAction;
           }
-          {
-            type = "custom:mushroom-lock-card";
-            entity = "lock.front_door";
-            secondary_info = "last-changed";
-          }
+        ]
+        ++ map (id: {
+          type = "custom:mushroom-lock-card";
+          entity = id;
+          secondary_info = "last-changed";
+        }) lockIds
+        ++ [
           {
             type = "custom:mushroom-cover-card";
             entity = "cover.garage_door";
@@ -287,7 +294,9 @@ in
             hours_to_show = 24;
             target.entity_id = [
               "alarm_control_panel.alarm_panel"
-              "lock.front_door"
+            ]
+            ++ lockIds
+            ++ [
               "cover.garage_door"
               "binary_sensor.doorbell_visitor"
               "input_select.house_mode"

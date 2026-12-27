@@ -107,6 +107,11 @@ let
     };
   };
 
+  # Bound rather than inline: the extra entities below are appended to the
+  # one the helper makes, and lib.recursiveUpdate would replace that list
+  # instead, dropping the lock entity itself.
+  laundryRoomDoor = node 109 "lock" "Laundry Room" "Laundry Room Door";
+
   table = [
     (node 7 "lampPlug" "Master Bedroom" "Master Bedroom Bed Lamp")
     (node 13 "lightSwitch" "Master Bathroom" "Master Vanity")
@@ -172,6 +177,62 @@ let
         "button.node_102_ping"
       ];
     })
+    # The second Kwikset SmartCode 910, on the laundry room's exterior door,
+    # excluded and then included with S0 as node 109 on 2026-12-27. Same
+    # product IDs as node 102 (0x90 0x1 0x1), so ./zwave-js.nix's device-file
+    # override applies to it too and its interview completed in six seconds
+    # rather than failing on late secure replies.
+    #
+    # Unlike node 102, whose extra entities were only kept and so still carry
+    # the IDs Home Assistant gave them, this one's are named here: a device
+    # rename does not rewrite entity IDs, so declaring them is the only way
+    # they do not stay `*_smart_code_with_home_connect_technology_*` forever.
+    # The IDs chosen are what ../monitoring.nix's globs already collect
+    # (`sensor.*_battery_level`, `binary_sensor.*_lock_jammed`), so the
+    # battery, jam and unavailability alerts cover this lock with no rule
+    # change.
+    #
+    # The same entities are dropped as on node 102, for the same reasons: a
+    # "Current status of the door" that reads Open whatever the door does,
+    # and the lock-mode and local-protection selectors.
+    (
+      laundryRoomDoor
+      // {
+        device = laundryRoomDoor.device // {
+          entities = laundryRoomDoor.device.entities ++ [
+            {
+              domain = "sensor";
+              originalName = "Battery level";
+              entityId = "sensor.laundry_room_door_battery_level";
+            }
+            {
+              domain = "binary_sensor";
+              originalName = "Lock jammed";
+              entityId = "binary_sensor.laundry_room_door_lock_jammed";
+            }
+            {
+              domain = "binary_sensor";
+              originalName = "Charge battery soon";
+              entityId = "binary_sensor.laundry_room_door_charge_battery_soon";
+            }
+            {
+              domain = "binary_sensor";
+              originalName = "Charge battery now";
+              entityId = "binary_sensor.laundry_room_door_charge_battery_now";
+            }
+          ];
+          keepEntities = [
+            "lock.laundry_room_door"
+            "sensor.laundry_room_door_battery_level"
+            "binary_sensor.laundry_room_door_lock_jammed"
+            "binary_sensor.laundry_room_door_charge_battery_soon"
+            "binary_sensor.laundry_room_door_charge_battery_now"
+            "sensor.node_109_node_status"
+            "button.node_109_ping"
+          ];
+        };
+      }
+    )
   ];
 
   devices = map (n: n.device) table;

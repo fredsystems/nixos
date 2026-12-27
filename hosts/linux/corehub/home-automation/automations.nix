@@ -12,9 +12,27 @@ let
   # Alarm.com's panel (./alarmdotcom). Only ever armed STAY from here.
   alarm = "alarm_control_panel.alarm_panel";
 
+  # Every deadbolt, from ./locks.nix, which derives it from ./devices.nix: a
+  # lock added there is secured, reported and listed here without editing
+  # this file.
+  locks = config.homeAutomation.locks;
+
+  lockIds = map (l: l.entityId) locks;
+
+  # Each lock named individually rather than looped over in Jinja: a `set`
+  # inside a `{% for %}` is scoped to the loop and silently discarded, which
+  # is the bug flake/dev/ha-templates-check.py now rejects outright.
+  lockProblems = lib.concatMapStrings (
+    l:
+    "{%- if not is_state('${l.entityId}', 'locked') %}{% set problems = problems + ['the ${l.label} is ' ~ states('${l.entityId}')] %}{% endif -%}\n"
+  ) locks;
+
   # Everything Good Night secures, as a bare template expression; each use
   # wraps it in {{ }} once.
-  secured = "is_state('cover.garage_door', 'closed') and is_state('lock.front_door', 'locked') and is_state('${alarm}', 'armed_home')";
+  secured =
+    "is_state('cover.garage_door', 'closed') and "
+    + lib.concatMapStringsSep " and " (l: "is_state('${l.entityId}', 'locked')") locks
+    + " and is_state('${alarm}', 'armed_home')";
 
   # Not on Vacation unless Fred is home (agent-docs/plans/PLAN_15_VACATION_MODE.md):
   # Good Night or Good Morning run through Siri from a hotel must neither end
@@ -149,10 +167,11 @@ in
               }
             ];
           }
-          # Good Night locks; nothing unlocks automatically.
+          # Good Night locks every deadbolt. Only ./house-mode.nix's arrival
+          # unlocks anything, and only the laundry room door.
           {
             action = "lock.lock";
-            target.entity_id = "lock.front_door";
+            target.entity_id = lockIds;
             continue_on_error = true;
           }
           # The garage door (MyQ) closes; its own safety beam still stops
@@ -191,7 +210,7 @@ in
                   message = ''
                     {%- set problems = [] -%}
                     {%- if not is_state('cover.garage_door', 'closed') %}{% set problems = problems + ['the garage door is ' ~ states('cover.garage_door')] %}{% endif -%}
-                    {%- if not is_state('lock.front_door', 'locked') %}{% set problems = problems + ['the front door is ' ~ states('lock.front_door')] %}{% endif -%}
+                    ${lockProblems}
                     {%- if not is_state('${alarm}', 'armed_home') %}{% set problems = problems + ['the alarm is ' ~ states('${alarm}')] %}{% endif -%}
                     After 3 minutes {{ problems | join(', ') }}.'';
                   data.push.interruption-level = "time-sensitive";

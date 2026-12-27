@@ -86,6 +86,13 @@ let
       name = "Front Door";
       port = 21064;
     };
+    # The laundry room's deadbolt (./devices.nix, node 109). Its own
+    # accessory and its own pairing, as every lock must be; the next free
+    # port after the floodlight's.
+    "lock.laundry_room_door" = {
+      name = "Laundry Room Door";
+      port = 21074;
+    };
     # MyQ's opener (./myq), at the owner's choice (2026-11-27). HomeKit
     # treats a garage door as secure: opening it needs an unlocked device.
     "cover.garage_door" = {
@@ -109,10 +116,19 @@ let
     d: lib.head d.identifier == "zwave_js"
   ) config.services.home-assistant-reconciler.devices;
 
+  # Each device's one control entity, which is the entity the reconciler
+  # names after the device (nameFromDevice). A device may declare more --
+  # the laundry room door lock names its battery and jam entities so they
+  # get sensible IDs (./devices.nix) -- and those are diagnostics, not
+  # something to control from the Home app. Filtering on nameFromDevice
+  # rather than listing them keeps that true for the next such device, and
+  # matches node 102, whose equivalents were never declared at all.
   bridged =
     scripts
     ++ map expose (
-      lib.subtractLists notExposed (lib.concatMap (d: map (e: e.entityId) d.entities) zwaveDevices)
+      lib.subtractLists notExposed (
+        lib.concatMap (d: map (e: e.entityId) (lib.filter (e: e.nameFromDevice) d.entities)) zwaveDevices
+      )
     );
 
   exposed = lib.subtractLists (lib.attrNames accessories) bridged;

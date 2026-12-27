@@ -54,7 +54,12 @@
 # phase decides which checks apply, because the two moments differ -- before
 # leaving, the front door is open and the alarm is disarmed because the owner
 # is walking out of it, so naming either would be noise on every single trip.
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Alertmanager's active alerts, inhibited included, that matter on
   # Vacation: those labelled keep, and the 21-day expiry warnings, which are
@@ -84,7 +89,35 @@ let
   person = "person.fred";
 
   alarm = "alarm_control_panel.alarm_panel";
-  lock = "lock.front_door";
+
+  # Every deadbolt, from ./locks.nix, with the door's own name for the pushes
+  # below, so a lock added to ./devices.nix is checked and reported here
+  # without editing this file.
+  locks = config.homeAutomation.locks;
+
+  lockIds = map (l: l.entityId) locks;
+
+  # Each lock named individually rather than looped over in Jinja: a `set`
+  # inside a `{% for %}` is scoped to the loop and discarded at {% endfor %},
+  # which is exactly the bug that cost this check every door and window
+  # (fixed in 00785d04, now rejected by flake/dev/ha-templates-check.py).
+  lockNotLocked = lib.concatMapStrings (
+    l:
+    "{%- if not is_state('${l.entityId}', 'locked') %}{% set ns.p = ns.p + ['the ${l.label} is ' ~ states('${l.entityId}')] %}{% endif -%}\n"
+  ) locks;
+
+  lockUnlocked = lib.concatMapStrings (
+    l:
+    "{%- if is_state('${l.entityId}', 'unlocked') %}{% set open = open + ['the ${l.label} is unlocked'] %}{% endif -%}\n"
+  ) locks;
+
+  anyUnlocked = lib.concatMapStringsSep " or " (l: "is_state('${l.entityId}', 'unlocked')") locks;
+
+  # Which door it was, for the "something opened" push. `elif` branches, so
+  # the chain they join keeps one `if` however many locks there are.
+  whichLock = lib.concatMapStrings (
+    l: "{%- elif e == '${l.entityId}' -%}The ${l.label} was unlocked\n"
+  ) locks;
 
   startAt = "input_datetime.vacation_start";
   endAt = "input_datetime.vacation_end";
@@ -277,7 +310,7 @@ in
             {%- if back is none or back <= as_timestamp(now()) %}{% set ns.p = ns.p + ['the return time is not in the future'] %}{% endif -%}
             {%- for c in ${builtins.toJSON contacts} if not is_state(c, 'off') %}{% set ns.p = ns.p + [(state_attr(c, 'friendly_name') or c) ~ ' ' ~ ('open' if is_state(c, 'on') else states(c))] %}{% endfor -%}
             {%- if phase == 'entry' -%}
-            {%- if not is_state('${lock}', 'locked') %}{% set ns.p = ns.p + ['the front door is ' ~ states('${lock}')] %}{% endif -%}
+            ${lockNotLocked}
             {%- if not is_state('cover.garage_door', 'closed') %}{% set ns.p = ns.p + ['the garage door is ' ~ states('cover.garage_door')] %}{% endif -%}
             {%- if not is_state('${alarm}', 'armed_home') %}{% set ns.p = ns.p + ['the alarm is ' ~ states('${alarm}')] %}{% endif -%}
             {%- endif -%}
@@ -729,7 +762,7 @@ in
           }
           {
             trigger = "state";
-            entity_id = lock;
+            entity_id = lockIds;
             to = "unlocked";
           }
           {
@@ -766,8 +799,8 @@ in
             variables = {
               what = ''
                 {%- set e = trigger.entity_id -%}
-                {%- if e == '${lock}' -%}The front door was unlocked
-                {%- elif e == 'cover.garage_door' -%}The garage door is {{ trigger.to_state.state }}
+                {%- if e == 'cover.garage_door' -%}The garage door is {{ trigger.to_state.state }}
+                ${whichLock}
                 {%- elif e == '${alarm}' -%}The alarm was disarmed
                 {%- elif e == 'binary_sensor.siren_tamper' -%}The siren's tamper switch tripped
                 {%- elif e == 'binary_sensor.doorbell_visitor' -%}Someone rang the doorbell
@@ -799,7 +832,7 @@ in
         triggers = [
           {
             trigger = "state";
-            entity_id = lock;
+            entity_id = lockIds;
             to = "unlocked";
             "for".minutes = 30;
           }
@@ -829,11 +862,11 @@ in
           onVacation
           {
             condition = "template";
-            value_template = "{{ is_state('${lock}', 'unlocked') or is_state('${alarm}', 'disarmed') }}";
+            value_template = "{{ ${anyUnlocked} or is_state('${alarm}', 'disarmed') }}";
           }
           (push "House left open" ''
             {%- set open = [] -%}
-            {%- if is_state('${lock}', 'unlocked') %}{% set open = open + ['the front door is unlocked'] %}{% endif -%}
+            ${lockUnlocked}
             {%- if is_state('${alarm}', 'disarmed') %}{% set open = open + ['the alarm is disarmed'] %}{% endif -%}
             On Vacation, {{ open | join(' and ') }}{{ ', found after Home Assistant restarted' if trigger.id == 'start' else ', for 30 minutes or more' }}.'')
         ];

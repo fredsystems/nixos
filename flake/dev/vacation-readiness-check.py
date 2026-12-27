@@ -25,6 +25,7 @@ alarm, while `entry` must report all of them.
 
 import ast
 import datetime
+import re
 import sys
 
 import jinja2
@@ -36,7 +37,6 @@ FUTURE = NOW + datetime.timedelta(days=5)
 PAST = NOW - datetime.timedelta(days=1)
 
 END = "input_datetime.vacation_end"
-LOCK = "lock.front_door"
 GARAGE = "cover.garage_door"
 ALARM = "alarm_control_panel.alarm_panel"
 
@@ -54,6 +54,22 @@ class Alerts:
     def __init__(self, returncode=0, stdout=""):
         self.returncode = returncode
         self.stdout = stdout
+
+
+def locks_named(template):
+    """Every lock the template checks, in the order it checks them. Read from
+    the template rather than listed here, so adding a deadbolt to
+    hosts/linux/corehub/home-automation/devices.nix extends this check
+    instead of breaking it, and so a lock dropped from the report is caught.
+    The phrase must match the module's, which builds it from the door's own
+    name."""
+    found = []
+    for entity, phrase in re.findall(
+        r"is_state\('(lock\.[a-z0-9_]+)', 'locked'\)[^']*'(the [a-z ]+) is ",
+        template,
+    ):
+        found.append((entity, phrase))
+    return found
 
 
 def problems_template(config):
@@ -93,7 +109,12 @@ def main(path):
     if len(contacts) < 2:
         raise SystemExit(f"expected several contacts, found {contacts}")
 
-    shut = {LOCK: "locked", GARAGE: "closed", ALARM: "armed_home"}
+    locks = locks_named(template)
+    if not locks:
+        raise SystemExit("the report checks no lock at all")
+
+    shut = {GARAGE: "closed", ALARM: "armed_home"}
+    shut.update({entity: "locked" for entity, _ in locks})
     attrs = {(END, "timestamp"): FUTURE.timestamp()}
     for contact in contacts:
         attrs[(contact, "friendly_name")] = contact.split(".")[1].replace(
@@ -107,10 +128,10 @@ def main(path):
         **{
             first: "on",
             second: "on",
-            LOCK: "unlocked",
             GARAGE: "open",
             ALARM: "disarmed",
         },
+        **{entity: "unlocked" for entity, _ in locks},
     )
 
     cases = [
@@ -135,10 +156,10 @@ def main(path):
             [
                 f"{names[0]} open",
                 f"{names[1]} open",
-                "the front door is unlocked",
                 "the garage door is open",
                 "the alarm is disarmed",
-            ],
+            ]
+            + [f"{phrase} is unlocked" for _, phrase in locks],
         ),
         # A contact that is neither on nor off is reported as it reads,
         # rather than silently passing as shut.
@@ -191,6 +212,20 @@ def main(path):
             failures.append(f"{label}:\n  want {sorted(want)}\n  got  {sorted(got)}")
         else:
             print(f"ok  {label}: {got}")
+
+    # Every lock on its own: each must be reported by name when it is not
+    # locked, and only on entry -- ten minutes before leaving the owner is
+    # still inside and every door is open, so naming one then is noise.
+    for entity, phrase in locks:
+        unlocked = dict(shut, **{entity: "unlocked"})
+        got = render(template, "entry", unlocked, attrs, Alerts())
+        want = [f"{phrase} is unlocked"]
+        if got != want:
+            failures.append(f"lock {entity} on entry:\n  want {want}\n  got  {got}")
+        got = render(template, "prearm", unlocked, attrs, Alerts())
+        if got != []:
+            failures.append(f"lock {entity} on prearm:\n  want []\n  got  {got}")
+    print(f"ok  all {len(locks)} locks reported by name on entry, silent on prearm")
 
     # Every contact must be able to reach the list, not just the two above.
     for contact in contacts:
