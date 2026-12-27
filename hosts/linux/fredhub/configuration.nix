@@ -62,9 +62,32 @@ in
       ollamaPackage = unstablePkgs.ollama-rocm;
       openwebPackage = unstablePkgs.open-webui;
       host = "0.0.0.0";
+      # Benchmarked on this host, generation throughput as the median of
+      # three 256-token passes, each model resident and measured alone:
+      #
+      #   gemma4:latest  91.6 tok/s    6.6 GB   131072 ctx
+      #   qwen3.6:latest 90.7 tok/s     22 GB   262144 ctx
+      #   qwen4:latest   53.5 tok/s     36 GB  1048576 ctx
+      #   gemma4:12b     49.3 tok/s    8.0 GB   262144 ctx
+      #   qwen3.8:latest 25.2 tok/s     17 GB   262144 ctx
+      #
+      # qwen3.8 is two releases newer than qwen3.6 and the slowest model
+      # measured, because it is dense where the qwen3.6/qwen4 pair are MoE
+      # with ~3B active parameters. This box reads weights over unified
+      # memory at roughly 256 GB/s, so a dense 27B at Q4 is bandwidth-bound
+      # near 256/17 ~= 15 tok/s. Newness is not an upgrade here, which is
+      # why nothing auto-adopts a new model family.
+      #
+      # qwen4 earns its 41% speed cost as the long-context option: it is the
+      # only model here trained past 262144, and verified to serve its full
+      # 1048576 window on this host (28.2 GiB of KV cache, all 42 layers on
+      # the GPU). It is also 36 GB, so this is the only host that can hold
+      # it -- maranello's 24 GiB card cannot, which is why that host's list
+      # stays at the two fast models.
       models = [
         "qwen3.6:latest"
         "gemma4:latest"
+        "qwen4:latest"
       ];
     };
   };

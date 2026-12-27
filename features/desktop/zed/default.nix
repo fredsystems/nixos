@@ -242,6 +242,20 @@ in
                     supports_thinking = true;
                     supports_images = true;
                   }
+                  # Deliberately 262144 rather than the 1048576 this model is
+                  # trained for. fredhub serves 262144 by default, and a
+                  # request for the full window makes it allocate 28.2 GiB of
+                  # KV cache -- fine on demand, but not something every Zed
+                  # request should trigger. Ask for more per request when a
+                  # job actually needs it.
+                  {
+                    name = "qwen4:latest";
+                    display_name = "Qwen 4, long context (FredHub)";
+                    max_tokens = 262144;
+                    supports_tools = true;
+                    supports_thinking = true;
+                    supports_images = true;
+                  }
                 ];
               };
             };
