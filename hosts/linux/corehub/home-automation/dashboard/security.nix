@@ -11,6 +11,120 @@ let
   noAction = {
     action = "none";
   };
+
+  scheduleState = "sensor.vacation_schedule_state";
+  startAt = "input_datetime.vacation_start";
+  endAt = "input_datetime.vacation_end";
+
+  # Shown only while the schedule is in (or out of) a given state. A sections
+  # view takes `visibility` on the card itself, so this needs no conditional
+  # wrapper (which would hold a grid cell of its own even when hidden). The
+  # frontend's state condition takes state_not, so the Cancel button is one
+  # card for both pending and active rather than two.
+  whenIs =
+    state: card:
+    card
+    // {
+      visibility = [
+        {
+          condition = "state";
+          entity = scheduleState;
+          inherit state;
+        }
+      ];
+    };
+
+  whenIsNot =
+    state_not: card:
+    card
+    // {
+      visibility = [
+        {
+          condition = "state";
+          entity = scheduleState;
+          inherit state_not;
+        }
+      ];
+    };
+
+  # A card that is only a button: presses an input_button (../vacation.nix).
+  pressButton = primary: icon: icon_color: entity: {
+    type = "custom:mushroom-template-card";
+    inherit primary icon icon_color;
+    tap_action = {
+      action = "perform-action";
+      perform_action = "input_button.press";
+      target.entity_id = entity;
+    };
+  };
+
+  # "now", "in 25 minutes", "in 4 hours", "in 3 days", from a number of
+  # seconds. ../vacation.nix says the same thing in its pushes; a dashboard
+  # card cannot read that module's templates, so the wording lives in both.
+  # The opening tag has no left-trim dash on purpose: this is interpolated
+  # mid-sentence, and {%- would eat the space before it.
+  soon = secs: ''
+    {% if ${secs} < 60 %}now
+    {%- elif ${secs} < 5400 %}in {{ (${secs} / 60) | round | int }} minutes
+    {%- elif ${secs} < 172800 %}in {{ (${secs} / 3600) | round | int }} hours
+    {%- else %}in {{ (${secs} / 86400) | round | int }} days
+    {%- endif -%}'';
+
+  # The planner (../vacation.nix). One region with three faces, keyed on
+  # sensor.vacation_schedule_state. The pickers are always the live helpers,
+  # so there is no draft to add and commit: while idle they hold a proposal
+  # that ../vacation.nix keeps fresh, Save freezes it, and after that editing
+  # a picker edits the vacation itself (owner, 2026-12-27).
+  vacation = [
+    {
+      type = "heading";
+      heading = "Vacation";
+      icon = "mdi:bag-suitcase";
+    }
+    {
+      type = "markdown";
+      content = ''
+        {%- set st = states('${scheduleState}') -%}
+        {%- set s = as_datetime(states('${startAt}')) -%}
+        {%- set e = as_datetime(states('${endAt}')) -%}
+        {%- set fmt = '%a %-d %b, %H:%M' -%}
+        {%- set left = (state_attr('${startAt}', 'timestamp') or 0) - as_timestamp(now()) -%}
+        {%- if st == 'active' -%}
+        **On vacation.** Started {{ s.strftime(fmt) if s else 'at an unknown time' }}, back {{ e.strftime(fmt) if e else 'at a time not set' }}.
+
+        Arriving home ends it. The return time still drives the return-day mop, so move it if you are delayed.
+        {%- elif st == 'pending' -%}
+        **Vacation pending:** {{ s.strftime(fmt) if s else 'not set' }} to {{ e.strftime(fmt) if e else 'not set' }}.
+
+        It starts ${soon "left"}, once you have been away for 5 minutes. You get the readiness check 10 minutes before.
+        {%- else -%}
+        **No vacation pending.** The times below default to 30 minutes from now, and 24 hours after that; change either, then Save.
+        {%- endif -%}'';
+    }
+    # Before it starts, both halves move. Once it is running, the start is
+    # history and only the return time is still worth editing.
+    (whenIsNot "active" {
+      type = "entities";
+      entities = [
+        startAt
+        endAt
+      ];
+    })
+    (whenIs "active" {
+      type = "entities";
+      entities = [ endAt ];
+    })
+    (whenIs "idle" (
+      pressButton "Save vacation" "mdi:content-save-check" "green" "input_button.vacation_save"
+    ))
+    (whenIsNot "idle" (
+      pressButton
+        "{{ 'End vacation now' if is_state('${scheduleState}', 'active') else 'Cancel vacation' }}"
+        "mdi:calendar-remove"
+        "red"
+        "input_button.vacation_cancel"
+    ))
+  ];
 in
 {
   view = {
@@ -57,12 +171,6 @@ in
             entity = "input_select.house_mode";
             icon = "mdi:home-account";
           }
-          # When the owner is back; the return-day mop and the readiness
-          # check read it (../vacation.nix).
-          {
-            type = "entities";
-            entities = [ "input_datetime.vacation_return" ];
-          }
           # Today's presence simulation (../presence-simulation.nix), which
           # drives the lights only on Vacation.
           {
@@ -81,6 +189,10 @@ in
               {%- endfor %}'';
           }
         ];
+      }
+      {
+        type = "grid";
+        cards = vacation;
       }
       {
         type = "grid";

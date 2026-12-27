@@ -1,12 +1,14 @@
 # Plan 15: Vacation mode
 
-- **Status:** in progress (activated 2026-12-18; the owner leaves within
-  a week of that). 15.1-15.8 done on the branch; 15.9, the deploy, waits
-  for the owner. Completes ahead of Plans 11 and 14, as 12, 13, 16 and
-  17 did, by the owner's decision (2026-12-18); see "Execution model".
+- **Status:** in progress (activated 2026-12-18). 15.1-15.9 done, and
+  the first trip ran 2026-12-23 to 2026-12-26. 15.10, the scheduled
+  start it prompted, is in review. Completes ahead of Plans 11 and 14,
+  as 12, 13, 16 and 17 did, by the owner's decision (2026-12-18); see
+  "Execution model".
 - **Depends on:** Plan 06 (house mode) and Plan 13 (lights off on
   leaving).
-- **Branch:** `feat/vacation-mode`, one PR for 15.1-15.9.
+- **Branch:** `feat/vacation-mode`, one PR for 15.1-15.9;
+  `feat/vacation-schedule` for 15.10.
 
 ## Goal
 
@@ -139,7 +141,8 @@ Settled in planning:
     Night still locks, closes and arms.
 - **The return date is `input_datetime.vacation_return`** (date and
   time). It drives the return-day mop and the readiness check. It does
-  not end Vacation; arriving home does.
+  not end Vacation; arriving home does. *Superseded by 15.10: the pair
+  `input_datetime.vacation_start` and `input_datetime.vacation_end`.*
 - **Plain Away is unchanged.** Its evening pair stays on until after
   midnight, which does not match an owner who is asleep by 19:45. That
   is noted here but out of scope.
@@ -249,7 +252,7 @@ What:
   - `binary_sensor.vacation_mode`, a template that is on when the mode
     is Vacation.
   - `input_datetime.vacation_return`, with date and time and no
-    `initial`.
+    `initial`. Renamed to `vacation_end` by 15.10.
 
 Verification:
 
@@ -508,7 +511,82 @@ branch changes. Then:
 - Choose Home, which ends the mute.
 - **For the trip:** Vacation arms the indoor cameras and the door pushes
   at once, so choose it after leaving the house (Away turns to Vacation
-  from the phone), or expect his own exit to push.
+  from the phone), or expect his own exit to push. *15.10 replaced this
+  with a scheduled start.*
 - After he leaves for the trip, arriving home ends Vacation.
 
 Verification: the list above.
+
+Done. The trip ran 2026-12-23 13:20 to 2026-12-26 15:11.
+
+### 15.10 -- A scheduled start, after the first trip
+
+Scope: `vacation.nix`, `dashboard/security.nix`, two references in
+`ecovacs/default.nix`.
+
+**Why.** The first trip worked, but showed two things (owner,
+2026-12-27):
+
+- **The return date was stale.** At the 12-23 restart
+  `input_datetime.vacation_return` restored to `2026-12-18 00:00`, the
+  day the helper was built. The owner noticed and fixed it by hand; had
+  he not, the readiness check would have said so and the return-day mop
+  would have been wrong. A single helper holding whatever was last used
+  has no idle state to show.
+- **Choosing Vacation by hand is the step most likely to be missed.** He
+  left at 12:58, `house_mode_leave` set Away at 13:03, and Vacation was
+  selected at 13:20 -- 17 minutes in plain Away, and only because he
+  remembered.
+
+**What.**
+
+- **A window, not a return date:** `input_datetime.vacation_start` and
+  `input_datetime.vacation_end` (`vacation_return` renamed; no entity
+  registry entry to clean up, since YAML helpers have no unique ID).
+- **Three states**, as `sensor.vacation_schedule_state`: `idle`,
+  `pending`, `active`. Active is the house mode itself, so there is no
+  second source of truth for "on vacation"; `input_boolean.vacation_scheduled`
+  is the only writable bit.
+- **A live proposal while idle.** `vacation_defaults_refresh` keeps the
+  pair at start now + 30 minutes, end start + 24 hours. The two halves
+  have independent rules, so neither throws away the other's edit: the
+  start is time-critical (it has to leave enough time to get out of the
+  house) and is rewritten once it is under 20 minutes away; the end is
+  only a suggestion and is rewritten solely when it no longer follows the
+  start. That is what lets the pickers be the live helpers with no draft
+  to add and commit. The one edit the refresh overrides is a start under
+  20 minutes, which `vacation_save` already serves better by treating a
+  start already due as "I am leaving now".
+- **`input_button.vacation_save`** freezes the window; it rejects one
+  whose end does not follow its start or has already passed. A start
+  already due is not an error -- it means "I am leaving now".
+- **`input_button.vacation_cancel`** clears the schedule, and ends a
+  running Vacation (to Home if the owner is home, otherwise Away).
+- **`vacation_activate`** arms at the start, but only once the mode is
+  Away: `house_mode_leave` already debounces 5 minutes outside the home
+  zone, so that is not duplicated. Still home at the start time leaves
+  the schedule pending and arms on leaving instead, with one push saying
+  so.
+- **`vacation_prearm`** pushes 10 minutes before the start with the
+  readiness report and, leading it, whether the start would fail. Saved
+  with less lead than that, the warning goes out on the Save instead,
+  because the time trigger only registers a listener for a time still in
+  the future.
+- **One readiness check, two phases.** `script.vacation_readiness` takes
+  a `phase` of `prearm` or `entry` and returns its findings. The lock,
+  the garage and the alarm are only checked on `entry`: ten minutes
+  before leaving the owner is still inside, so naming any of them would
+  be noise on every trip.
+- **The Security tab** gains a Vacation section with three faces keyed
+  on the state sensor, using per-card `visibility`. Before the start
+  both halves are editable; once it is running, only the return time is.
+
+Verification:
+
+- `.#checks.x86_64-linux.home-assistant-templates`, which caught a
+  nested `{{ }}` in the shared problems expression.
+- Every new trigger, condition and action list, and the script,
+  validated against Home Assistant 2026.12.3's own schemas.
+- The pushes and the dashboard summary rendered under fake states, which
+  caught `{%-` eating the space in "It starts ...".
+- `scripts/impacted-hosts.sh --os linux --eval`: corehub only, clean.

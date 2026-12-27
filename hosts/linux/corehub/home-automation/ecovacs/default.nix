@@ -107,7 +107,7 @@ in
       # At 09:00, vacuum and mop: one pass Monday to Saturday, two on Sunday.
       # On Vacation, vacuum only, one pass: the cat is alone with it, and a
       # mop that sits wet for days smells. On the day the owner is back
-      # (./vacation.nix's input_datetime.vacation_return), if he is back
+      # (../vacation.nix's input_datetime.vacation_end), if he is back
       # after 10:00, the normal vacuum and mop instead.
       config.automation = [
         {
@@ -133,7 +133,7 @@ in
             {
               variables = {
                 back_today = ''
-                  {%- set r = states('input_datetime.vacation_return') -%}
+                  {%- set r = states('input_datetime.vacation_end') -%}
                   {{ r[:10] == now().strftime('%Y-%m-%d') and r[11:16] >= '10:00' }}'';
                 mop = "{{ not (${onVacation}) or back_today }}";
                 work_mode = "{{ 'vacuum_and_mop' if mop else 'vacuum' }}";
