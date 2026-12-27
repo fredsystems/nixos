@@ -2151,6 +2151,21 @@
           ${python}/bin/python3 -m unittest -v test_associations 2>&1
           touch $out
         '';
+      # The planning and validation of modules/services/zwave-js-lock-codes,
+      # which decide every change it makes to a lock. A wrong answer there is
+      # a door that will not open, or one that still opens for a code that was
+      # meant to be gone, so this is the check that matters most in that
+      # module.
+      zwave-js-lock-codes =
+        let
+          python = pkgs.python3.withPackages (ps: [ ps.websockets ]);
+        in
+        pkgs.runCommand "zwave-js-lock-codes-test" { } ''
+          cp ${../../modules/services/zwave-js-lock-codes/lock_codes.py} lock_codes.py
+          cp ${../../modules/services/zwave-js-lock-codes/test_lock_codes.py} test_lock_codes.py
+          ${python}/bin/python3 -m unittest -v test_lock_codes 2>&1
+          touch $out
+        '';
       # nvrhub's house watchdog (hosts/linux/nvrhub/house-watchdog), built
       # with nvrhub's nixpkgs.
       house-watchdog = self.nixosConfigurations.nvrhub.pkgs.testers.runNixOSTest {

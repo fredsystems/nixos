@@ -56,6 +56,13 @@ in
               laundry room door is unlocked".
             '';
           };
+          nodeId = lib.mkOption {
+            type = lib.types.ints.positive;
+            description = ''
+              The lock's Z-Wave node ID, for the things that talk to
+              zwave-js-server rather than to Home Assistant.
+            '';
+          };
         };
       }
     );
@@ -67,14 +74,27 @@ in
     '';
   };
 
+  imports = [ ../../../../modules/services/zwave-js-lock-codes ];
+
   config = {
-    homeAutomation.locks = lib.concatMap (
-      d:
-      map (e: {
-        inherit (e) entityId;
-        label = lib.toLower d.name;
-      }) (lib.filter (e: e.domain == "lock") d.entities)
-    ) config.services.home-assistant-reconciler.devices;
+    homeAutomation.locks =
+      lib.concatMap
+        (
+          d:
+          map (e: {
+            inherit (e) entityId;
+            label = lib.toLower d.name;
+            # The reconciler matches a Z-Wave device by "<home id>-<node id>",
+            # which is the only place the node ID appears once ./devices.nix has
+            # built the table.
+            nodeId = lib.toInt (lib.last (lib.splitString "-" (lib.last d.identifier)));
+          }) (lib.filter (e: e.domain == "lock") d.entities)
+        )
+        (
+          lib.filter (
+            d: lib.head d.identifier == "zwave_js"
+          ) config.services.home-assistant-reconciler.devices
+        );
 
     assertions = [
       {
@@ -82,6 +102,27 @@ in
         message = "corehub locks.nix: ${unlockOnArrival} is unlocked on arrival but is not a declared lock.";
       }
     ];
+
+    # The codes that open the doors, as one declared list rather than as
+    # whatever was typed into each keypad (owner, 2026-12-27). Every lock gets
+    # the same codes, so removing one from the secret removes it from every
+    # door. The codes live in the sops secret, never in the Nix store.
+    #
+    # prune stays off until the secret is known to name every code in use:
+    # with it on, a code that is on a lock but missing from the list is
+    # cleared, which is the right end state but the wrong first run.
+    services.zwave-js-lock-codes = {
+      enable = true;
+      nodes = map (l: l.nodeId) cfg.locks;
+      codesFile = config.sops.secrets."home-assistant/lock_codes".path;
+      prune = false;
+    };
+
+    sops.secrets."home-assistant/lock_codes" = {
+      sopsFile = ../../../../modules/secrets/home-automation/home-assistant.yaml;
+      owner = "zwave-js-lock-codes";
+      restartUnits = [ "zwave-js-lock-codes.service" ];
+    };
 
     services.home-assistant.config.automation = [
       {
