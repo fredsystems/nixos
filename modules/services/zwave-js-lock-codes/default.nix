@@ -66,7 +66,12 @@ in
     };
 
     codesFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      # externalPath, not path: a Nix *path value* survives the assertion
+      # below, because toString reports where it came from, and is then
+      # copied into the store world-readable by the interpolation in
+      # ExecStart. externalPath (absolute, inStore = false) rejects a path
+      # value outright while still taking the runtime string sops hands over.
+      type = lib.types.nullOr lib.types.externalPath;
       default = null;
       example = lib.literalExpression ''config.sops.secrets."home-automation/lock-codes".path'';
       description = ''
@@ -105,11 +110,12 @@ in
         assertion = cfg.nodes != [ ];
         message = "services.zwave-js-lock-codes: no lock node IDs are declared.";
       }
-      # A literal path, or a string of JSON, would be copied into the Nix
-      # store, which is world-readable: the codes would be published to every
-      # user on the host and to every machine the closure is pushed to. Only
-      # a path produced at run time -- a sops secret under /run/secrets --
-      # keeps them off disk in the clear.
+      # Defence in depth behind externalPath: that rejects a path value, this
+      # rejects a *string* that already names a store path, such as one the
+      # caller built with "${./codes.json}". Either way the codes would be
+      # published to every user on the host and every machine the closure is
+      # pushed to. Only a path produced at run time -- a sops secret under
+      # /run/secrets -- keeps them off disk in the clear.
       {
         assertion = !(lib.hasPrefix builtins.storeDir (toString cfg.codesFile));
         message = ''

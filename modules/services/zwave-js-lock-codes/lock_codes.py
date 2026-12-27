@@ -85,12 +85,25 @@ def validate(codes, slots=None, min_length=MIN_LENGTH, max_length=MAX_LENGTH):
             raise LockCodeError(f"slot {number}: needs a code")
         code = entry["code"]
         name = entry.get("name") or f"slot {number}"
-        if not isinstance(code, str) or not code.isdigit():
-            raise LockCodeError(f"slot {number} ({name}): the code must be digits")
+        # "slot 3 (fred)" when it is named, plain "slot 3" when it is not,
+        # rather than "slot 3 (slot 3)".
+        label = f"slot {number}" if name == f"slot {number}" else f"slot {number} ({name})"
+        # isascii as well as isdigit: str.isdigit() is true of "\u00b2" and of
+        # every other Unicode digit, none of which is a key on a keypad. A
+        # code is sent to the lock as ASCII, so a declaration holding one of
+        # those would pass here and fail at the lock -- after a prune.
+        if not isinstance(code, str) or not (code.isascii() and code.isdigit()):
+            raise LockCodeError(f"{label}: the code must be ASCII digits")
         if not min_length <= len(code) <= max_length:
             raise LockCodeError(
-                f"slot {number} ({name}): the code is {len(code)} digits, "
+                f"{label}: the code is {len(code)} digits, "
                 f"the lock takes {min_length} to {max_length}"
+            )
+        # "1" and "01" are the same slot. Taking the last silently drops a
+        # code the declaration asks for, and nothing downstream could tell.
+        if number in parsed:
+            raise LockCodeError(
+                f"slot {number} is declared twice (as {slot!r} and another spelling of it)"
             )
         parsed[number] = {"name": name, "code": code}
     duplicates = {}
@@ -249,55 +262,80 @@ async def limits(server, node):
     )
 
 
-async def apply(server, nodes, codes, prune=False, dry_run=False):
-    """Make every declared lock hold exactly the declared codes."""
+async def apply_node(server, node, codes, prune=False, dry_run=False):
+    """Make one lock hold exactly the declared codes. Returns the changes."""
     changes = 0
     verb = "would " if dry_run else ""
-    for node in sorted(nodes):
-        slots = await server.cc(node, "getUsersCount")
-        if not slots:
-            raise LockCodeError(f"node {node} reports no user code slots; is it a lock?")
-        low, high = await limits(server, node)
-        wanted = validate(codes, slots, low, high)
-        held = await read_slots(server, node, slots_to_read(slots, wanted, prune))
+    slots = await server.cc(node, "getUsersCount")
+    if not slots:
+        raise LockCodeError(f"node {node} reports no user code slots; is it a lock?")
+    low, high = await limits(server, node)
+    wanted = validate(codes, slots, low, high)
+    held = await read_slots(server, node, slots_to_read(slots, wanted, prune))
 
-        # A slot in one of the states this does not set was put there by other
-        # means -- a keypad, or an app -- so say so plainly. It is still
-        # access, so prune does clear it; the clear line below reports that.
-        for slot, entry in sorted(held.items()):
-            status = entry.get("status")
-            if status not in (AVAILABLE, ENABLED):
-                log.warning(
-                    "node %s slot %s: %s, which is not a state this sets",
-                    node,
-                    slot,
-                    STATUS_NAMES.get(status, status),
-                )
-
-        write, clear = plan(held, wanted, prune)
-        for slot in clear:
-            if not dry_run:
-                await server.cc(node, "clear", slot)
-            log.info("node %s slot %s: %sclear (undeclared)", node, slot, verb)
-            changes += 1
-        for slot in write:
-            if not dry_run:
-                await server.cc(node, "set", slot, ENABLED, wanted[slot]["code"])
-            log.info("node %s slot %s (%s): %sset", node, slot, wanted[slot]["name"], verb)
-            changes += 1
-
-        if dry_run or not (write or clear):
-            continue
-        # Read back the slots that were touched, over what was already read.
-        # A lock that acknowledges a Set and stores nothing is the failure
-        # this exists to catch, and nothing else reveals it.
-        held.update(await read_slots(server, node, sorted(set(write) | set(clear))))
-        still_write, still_clear = plan(held, wanted, prune)
-        if still_write or still_clear:
-            raise LockCodeError(
-                f"node {node}: slots still differ after applying "
-                f"(to set {still_write}, to clear {still_clear})"
+    # A slot in one of the states this does not set was put there by other
+    # means -- a keypad, or an app -- so say so plainly. It is still access,
+    # so prune does clear it; the clear line below reports that.
+    for slot, entry in sorted(held.items()):
+        status = entry.get("status")
+        if status not in (AVAILABLE, ENABLED):
+            log.warning(
+                "node %s slot %s: %s, which is not a state this sets",
+                node,
+                slot,
+                STATUS_NAMES.get(status, status),
             )
+
+    write, clear = plan(held, wanted, prune)
+    for slot in clear:
+        if not dry_run:
+            await server.cc(node, "clear", slot)
+        log.info("node %s slot %s: %sclear (undeclared)", node, slot, verb)
+        changes += 1
+    for slot in write:
+        if not dry_run:
+            await server.cc(node, "set", slot, ENABLED, wanted[slot]["code"])
+        log.info("node %s slot %s (%s): %sset", node, slot, wanted[slot]["name"], verb)
+        changes += 1
+
+    if dry_run or not (write or clear):
+        return changes
+    # Read back the slots that were touched, over what was already read. A
+    # lock that acknowledges a Set and stores nothing is the failure this
+    # exists to catch, and nothing else reveals it.
+    held.update(await read_slots(server, node, sorted(set(write) | set(clear))))
+    still_write, still_clear = plan(held, wanted, prune)
+    if still_write or still_clear:
+        raise LockCodeError(
+            f"node {node}: slots still differ after applying "
+            f"(to set {still_write}, to clear {still_clear})"
+        )
+    return changes
+
+
+async def apply(server, nodes, codes, prune=False, dry_run=False):
+    """Make every declared lock hold exactly the declared codes.
+
+    One unreachable lock does not stop the others. A deadbolt with a flat
+    battery would otherwise hold every other door at its old codes -- and with
+    prune on, that includes keeping a code that was meant to be revoked. Every
+    lock is attempted; the run still fails afterwards, so the unit retries and
+    the failure is not quietly swallowed.
+    """
+    changes = 0
+    failed = []
+    for node in sorted(nodes):
+        try:
+            changes += await apply_node(server, node, codes, prune, dry_run)
+        except LockCodeError as err:
+            log.error("node %s: %s", node, err)
+            failed.append(node)
+    if failed:
+        others = "; the rest did" if len(failed) < len(nodes) else ""
+        raise LockCodeError(
+            f"{len(failed)} of {len(nodes)} locks did not take the declaration: "
+            f"{failed}{others} (see the errors above)"
+        )
     return changes
 
 
