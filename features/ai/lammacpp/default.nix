@@ -334,6 +334,26 @@ in
               "PORT=${toString cfg.webuiPort}"
             ]
             ++ lib.optionals cfg.webSearch.enable [
+              # Without this, none of the settings below take effect. Open
+              # WebUI treats its environment as *seed* values for a config
+              # table in its own database: a key absent from the table is
+              # written from the environment on startup, and a key already
+              # present wins over it forever after. This instance was first
+              # started in July 2026, long before any of these variables
+              # existed here, so `web.search.enable` had already been stored
+              # as false and no amount of setting ENABLE_WEB_SEARCH could
+              # move it. Turning persistence off makes the environment
+              # authoritative on every start, which is the behaviour a
+              # declaratively configured host wants in the first place.
+              #
+              # The cost is that the admin settings UI stops having a
+              # durable effect, since the environment now wins. That is
+              # cheap here: of the 487 keys in that table, every one holds
+              # the default it was seeded with, either at install or when a
+              # later version added the key -- nothing in this instance was
+              # ever configured by hand.
+              "ENABLE_PERSISTENT_CONFIG=false"
+
               "ENABLE_WEB_SEARCH=true"
               "WEB_SEARCH_ENGINE=searxng"
               "SEARXNG_QUERY_URL=${cfg.webSearch.queryUrl}"
