@@ -23,8 +23,6 @@
 #   github_email     – GitHub email string
 #   agentNodes       – list of monitoring-agent hostnames
 #   agentScrapeMap   – attrset of hostname → scrape address
-#   desktopNodes     – list of desktop hostnames
-#   desktopScrapeMap – attrset of desktop hostname → scrape address
 #
 # Per-host arguments (all optional — defaults shown):
 #
@@ -50,8 +48,6 @@
   github_email,
   agentNodes,
   agentScrapeMap,
-  desktopNodes,
-  desktopScrapeMap,
   ...
 }:
 {
@@ -136,8 +132,6 @@ let
           inherit
             agentNodes
             agentScrapeMap
-            desktopNodes
-            desktopScrapeMap
             ;
         };
         catppuccinWallpapers = self.packages.${system}.catppuccin-wallpapers;

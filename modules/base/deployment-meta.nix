@@ -275,8 +275,8 @@ in
     }) cfg.criticalProcesses;
 
     # Unlike the assertion above, a missing scrapeAddress does not break
-    # eval -- it just means flake.nix's agentScrapeMap/desktopScrapeMap
-    # (see the "Monitoring topology" section of flake.nix) fall back to
+    # eval -- it just means flake.nix's agentScrapeMap
+    # (see the "Monitoring topology" section of flake.nix) falls back to
     # "<attr>.local" for this node, where <attr> is the nixosConfigurations
     # attribute name (flake.nix:319/334) -- NOT config.networking.hostName.
     # The two are not guaranteed to match (a mismatch already caused a real

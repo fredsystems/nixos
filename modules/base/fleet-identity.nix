@@ -59,17 +59,9 @@
         description = "Monitoring-agent host name -> address Prometheus scrapes.";
       };
 
-      desktopNodes = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Desktop host names participating in the monitoring topology.";
-      };
-
-      desktopScrapeMap = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
-        default = { };
-        description = "Desktop host name -> address Prometheus scrapes.";
-      };
+      # No desktopNodes / desktopScrapeMap. Both desktops push their node
+      # metrics via Alloy remote_write instead of being scraped, so there is no
+      # desktop address for the master to hold. See the note in flake.nix.
     };
 
     catppuccinWallpapers = lib.mkOption {
