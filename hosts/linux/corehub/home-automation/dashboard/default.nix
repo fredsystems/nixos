@@ -87,12 +87,17 @@ let
       inherit entity;
     };
 
+  # Every deadbolt, from ../devices.nix.
+  lockIds = lib.concatMap (
+    d: map (e: e.entityId) (lib.filter (e: e.domain == "lock") d.entities)
+  ) reconciler.devices;
+
   # Never a toggle here: a stray tap must not start the disposal or unlock
-  # the door.
+  # a door.
   stateOnly = [
     "switch.garbage_disposal"
-    "lock.front_door"
-  ];
+  ]
+  ++ lockIds;
 
   # A Z-Wave load's card: dimmers and fans as sliders, the rest as switches.
   # A switch wrapped as a light is hidden; its light is in reconciler.entities.
@@ -339,7 +344,9 @@ let
                 hold_action = toSecurity;
                 double_tap_action = toSecurity;
               })
-              (chip "entity" "lock.front_door" { })
+            ]
+            ++ map (id: chip "entity" id { }) lockIds
+            ++ [
               (chip "entity" "cover.garage_door" { })
               (chip "weather" "weather.main_floor" {
                 show_conditions = true;

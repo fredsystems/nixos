@@ -16,6 +16,12 @@ let
   startAt = "input_datetime.vacation_start";
   endAt = "input_datetime.vacation_end";
 
+  # Every deadbolt, from ../devices.nix: a lock added there gets a card and a
+  # logbook row here without editing this file.
+  lockIds = lib.concatMap (
+    d: map (e: e.entityId) (lib.filter (e: e.domain == "lock") d.entities)
+  ) reconciler.devices;
+
   # Shown only while the schedule is in (or out of) a given state. A sections
   # view takes `visibility` on the card itself, so this needs no conditional
   # wrapper (which would hold a grid cell of its own even when hidden). The
@@ -155,11 +161,13 @@ in
             hold_action = noAction;
             double_tap_action = noAction;
           }
-          {
-            type = "custom:mushroom-lock-card";
-            entity = "lock.front_door";
-            secondary_info = "last-changed";
-          }
+        ]
+        ++ map (id: {
+          type = "custom:mushroom-lock-card";
+          entity = id;
+          secondary_info = "last-changed";
+        }) lockIds
+        ++ [
           {
             type = "custom:mushroom-cover-card";
             entity = "cover.garage_door";
@@ -287,7 +295,9 @@ in
             hours_to_show = 24;
             target.entity_id = [
               "alarm_control_panel.alarm_panel"
-              "lock.front_door"
+            ]
+            ++ lockIds
+            ++ [
               "cover.garage_door"
               "binary_sensor.doorbell_visitor"
               "input_select.house_mode"
