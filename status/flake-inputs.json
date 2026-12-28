@@ -77,19 +77,8 @@
       },
       "locked_rev": "729d601663ad789c4974c2f9bce679996009d370",
       "upstream_rev": "39604eef91b7c22bd0d0757828b426a881e8d818"
-    },
-    "nixpkgs-kernel": {
-      "bases": {
-        "linux": "59b9de30a2bf0654061b019e80966fa9a74669070b5f07d996e8e073851a26e4"
-      },
-      "classified_at": "2026-12-28T00:32:37Z",
-      "kinds": {
-        "linux": "source"
-      },
-      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
-      "upstream_rev": "31b54f730299a4bcc7f1e5649df6b041712fe604"
     }
   },
-  "planned_at": "2026-12-28T07:17:41Z",
+  "planned_at": "2026-12-28T08:17:55Z",
   "version": 1
 }
