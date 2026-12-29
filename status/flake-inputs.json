@@ -3,9 +3,9 @@
     "airframes-desktop": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -16,9 +16,9 @@
     "beast-compare": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -29,9 +29,9 @@
     "freminal-bot": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,11 +41,13 @@
     },
     "home-manager": {
       "bases": {
-        "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7"
+        "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "0b8ed64e63c69c08426845e583ea89c4f117bb5f",
       "upstream_rev": "20766afc95ef131102f8711d0f8f3b36afcb716d"
@@ -53,9 +55,9 @@
     "home-manager-stable": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -66,9 +68,9 @@
     "lan-mouse": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -79,9 +81,9 @@
     "niri": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -92,9 +94,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "f58a785240c031fcab09a55fcc08f84f2a9483331d36fe250d34742ce4c905d7",
-        "linux": "d7dde26f3e22258c9b9c7248d40340e819b4e47477196df7af45680315792163"
+        "linux": "8824c6fc5640a296db4e83b779a957bfd334ac20559444c6ef8f35460023aa95"
       },
-      "classified_at": "2026-12-29T20:24:41Z",
+      "classified_at": "2026-12-29T20:34:39Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
