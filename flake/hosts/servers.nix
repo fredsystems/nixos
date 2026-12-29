@@ -49,7 +49,10 @@
         };
       }
     ];
-    targetHost = "fredclausen.com";
+    # The tailnet name, not fredclausen.com, so sshd does not have to be open to
+    # the internet for deploys to work. Whatever deploys this node has to be on
+    # the tailnet itself. A name rather than the address, to survive a re-IP.
+    targetHost = "fredvps.tailc21fc7.ts.net";
     targetPort = 2269;
     tags = [ "vps" ];
   };
