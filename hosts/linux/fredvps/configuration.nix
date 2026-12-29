@@ -792,6 +792,20 @@ in
       ports = [ 2269 ];
       # Tailnet only; see networking.firewall above.
       openFirewall = false;
+
+      # Keys only, so that reopening the port by accident does not also reopen
+      # password guessing. Per-address banning did not stop that: the run on
+      # 2026-12-29 made one guess per address, so each ban came too late.
+      #
+      # Both settings are needed. With only PasswordAuthentication off, PAM
+      # still accepts a password through keyboard-interactive.
+      #
+      # An account without an authorized key (currently nik) cannot log in over
+      # SSH at all. Hetzner's web console still takes a password.
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+      };
     };
 
     # Accept subnet routes advertised by corehub (192.168.31.0/24) so that
