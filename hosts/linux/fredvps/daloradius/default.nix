@@ -27,9 +27,11 @@
 #                       FreeRADIUS on every bump.
 #
 # Rolling back an upgrade is the previous source.json plus restoring only
-# daloRADIUS's own tables (operators*, userinfo) from the dump: FreeRADIUS has
-# kept writing radacct and radpostauth since, and those migrations only add
-# indexes there.
+# daloRADIUS's own tables (operators*, userinfo) and daloradius_migrations from
+# the dump. Without the last, the restored tables predate migrations that are
+# still recorded as applied, and the next upgrade would skip them. Leave the
+# rest: FreeRADIUS has kept writing radacct and radpostauth since, and those
+# migrations only add indexes there.
 let
   inherit (import ../nginx-harden.nix) hardenPhpVhost;
 
