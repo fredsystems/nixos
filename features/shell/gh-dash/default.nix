@@ -14,23 +14,17 @@ let
   # Override the `o` keybind in both views with a fully detached opener:
   # setsid + redirect both streams to /dev/null so nothing can leak back.
   #
-  # FIXME(gh-dash-829): This whole `keybindings` override is a WORKAROUND, not
-  # a fix.
-  #   - issue:  https://github.com/dlvhdr/gh-dash/issues/829
-  #   - PR:     https://github.com/dlvhdr/gh-dash/pull/861
-  #   - commit: ae6e94aeadead9bdea3fac14d139a2adc3500d51 (merged 2026-05-23)
-  # The io.Discard patch above shipped in gh-dash v4.25.0 and we briefly
-  # reverted this workaround (PR #1942, commit e385adbf), but the fix did NOT
-  # actually resolve the corruption in practice -- stderr still leaks into
-  # the TUI on `o`. So we reinstated the setsid+redirect override until a
-  # real upstream fix lands.
+  # FIXME(gh-dash-829-browser-stderr): This whole `keybindings` override is a
+  # WORKAROUND, not a fix.
+  #   - issue: https://github.com/dlvhdr/gh-dash/issues/829
+  #   - https://github.com/dlvhdr/gh-dash/pull/861 (v4.25.0) did NOT fix it: we
+  #     reverted this override (PR #1942, commit e385adbf) and had to restore it.
+  #   - https://github.com/dlvhdr/gh-dash/pull/1002 (v4.28.1) targets the cause
+  #     #861 missed, cli/browser writing to its own stdout and stderr.
   #
-  # WHEN TO REVERT: no reliable upstream signal exists right now (the
-  # obvious commit-in-release check would falsely resolve on ae6e94a).
-  # The manifest entry is intentionally in the BLOCKED (`min_version: null`)
-  # state; fill in a real signal (new issue/PR + verified fix version)
-  # before dropping this block.
-  # See .github/workflows/track-upstream-fixes.yaml.
+  # Revert: once our pin has gh-dash >= 4.28.1, delete this and confirm by hand
+  # that the TUI stays clean on `o`. See
+  # .github/workflows/track-upstream-fixes.yaml.
   openDetached =
     url:
     "${lib.getExe' pkgs.util-linux "setsid"} -f "

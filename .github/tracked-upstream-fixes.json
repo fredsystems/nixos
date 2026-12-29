@@ -49,19 +49,20 @@
     {
       "id": "gh-dash-829-browser-stderr",
       "done": false,
-      "summary": "gh-dash leaks browser launcher stderr into the TUI (GTK theme warnings corrupt the display). Upstream io.Discard fix (PR #861 / commit ae6e94a, in v4.25.0) shipped but did NOT actually resolve the corruption in practice, so the local workaround has been reinstated.",
+      "summary": "gh-dash leaks browser launcher stderr into the TUI (GTK theme warnings corrupt the display). Upstream io.Discard fix (PR #861 / commit ae6e94a, in v4.25.0) shipped but did NOT actually resolve the corruption in practice, so the local workaround has been reinstated. A second fix, PR #1002 in v4.28.1, targets the cause #861 missed.",
       "repo": "dlvhdr/gh-dash",
       "check": "pkgs-min-version",
       "package": "gh-dash",
       "eval_host": "Daytona",
-      "min_version": null,
-      "upstream_pr": null,
+      "min_version": "4.28.1",
+      "upstream_pr": 1002,
       "tracking": [
         "https://github.com/dlvhdr/gh-dash/issues/829",
-        "https://github.com/dlvhdr/gh-dash/pull/861"
+        "https://github.com/dlvhdr/gh-dash/pull/861",
+        "https://github.com/dlvhdr/gh-dash/pull/1002"
       ],
       "workaround": "features/shell/gh-dash/default.nix -- `keybindings` block overriding the `o` key with a detached/silenced opener (search FIXME(gh-dash-829)).",
-      "revert_action": "BLOCKED. The obvious upstream signal (io.Discard patch ae6e94a in v4.25.0) was verified NOT to fix this in practice -- we reverted the workaround in PR #1942 / commit e385adbf and had to restore it. A `release-contains-commit` check on ae6e94a would falsely resolve immediately, so this entry is intentionally in the `pkgs-min-version` BLOCKED-by-null state (min_version=null, upstream_pr=null) and will never auto-resolve until a new signal is filed. TODO: file a new upstream issue documenting that PR #861 was insufficient, then update `tracking`, set `upstream_pr` to that new PR, and set `min_version` to the gh-dash release that actually carries the real fix. Only then revert the workaround (delete the `keybindings` block, `openDetached` helper, and `pkgs` arg from features/shell/gh-dash/default.nix), verify the TUI is clean on `o`, and set `done: true`."
+      "revert_action": "#861 (v4.25.0) did NOT fix this: we reverted in PR #1942 / commit e385adbf and had to restore the workaround. #1002 (merged 2026-12-24, first released in v4.28.1) explains why: go-gh falls back to cli/browser, which ignores the writers #861 set. Once our pin has gh-dash >= 4.28.1, delete the `keybindings` block, the `openDetached` helper and the `pkgs` arg from features/shell/gh-dash/default.nix, press `o` in the running TUI and confirm it stays clean, then set `done: true`. That manual check is required, given #861."
     },
     {
       "id": "nix-darwin-1817-toc-depth",
@@ -169,7 +170,7 @@
         "https://github.com/tiiuae/sbomnix/blob/main/src/sbomnix/package_meta.py"
       ],
       "workaround": "overlays/default.nix -- the `sbomnix` overlay applies overlays/sbomnix-recover-pinned-version-cpes.patch, adding a lowest-priority pname fallback in match_package_metadata_to_components() that carries over only the CPE, plus _retarget_cpe_version() in builder.py which rewrites the CPE version to the version actually present in the closure, strips nixpkgs-only revision suffixes (glibc 2.42-67 -> 2.42) and preserves an accurate CPE version/update split (bash 5.3p9 = version 5.3, update 9). See FIXME(sbomnix-pinned-version-cpe-drop). cve-scan.yaml additionally asserts a floor on the number of components carrying a CPE so a future regression fails loudly. Re-verified at sbomnix 1.9.0 (gate moved from 1.8.0): applies with small offsets, each hunk confirmed in the intended function, and on sdrhub it takes scannable components from 61 to 100, restoring CPEs for glibc, openssl, bash, curl, xz, zlib, sqlite and linux 6.18.54. 1.9.0's own new canonical-CPE mapping does not cover this: it only applies to components inferred when metadata cannot be loaded at all. Re-verified at sbomnix 1.10.0 (gate moved from 1.9.0): package_meta.py is byte-identical to 1.9.0 so the bug is still upstream; builder.py hunks only shifted, and the patch was regenerated against the 1.10.0 tree so it applies without fuzz.",
-      "revert_action": "No upstream issue is filed yet, so `min_version: null` keeps this BLOCKED (never falsely resolved) as a manual re-check reminder. File an upstream issue against tiiuae/sbomnix describing the path-only metadata match, then retarget this entry to `issue-closed` or to `pkgs-min-version` once a carrying release is known. To revert: run the pinned sbomnix against a host whose kernel version differs from `pkgs.linux` and confirm the emitted `linux` component carries a cpe matching the CLOSURE's version, not the attribute's; then delete overlays/sbomnix-recover-pinned-version-cpes.patch, drop it from the `patches` list along with its FIXME, confirm a manual workflow_dispatch CVE scan is green and the scannable-component assertion still passes, then set `done: true`. Keep that assertion regardless -- it guards the class of bug, not this instance."
+      "revert_action": "As of 2026-12-29 upstream main has reworked this matching since 1.10.0 (671200680 \"resolve package metadata in one identity-verified eval\", 398e6e5a3 \"use partial Nixpkgs CPE metadata in fallback\"); neither is released, and whether they fix this is untested, so test the next release WITHOUT the patch before regenerating it. No upstream issue is filed yet, so `min_version: null` keeps this BLOCKED (never falsely resolved) as a manual re-check reminder. File an upstream issue against tiiuae/sbomnix describing the path-only metadata match, then retarget this entry to `issue-closed` or to `pkgs-min-version` once a carrying release is known. To revert: run the pinned sbomnix against a host whose kernel version differs from `pkgs.linux` and confirm the emitted `linux` component carries a cpe matching the CLOSURE's version, not the attribute's; then delete overlays/sbomnix-recover-pinned-version-cpes.patch, drop it from the `patches` list along with its FIXME, confirm a manual workflow_dispatch CVE scan is green and the scannable-component assertion still passes, then set `done: true`. Keep that assertion regardless -- it guards the class of bug, not this instance."
     },
     {
       "id": "nixpkgs-536365-ld64-mac-notification-sys",
@@ -636,14 +637,17 @@
       "done": false,
       "summary": "hadolint 2.15.x resets its tracked shell to /bin/sh on every ARG/ENV, so RUNs after `SHELL [\"/bin/bash\", ...]` + ARG/ENV are shellchecked as POSIX sh and valid bash raises SC3054/SC3057/SC3060 false positives across the sdr-enthusiasts docker-* repos.",
       "repo": "hadolint/hadolint",
-      "check": "release-contains-commit",
-      "fix_commit": "474a6388b820a52e1c2b682e4b8731ce47b03ad4",
+      "check": "pkgs-min-version",
+      "package": "hadolint",
+      "eval_host": "Daytona",
+      "min_version": "2.16.0",
+      "upstream_pr": null,
       "tracking": [
         "https://github.com/hadolint/hadolint/issues/1257",
         "https://github.com/fredsystems/pre-commit-checks/pull/104"
       ],
-      "workaround": "NOT in this repo. fredsystems/pre-commit-checks tools/hadolint.nix -- `fixShellTracking` / `shellTrackingPatch`, which applies upstream commit 474a638 via appendPatch when hadolint is 2.15.1 (see FIXME(hadolint-1257-shell-after-arg)). pcc builds it from its own `nixpkgs-tools` input and exports it (packages.<system>.hadolint, used by the docker hook and fred-dev-tools' dev shell). Because it is guarded on version 2.15.1, it already stops applying once nixpkgs ships a newer hadolint. Tracked here so a release containing the fix raises a notification.",
-      "revert_action": "A hadolint release containing 474a638 is necessary but not sufficient: it must also reach nixos-unstable (`nix eval --raw github:NixOS/nixpkgs/nixos-unstable#hadolint.version` > 2.15.1). Then, in fredsystems/pre-commit-checks checks/docker.nix, delete `fixShellTracking`, `shellTrackingPatch`, the appendPatch pipe step and the FIXME. If no other FIXME remains in that binding, drop the binding and the hook `package` line too. Confirm a Dockerfile with `SHELL [\"/bin/bash\", ...]`, then `ARG`, then a RUN using a bash array, lints clean, then open a PR there. Set `done: true` here after it merges."
+      "workaround": "NOT in this repo. fredsystems/pre-commit-checks tools/hadolint.nix -- `fixShellTracking` / `shellTrackingPatch`, which applies upstream commit 474a638 via appendPatch when hadolint is 2.15.1 (FIXME(hadolint-1257-shell-after-arg)). pcc builds it from its own `nixpkgs-tools` input and exports it (packages.<system>.hadolint, used by the docker hook and fred-dev-tools' dev shell). The same branch carries `skipJunitClockRace` (FIXME(hadolint-junit-clock-race)), needed only while we build hadolint ourselves. Both stop applying on any other version.",
+      "revert_action": "The fix shipped in hadolint 2.16.0, but as of 2026-12-29 nixos-unstable still has 2.15.1. Checked against our unstable pin, which tracks the same channel as pcc's `nixpkgs-tools`; this was `release-contains-commit` and flagged on the release alone. Once it resolves and pcc's own `nixpkgs-tools` has >= 2.16.0 too, reduce fredsystems/pre-commit-checks tools/hadolint.nix to `pkgs.hadolint` (dropping both FIXMEs), confirm a Dockerfile with `SHELL [\"/bin/bash\", ...]`, then `ARG`, then a RUN using a bash array, lints clean, and open a PR there. Set `done: true` here after it merges."
     },
     {
       "id": "deebot-client-1920-ecovacs-login2",
