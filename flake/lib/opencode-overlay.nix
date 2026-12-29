@@ -133,8 +133,24 @@ in
   # passing ours carries the pinned hash, the Bun assert and the
   # server-startup check into the desktop too. The desktop itself is a Rust
   # build that takes its toolchain from opencode/nixpkgs, as upstream builds it.
-  opencode-desktop = upstreamDesktop.override {
-    inherit (final) opencode;
-    inherit desktopHashes;
-  };
+  #
+  # FIXME(opencode-desktop-aws-lc): WORKAROUND, not a fix.
+  #
+  # 2.7.0 moved the desktop's TLS to aws-lc-rs
+  # (https://github.com/anomalyco/opencode/pull/76933). nixpkgs' cargoSetupHook
+  # exports AWS_LC_SYS_USE_SYSTEM=1, so aws-lc-sys refuses to build its bundled
+  # copy, but upstream's nix/desktop.nix does not list aws-lc in buildInputs.
+  #
+  # Revert: once upstream's nix/desktop.nix supplies aws-lc itself, delete the
+  # overrideAttrs and this FIXME, and confirm opencode-desktop still builds. See
+  # .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  opencode-desktop =
+    (upstreamDesktop.override {
+      inherit (final) opencode;
+      inherit desktopHashes;
+    }).overrideAttrs
+      (old: {
+        buildInputs = (old.buildInputs or [ ]) ++ [ toolchainPkgs.aws-lc ];
+      });
 }

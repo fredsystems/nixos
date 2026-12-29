@@ -511,6 +511,20 @@
       "revert_action": "DONE (opencode v2.6.1). Upstream rewrote the desktop app in Rust in 2.6.x: packages/desktop/script/build.ts and OPENCODE_CLI_DIST no longer exist, and nix/desktop.nix installs the CLI straight into $out/share/opencode/opencode-cli. Deleted the buildPhase override, the stagedDist/readsDist bindings and the FIXME (reading build.ts broke evaluation once it was gone). The desktop-cli.ts stale-copy patch went with them: the Rust desktop stages the CLI under a content fingerprint (<version>-<arch>-<fingerprint>), so a same-version rebuild gets a fresh copy."
     },
     {
+      "id": "opencode-desktop-aws-lc",
+      "done": false,
+      "summary": "opencode 2.7.0 moved the desktop's TLS to aws-lc-rs (anomalyco/opencode#76933). nixpkgs' cargoSetupHook exports AWS_LC_SYS_USE_SYSTEM=1, but upstream's nix/desktop.nix does not list aws-lc in buildInputs, so aws-lc-sys panics and opencode-desktop fails to build on Daytona and maranello.",
+      "repo": "anomalyco/opencode",
+      "check": "pkgs-min-version",
+      "package": "opencode-desktop",
+      "eval_host": "maranello",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": ["https://github.com/anomalyco/opencode/pull/76933"],
+      "workaround": "flake/lib/opencode-overlay.nix -- `overrideAttrs` on `opencode-desktop` appending opencode/nixpkgs' aws-lc to buildInputs (FIXME(opencode-desktop-aws-lc)).",
+      "revert_action": "No upstream issue or fix PR exists yet, so min_version is null and this entry stays BLOCKED until someone fills it in. Check nix/desktop.nix on each opencode release: once it supplies aws-lc itself, delete the overrideAttrs and its FIXME, confirm opencode-desktop builds, and set `done: true`."
+    },
+    {
       "id": "zwave-js-configurationcc-unexpected-report-crash",
       "done": false,
       "summary": "zwave-js crashes the server when a node answers a Configuration Get with a report for another parameter that it cannot parse (unguarded response.value.toString() in ConfigurationCCAPI.get); the front door Kwikset 910 does so, so its device file is overridden with no configuration parameters.",
