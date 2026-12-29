@@ -24,6 +24,14 @@ in
     # 8 days of retention against a 30-day policy, because SystemMaxUse=1G
     # binds long before MaxRetentionSec=30day.
     ../../../modules/monitoring/agent/alloy.nix
+
+    # Tailnet membership, so this machine can reach fredvps's sshd (and so
+    # deploy it) by its tailnet name.
+    #
+    # Unlike Daytona there is no --accept-routes and no route gating: this
+    # machine is always on the home LAN, so corehub's advertised
+    # 192.168.31.0/24 is a network it is already directly attached to.
+    ../../../modules/services/tailscale
   ];
 
   # Push node metrics rather than being scraped.
