@@ -98,14 +98,14 @@
     },
     {
       "id": "nixpkgs-507531-direnv-darwin",
-      "done": false,
+      "done": true,
       "summary": "direnv's checkPhase hangs indefinitely on darwin (fish test suite), hitting CI's 6h max with no output.",
       "repo": "NixOS/nixpkgs",
       "check": "issue-closed",
       "issue": 507531,
       "tracking": ["https://github.com/NixOS/nixpkgs/issues/507531"],
-      "workaround": "overlays/default.nix -- `direnv` overlay sets `doCheck = false` on darwin only.",
-      "revert_action": "Once #507531 is fixed (issue closed) and the fix is in our pinned nixpkgs, drop the darwin branch of the `direnv` overlay so the full test suite runs again. Verify a darwin build still passes before setting `done: true`."
+      "workaround": "REMOVED. The darwin-only `direnv` override (`doCheck = false`) was deleted from overlays/default.nix.",
+      "revert_action": "DONE (2026-12-29). #507531 is still open, but it was filed against 25.11 and the hang no longer happens in our unstable pin (c4761e97): Hydra's aarch64-darwin builds of the unmodified direnv, whose checkPhase runs test-fish, succeed (358198557). Verified: the Darwin hosts' direnv is that exact cached path, so it is substituted rather than built and tested on our runner. If a later direnv hangs in ci-darwin.yaml, Hydra has not built that revision; set `done: false` and restore the override."
     },
     {
       "id": "nixpkgs-511329-dateutils-darwin",
@@ -337,7 +337,7 @@
     },
     {
       "id": "toybox-0.8.15-darwin-readahead",
-      "done": false,
+      "done": true,
       "summary": "toybox 0.8.15 switched readahead to posix_fadvise(), which macOS lacks, so toybox fails to build on Darwin and breaks every Darwin host (profiles/darwin.nix installs it). Fixed upstream in landley/toybox@6a0c0ef5ee, after the 0.8.15 tag.",
       "repo": "landley/toybox",
       "check": "pkgs-min-version",
@@ -350,8 +350,8 @@
         "https://github.com/landley/toybox/commit/9bd9d7dad5",
         "https://github.com/NixOS/nixpkgs/pull/571304"
       ],
-      "workaround": "overlays/default.nix -- Darwin-only `toybox` override whose postPatch drops CONFIG_READAHEAD=y from scripts/macos_miniconfig (search FIXME(toybox-0.8.15-darwin-readahead)).",
-      "revert_action": "Once our pinned nixpkgs ships toybox >= 0.8.16 (which contains 6a0c0ef5ee), delete the `toybox` override and its FIXME from overlays/default.nix, confirm ci-darwin.yaml builds both Darwin hosts green, then set `done: true`. eval_host is Daytona because the checker only evaluates nixosConfigurations; Daytona follows the same unstable nixpkgs as the Darwin hosts, so the toybox version is identical."
+      "workaround": "REMOVED. The darwin-only `toybox` override and its FIXME were deleted from overlays/default.nix.",
+      "revert_action": "DONE (2026-12-29). nixpkgs applies landley/toybox@6a0c0ef5ee to 0.8.15 itself (macos-drop-readahead.patch), so min_version 0.8.16 was never the real bar and the checker would have stayed quiet. Verified: the Darwin hosts' toybox is the plain nixpkgs path in our unstable pin (c4761e97), which Hydra built for aarch64-darwin (358375627)."
     },
     {
       "id": "nixpkgs-576893-open-webui-structured-attrs",
@@ -723,14 +723,14 @@
     },
     {
       "id": "nixpkgs-607160-hid-parser-flit-core",
-      "done": false,
+      "done": true,
       "summary": "nixpkgs moved flit-core to 4.2.0, but hid-parser 0.1.0 requires `flit_core >=3.2,<4`, so its build fails with \"Unmet dependencies ... found: 4.2.0\". hid-parser is a runtime dependency of solaar, so Daytona's system-path and udev rules fail to build.",
       "repo": "NixOS/nixpkgs",
       "check": "issue-closed",
       "issue": 607160,
       "tracking": ["https://github.com/NixOS/nixpkgs/pull/607160"],
-      "workaround": "overlays/default.nix -- the `hid-parser` entry in the pythonPackagesExtensions block builds it against `flit-core_3` (FIXME(nixpkgs-607160-hid-parser-flit-core)), which is what upstream's PR does.",
-      "revert_action": "Once #607160 (or an equivalent) is merged AND in our pinned nixpkgs, delete the `hid-parser` override and its FIXME from overlays/default.nix, then confirm `.#nixosConfigurations.Daytona.pkgs.solaar` still builds before setting `done: true`. issue-closed fires on the PR closing, which is earlier than our pin carrying it, so re-check the pin at that point."
+      "workaround": "REMOVED. The `hid-parser` override and its FIXME were deleted from overlays/default.nix.",
+      "revert_action": "DONE (2026-12-29). #607160 merged 2026-12-26 as b9fded5adffd and is in our unstable pin (c4761e97), whose recipe relaxes the flit_core bound itself. Verified: Daytona's pkgs.solaar is the plain nixpkgs path, substituted from cache.nixos.org, and the Daytona toplevel builds."
     },
     {
       "id": "nixpkgs-wezterm-clang23-cairo-sys",
@@ -764,14 +764,14 @@
     },
     {
       "id": "nixpkgs-607214-mission-center",
-      "done": false,
+      "done": true,
       "summary": "mission-center 1.2.0 fails to build: its magpie-platform-linux build script performs a hostname lookup, which the build sandbox refuses (\"failed to lookup address information: Temporary failure in name resolution\"), so both desktops' user-environment fails. Reproduced on Hydra (build 358600525).",
       "repo": "NixOS/nixpkgs",
       "check": "issue-closed",
       "issue": 607214,
       "tracking": ["https://github.com/NixOS/nixpkgs/issues/607214"],
-      "workaround": "features/desktop/default.nix -- `missioncenter.enable` defaults to false instead of true (FIXME(nixpkgs-607214-mission-center)). The feature module itself is untouched, so a host can still opt in once the build works.",
-      "revert_action": "Once #607214 is closed AND the fix is in our pinned nixpkgs, set `missioncenter.enable = lib.mkDefault true;` again, delete the FIXME, and confirm `.#nixosConfigurations.Daytona.config.system.build.toplevel` builds before setting `done: true`. issue-closed fires when the report closes, which can precede our pin carrying the fix, so re-check the pin at that point."
+      "workaround": "REMOVED. features/desktop/default.nix defaults `missioncenter.enable` to true again.",
+      "revert_action": "DONE (2026-12-29). Fixed by NixOS/nixpkgs#607267; our unstable pin (c4761e97) builds it (Hydra 358929754 succeeded, output cached). Verified: the Daytona and maranello toplevels build with it enabled."
     },
     {
       "id": "nixpkgs-nodejs-26-zwave-js-server",
@@ -807,7 +807,7 @@
     },
     {
       "id": "otel-contrib-5000-starlette-native-telemetry",
-      "done": false,
+      "done": true,
       "summary": "starlette 1.x emits its own OpenTelemetry spans, so against nixpkgs' starlette 1.10.0 / fastapi 0.162.0 seven of opentelemetry-instrumentation-fastapi 0.64b0's span-count assertions fail (including test_no_instrumentation, which sees 4 spans with the instrumentation off). That breaks open-webui on maranello and fredhub. Still unresolved on upstream 0.67b2, so a nixpkgs version bump does not fix it.",
       "repo": "open-telemetry/opentelemetry-python-contrib",
       "check": "issue-closed",
@@ -815,8 +815,8 @@
       "tracking": [
         "https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5000"
       ],
-      "workaround": "overlays/default.nix -- the `opentelemetry-instrumentation-fastapi` entry in the pythonPackagesExtensions block adds test_sub_app_fastapi_call, test_uninstrument_app and test_no_instrumentation to disabledTests (FIXME(otel-contrib-5000-starlette-native-telemetry)). The other 98 tests still run.",
-      "revert_action": "Once #5000 is closed AND nixpkgs ships a release carrying the fix, delete the override and its FIXME, then confirm the package's full test suite passes against the pinned starlette and that open-webui builds before setting `done: true`."
+      "workaround": "REMOVED. The `opentelemetry-instrumentation-fastapi` override and its FIXME were deleted from overlays/default.nix, and with it the last entry in the pythonPackagesExtensions block.",
+      "revert_action": "DONE (2026-12-29). #5000 is still open upstream, but nixpkgs now skips the affected tests itself (disabledTestPaths in the package recipe in our unstable pin (c4761e97)), so our override duplicated it. Verified: the plain package is on cache.nixos.org and the maranello and fredhub toplevels, which include open-webui, build."
     },
     {
       "id": "otel-contrib-5118-sqlalchemy-2-1",

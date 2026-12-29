@@ -48,50 +48,6 @@ final: prev: {
   # overlays/tmog.json and bumped daily by update-tmog.yaml.
   tmog = final.callPackage ./tmog.nix { };
 
-  # `direnv`'s checkPhase runs `make test-go test-bash test-fish test-zsh`.
-  # On darwin, the fish test suite hangs indefinitely (CI hits the 6h max
-  # execution time with no output).  Tracked upstream:
-  # https://github.com/NixOS/nixpkgs/issues/507531 (still open).  The related
-  # zsh sigsuspend issue (#513543) is fixed in our pinned nixpkgs, but the
-  # fish hang appears to be a separate codesign/sigsuspend interaction
-  # (see also #208951).  Disable the check phase on darwin only; Linux still
-  # runs the full test suite.
-  direnv =
-    if prev.stdenv.hostPlatform.isDarwin then
-      prev.direnv.overrideAttrs (_: {
-        doCheck = false;
-      })
-    else
-      prev.direnv;
-
-  # FIXME(toybox-0.8.15-darwin-readahead): WORKAROUND, not a fix.
-  #
-  # toybox 0.8.15 switched `readahead` to posix_fadvise(POSIX_FADV_WILLNEED)
-  # (landley/toybox@9bd9d7dad5), which macOS does not provide, so the
-  # Darwin build fails in toys/other/readahead.c.  Fixed upstream in
-  # https://github.com/landley/toybox/commit/6a0c0ef5ee by dropping
-  # CONFIG_READAHEAD from scripts/macos_miniconfig (which nixpkgs'
-  # `make macos_defconfig` reads), but that landed after the 0.8.15 tag.
-  # We apply the same one-line change here.  `extraConfig` cannot do this:
-  # nixpkgs prepends it, so the generated CONFIG_READAHEAD=y would win.
-  #
-  # Darwin-only so the Linux toybox derivation is untouched.
-  #
-  # Revert: once nixpkgs ships toybox >= 0.8.16, delete this override and
-  # FIXME.  See .github/workflows/track-upstream-fixes.yaml.
-  toybox =
-    if prev.stdenv.hostPlatform.isDarwin then
-      prev.toybox.overrideAttrs (old: {
-        # Leading newline: nixpkgs' postPatch ("patchShebangs .") has no
-        # trailing newline, so plain concatenation would fuse the commands.
-        postPatch = (old.postPatch or "") + ''
-
-          sed -i '/^CONFIG_READAHEAD=y$/d' scripts/macos_miniconfig
-        '';
-      })
-    else
-      prev.toybox;
-
   # FIXME(noctalia-4722-temperature-unit): WORKAROUND, not a fix.
   #
   # Noctalia only exposes `[weather] unit = "metric" | "imperial"`, which
@@ -294,64 +250,6 @@ final: prev: {
   zwave-js-server = prev.zwave-js-server.override {
     buildNpmPackage = prev.buildNpmPackage.override { nodejs = prev.nodejs_24; };
   };
-
-  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-    (pyFinal: pyPrev: {
-      # FIXME(nixpkgs-607160-hid-parser-flit-core): WORKAROUND, not a fix.
-      #
-      # nixpkgs moved `flit-core` to 4.2.0, but hid-parser 0.1.0's
-      # pyproject.toml still requires `flit_core >=3.2,<4`, so its
-      # pypaBuildPhase fails with "Unmet dependencies ... found: 4.2.0".
-      # That takes out solaar (hid-parser is a runtime dependency), and
-      # with it Daytona's system-path and udev rules.
-      #
-      # nixpkgs keeps the 3.x series as `flit-core_3` for exactly this
-      # case; building against it is what upstream's own fix,
-      # https://github.com/NixOS/nixpkgs/pull/607160 ("hid-parser: pin to
-      # flit-core_3, adopt"), does.
-      #
-      # Revert: once #607160 (or an equivalent) is in our pinned nixpkgs,
-      # delete this override and the FIXME, and confirm solaar still
-      # builds. See .github/tracked-upstream-fixes.json and
-      # .github/workflows/track-upstream-fixes.yaml.
-      hid-parser = pyPrev.hid-parser.overridePythonAttrs (_: {
-        build-system = [ pyFinal.flit-core_3 ];
-      });
-
-      # FIXME(otel-contrib-5000-starlette-native-telemetry): WORKAROUND, not
-      # a fix.
-      #
-      # starlette 1.x emits its own OpenTelemetry spans, so with nixpkgs'
-      # starlette 1.10.0 and fastapi 0.162.0 the instrumentation's span
-      # counts no longer match what its tests assert: 7 of 105 fail with
-      # "AssertionError: 7 != 3" and the like, including
-      # `test_no_instrumentation` ("4 != 0" -- spans exist with the
-      # instrumentation switched off entirely, which is the native
-      # telemetry). That breaks open-webui (maranello and fredhub).
-      #
-      # The co-existence problem is upstream's, tracked in
-      # https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5000,
-      # and is still unresolved on 0.67b2, so this is not something a
-      # nixpkgs bump of the package fixes. Only the three affected test
-      # names are skipped (the other 98 still run); the instrumentation
-      # code is untouched.
-      #
-      # Revert: once #5000 lands and nixpkgs ships a release carrying it,
-      # delete this override and the FIXME, and confirm the test suite
-      # passes against the pinned starlette. See
-      # .github/tracked-upstream-fixes.json and
-      # .github/workflows/track-upstream-fixes.yaml.
-      opentelemetry-instrumentation-fastapi =
-        pyPrev.opentelemetry-instrumentation-fastapi.overridePythonAttrs
-          (old: {
-            disabledTests = (old.disabledTests or [ ]) ++ [
-              "test_sub_app_fastapi_call"
-              "test_uninstrument_app"
-              "test_no_instrumentation"
-            ];
-          });
-    })
-  ];
 
   # Shadow the deprecated top-level `pkgs.hostPlatform` warnAlias (added
   # 2025-10-28 in nixpkgs aliases.nix) with the real value so that packages

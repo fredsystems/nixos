@@ -119,17 +119,7 @@ in
       # hosts/linux/maranello/configuration.nix.
       ledger.enable = lib.mkDefault cfg.enable_extra;
       libreoffice.enable = lib.mkDefault true;
-      # FIXME(nixpkgs-607214-mission-center): WORKAROUND, not a fix.
-      # mission-center 1.2.0 no longer builds: its magpie-platform-linux
-      # build script resolves a hostname, which a build sandbox refuses
-      # ("failed to lookup address information"), so both desktops'
-      # user-environment fails. Reproduced on Hydra, reported upstream as
-      # https://github.com/NixOS/nixpkgs/issues/607214. Disabled rather
-      # than patched: it is a GUI task manager, and nothing else needs it.
-      # Restore this line to `lib.mkDefault true` once #607214 is fixed in
-      # our pin; tracked in .github/tracked-upstream-fixes.json and
-      # .github/workflows/track-upstream-fixes.yaml.
-      missioncenter.enable = lib.mkDefault false;
+      missioncenter.enable = lib.mkDefault true;
       multiviewer.enable = lib.mkDefault true;
       music.enable = lib.mkDefault cfg.enable_extra;
       nix-ld.enable = lib.mkDefault true;
