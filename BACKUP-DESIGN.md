@@ -1067,7 +1067,7 @@ So the NAS command had to change in the same window as the host deploy:
 ```sh
 rsync -aHv --fuzzy --partial --no-perms --no-owner --no-group \
   -e 'ssh -p 2269' \
-  fred@5.161.253.151:/mnt/discord-storage/ /volume1/discord/
+  fred@fredvps.tailc21fc7.ts.net:/mnt/discord-storage/ /volume1/discord/
 ```
 
 `--delete` removed; `-a` replaces `-rlt` now that the explicit `--no-*` flags
@@ -1171,7 +1171,7 @@ Discord, from fredvps, at NAS `0130` (02:30 wall clock):
 ```sh
 rsync -aHv --fuzzy --partial --no-perms --no-owner --no-group \
   -e 'ssh -p 2269' \
-  fred@5.161.253.151:/mnt/discord-storage/ /volume1/discord/
+  fred@fredvps.tailc21fc7.ts.net:/mnt/discord-storage/ /volume1/discord/
 ```
 
 Plus NAS-side retention for discord, which is now the only bound on its

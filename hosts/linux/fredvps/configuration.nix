@@ -262,7 +262,13 @@ in
     useNetworkd = true;
     useDHCP = false;
     networkmanager.enable = lib.mkForce false;
-    # SSH only. 80 and 443 are opened by nginx.nix.
+    # Nothing public here. 80 and 443 are opened by nginx.nix.
+    #
+    # SSH (2269) is accepted on the tailnet interface only. It was public until
+    # 2026-12-29, when a distributed run of one password guess per address found
+    # it. If the tailnet is ever down, the way in is Hetzner's web console.
+    # services.openssh.openFirewall has to stay false for this to hold: its
+    # default adds the port to the public allowedTCPPorts.
     #
     # 8078 (the flipaholics uvicorn app) used to be here. It is reached
     # exclusively through nginx's proxy_pass on the loopback -- `ss` showed no
@@ -271,9 +277,7 @@ in
     # the app's own 0.0.0.0 bind below; re-add both if the app ever needs to
     # be reached without going through nginx.
     firewall = {
-      allowedTCPPorts = [
-        2269
-      ];
+      interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [ 2269 ];
 
       # Catches anything knocking on a closed port that nothing legitimate
       # dials, feeding the ssh-decoy and port-decoy jails. Port table and full
@@ -784,7 +788,11 @@ in
   };
 
   services = {
-    openssh.ports = [ 2269 ];
+    openssh = {
+      ports = [ 2269 ];
+      # Tailnet only; see networking.firewall above.
+      openFirewall = false;
+    };
 
     # Accept subnet routes advertised by corehub (192.168.31.0/24) so that
     # LAN services (Attic, Loki, etc.) are reachable without config changes.
