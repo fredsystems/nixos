@@ -39,6 +39,17 @@
       "locked_rev": "7b6fcfb76a42e0ffdad2e571bef7da741e697b01",
       "upstream_rev": "5417927429234bfde97f5f0ade823cb8870c3b0a"
     },
+    "home-manager": {
+      "bases": {
+        "darwin": "39293197386a947dee1e858064119f53d0620f2a4a8f23ca2dc02413102a9a4c"
+      },
+      "classified_at": "2026-12-29T04:19:10Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "3162f22b2dec3fb49ae04d8b03f50a3cc251f086",
+      "upstream_rev": "eb92f53d53ba13dfb5066c8441e845a808005fd5"
+    },
     "home-manager-stable": {
       "bases": {
         "darwin": "39293197386a947dee1e858064119f53d0620f2a4a8f23ca2dc02413102a9a4c",
