@@ -1,21 +1,21 @@
 {
   "nodeModules": {
     "x86_64-linux": {
-      "rev": "adc701182843aa571988547015c31c3117d3b82f",
+      "rev": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
       "nixpkgsRev": "e21fec321d73511849707a7585e4ea155ee4bf40",
-      "hash": "sha256-sEpEq1jjM71fbwWG5+zAj7if8V97k7hrPAZiTOAGBcA="
+      "hash": "sha256-9CszY6RA5YdjsyziL94ul8xabGUEaS/1MNjHub4s2pQ="
     },
     "aarch64-darwin": {
-      "rev": "adc701182843aa571988547015c31c3117d3b82f",
+      "rev": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
       "nixpkgsRev": "e21fec321d73511849707a7585e4ea155ee4bf40",
-      "hash": "sha256-QGGy3GdzrT2s5ZjiMLWMZRwyxoDhfC3foXtwqhb5kcQ="
+      "hash": "sha256-TTCOuptIbTZGUMVttpnZPzp4RIXwhHHtOjaY/sBuPKA="
     }
   },
   "desktop": {
-    "rev": "adc701182843aa571988547015c31c3117d3b82f",
+    "rev": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
     "cargoGit": {
-      "https://github.com/anomalyco/psychoscript#8e22e3f360341c831c7483b6fa3589da310fd180": "sha256-uTNGxrulqKNyjryYfWK0Aqg3l8W+ufcFyt++iOaTYrM=",
-      "https://github.com/anomalyco/rune#cf16c6a1109477a8efe848cc8884134ba3d01334": "sha256-u1mDfwn7GY+5Y6fd5sExWX/+9x9VWvkZ5svAP5J2kqI="
+      "https://github.com/anomalyco/rune#68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd": "sha256-LN/6z4qsPSpf8ljeZ6Xyad016c3EsadFtRdea+rpBW0=",
+      "https://github.com/anomalyco/psychoscript#8e22e3f360341c831c7483b6fa3589da310fd180": "sha256-uTNGxrulqKNyjryYfWK0Aqg3l8W+ufcFyt++iOaTYrM="
     },
     "ghosttyVtZigCache": "sha256-uLbaDoikmVKYaTaRSqTss2QFd58h1TyeLYO51twy9AE="
   }
