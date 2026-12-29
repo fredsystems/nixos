@@ -14,6 +14,9 @@
 # reports, for the PR description:
 #
 #   - migrations added since the pinned commit (they will run on deploy);
+#   - new or edited migrations that are not SQL, which nothing applies: the
+#     package build fails until they are reviewed
+#     (hosts/linux/fredvps/daloradius/package.nix);
 #   - migrations upstream edited after shipping, and changes to the index
 #     script (neither re-runs, since the name is already recorded);
 #   - whether the release notes mention security fixes.
@@ -70,12 +73,13 @@ gh_contents() {
 	rm -f "$body"
 }
 
-# name<TAB>blob sha for every *.sql directly in contrib/db/migrations at a ref.
+# name<TAB>blob sha for every file directly in contrib/db/migrations at a ref,
+# bar its README.
 migrations_at() {
 	local listing
 	listing="$(gh_contents contrib/db/migrations "$1")" || return 1
 	[ -n "$listing" ] || return 0
-	jq -er '.[] | select(.type == "file" and (.name | endswith(".sql"))) | "\(.name)\t\(.sha)"' <<<"$listing" |
+	jq -er '.[] | select(.type == "file" and .name != "README.md") | "\(.name)\t\(.sha)"' <<<"$listing" |
 		LC_ALL=C sort
 }
 
@@ -111,8 +115,13 @@ echo "fetching hash for $repo at $rev..."
 hash="$(nix flake prefetch --json "github:${repo}/${rev}" | jq -er .hash)" ||
 	die "could not prefetch github:${repo}/${rev}"
 
-old_migrations="$(migrations_at "$current_rev")" || die "could not list migrations at $current_rev"
-new_migrations="$(migrations_at "$rev")" || die "could not list migrations at $rev"
+old_files="$(migrations_at "$current_rev")" || die "could not list migrations at $current_rev"
+new_files="$(migrations_at "$rev")" || die "could not list migrations at $rev"
+only_sql() { awk -F'\t' '$1 ~ /\.sql$/'; }
+old_migrations="$(only_sql <<<"$old_files")"
+new_migrations="$(only_sql <<<"$new_files")"
+# Whole lines, so an edit counts as well as an addition.
+unhandled="$(LC_ALL=C comm -13 <(echo "$old_files") <(echo "$new_files") | awk -F'\t' '$1 != "" && $1 !~ /\.sql$/ { print $1 }')"
 
 # join needs its input in its own collation; migrations_at sorts in C.
 added="$(LC_ALL=C join -t $'\t' -v 2 <(cut -f1 <<<"$old_migrations") <(cut -f1 <<<"$new_migrations") || true)"
@@ -149,6 +158,14 @@ mv "$tmp" "$pin_file" || die "could not replace $pin_file"
 		echo
 	else
 		echo "No new migrations."
+		echo
+	fi
+	if [ -n "$unhandled" ]; then
+		echo "### Unreviewed migrations: this PR will not build"
+		echo
+		echo "\`daloradius-migrate\` only runs \`*.sql\`, so nothing would apply these. Read each one, port what it does, then add it to \`reviewedMigrations\` in \`hosts/linux/fredvps/daloradius/package.nix\` on this branch:"
+		echo
+		while IFS= read -r m; do echo "- \`contrib/db/migrations/${m}\`"; done <<<"$unhandled"
 		echo
 	fi
 	if [ -n "$edited" ] || [ -n "$index_note" ]; then

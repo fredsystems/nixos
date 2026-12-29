@@ -3,6 +3,7 @@
   stdenvNoCC,
   fetchFromGitHub,
   runCommand,
+  writeText,
 }:
 # daloRADIUS at the release pinned in ./source.json, which
 # scripts/update-daloradius.sh rewrites. Use the release tag, not master:
@@ -11,6 +12,21 @@
 # version is the one to trust.
 let
   source = lib.importJSON ./source.json;
+
+  # Migrations ./migrate.sh does not run, because they are not SQL, each
+  # reviewed by a person as needing nothing here. By content, so an edit
+  # upstream needs another look. Anything else that is not a *.sql fails the
+  # build (installPhase): it would otherwise be skipped without a word, and
+  # the UI would run against a schema it does not expect.
+  reviewedMigrations = writeText "daloradius-reviewed-migrations" (
+    lib.concatStrings (
+      lib.mapAttrsToList (name: sha256: "${sha256}  ${name}\n") {
+        # The same five indexes as indexScript, which ./migrate.sh applies.
+        "2026-10-performance-indexes.php" =
+          "5065c600922094d5b8b21c69116eea1663e22731fecc4855949acb932f6521f3";
+      }
+    )
+  );
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "daloradius";
@@ -24,6 +40,19 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   installPhase = ''
     runHook preInstall
+
+    for path in contrib/db/migrations/*; do
+      name=$(basename "$path")
+      case "$name" in
+        *.sql | README.md) continue ;;
+      esac
+      if ! (cd contrib/db/migrations && sha256sum "$name") | grep -qxFf - ${reviewedMigrations}; then
+        echo "unreviewed migration $name: daloradius-migrate only runs *.sql, so this one would never be applied." >&2
+        echo "Read it, port what it does, then add it to reviewedMigrations in hosts/linux/fredvps/daloradius/package.nix." >&2
+        exit 1
+      fi
+    done
+
     mkdir -p $out
     # contrib: config_read.php resolves its scripts relative to app/, and the
     # migrations are applied from here (./default.nix).
