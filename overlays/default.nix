@@ -318,67 +318,6 @@ final: prev: {
         build-system = [ pyFinal.flit-core_3 ];
       });
 
-      # FIXME(otel-contrib-5118-sqlalchemy-2-1): WORKAROUND, not a fix.
-      #
-      # nixpkgs ships sqlalchemy 2.1.10 but opentelemetry-instrumentation-
-      # sqlalchemy 0.64b0, whose `_instruments` caps sqlalchemy at
-      # "< 2.1.0". Every instrumentor call then raises DependencyConflict,
-      # which fails 37 of its own tests and so breaks open-webui (maranello
-      # and fredhub).
-      #
-      # Upstream widened the bound to the value used here -- issue
-      # https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5118,
-      # closed as completed -- and released it in 0.67b0, which our pin has
-      # not reached. Only the bound changes; the relaxed package then
-      # passes its full test suite against sqlalchemy 2.1.10, which is the
-      # evidence that 0.64b0's instrumentation code itself is compatible.
-      #
-      # Version-gated so a nixpkgs bump to >= 0.67b0 drops it on its own
-      # rather than failing on a `--replace-fail` that no longer matches.
-      #
-      # Revert: once our pinned nixpkgs ships >= 0.67b0, delete this
-      # override and the FIXME. See .github/tracked-upstream-fixes.json
-      # and .github/workflows/track-upstream-fixes.yaml.
-      # FIXME(chroma-pytest9-nodeid): WORKAROUND, not a fix.
-      #
-      # chromadb 1.5.9's own test suite does not run under pytest 9.2:
-      # chromadb/test/conftest.py's pytest_itemcollected writes
-      # `item._nodeid` to tag each test with a [single-region] /
-      # [multi-region] suffix, and pytest 9 removed that private
-      # attribute, so collection dies with "AttributeError: 'Function'
-      # object has no attribute '_nodeid'" and the run ends in an
-      # INTERNALERROR. open-webui depends on chromadb, so maranello and
-      # fredhub cannot build.
-      #
-      # This is upstream's, not ours: plain `nixpkgs#python3Packages
-      # .chromadb` at this revision fails identically, and no prebuilt
-      # output for it exists on cache.nixos.org. Nothing is filed yet,
-      # with chroma-core/chroma or nixpkgs.
-      #
-      # The suffixing is cosmetic, so the two writes become `pass`. Its
-      # one real consequence is that nixpkgs' three `--deselect`s for
-      # `test_add_{small,medium,large}[single-region]` stop matching, so
-      # those names are added to disabledTests to keep them excluded.
-      # --replace-fail means a chromadb bump that rewrites this hook
-      # fails loudly here rather than silently dropping the workaround.
-      #
-      # Revert: once chromadb's conftest works under pytest 9, delete this
-      # override and the FIXME, and confirm the package builds with its
-      # tests enabled. See .github/tracked-upstream-fixes.json and
-      # .github/workflows/track-upstream-fixes.yaml.
-      chromadb = pyPrev.chromadb.overridePythonAttrs (old: {
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace chromadb/test/conftest.py \
-            --replace-fail 'item._nodeid = f"{item._nodeid}{suffix}"' pass \
-            --replace-fail 'item._nodeid = f"{item._nodeid}[single-region]"' pass
-        '';
-        disabledTests = (old.disabledTests or [ ]) ++ [
-          "test_add_small"
-          "test_add_medium"
-          "test_add_large"
-        ];
-      });
-
       # FIXME(otel-contrib-5000-starlette-native-telemetry): WORKAROUND, not
       # a fix.
       #
@@ -410,17 +349,6 @@ final: prev: {
               "test_uninstrument_app"
               "test_no_instrumentation"
             ];
-          });
-
-      opentelemetry-instrumentation-sqlalchemy =
-        if prev.lib.versionAtLeast pyPrev.opentelemetry-instrumentation-sqlalchemy.version "0.67b0" then
-          pyPrev.opentelemetry-instrumentation-sqlalchemy
-        else
-          pyPrev.opentelemetry-instrumentation-sqlalchemy.overridePythonAttrs (old: {
-            postPatch = (old.postPatch or "") + ''
-              substituteInPlace src/opentelemetry/instrumentation/sqlalchemy/package.py \
-                --replace-fail '"sqlalchemy >= 1.0.0, < 2.1.0"' '"sqlalchemy >= 1.4.3, < 2.2.0"'
-            '';
           });
     })
   ];

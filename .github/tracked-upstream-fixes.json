@@ -777,7 +777,7 @@
     },
     {
       "id": "chroma-pytest9-nodeid",
-      "done": false,
+      "done": true,
       "summary": "chromadb 1.5.9's test suite does not run under pytest 9.2: chromadb/test/conftest.py's pytest_itemcollected writes the private `item._nodeid` (removed in pytest 9) to tag tests with a [single-region]/[multi-region] suffix, so collection ends in an INTERNALERROR. open-webui depends on chromadb, so maranello and fredhub cannot build. Plain nixpkgs#python3Packages.chromadb at this revision fails identically and has no prebuilt output on cache.nixos.org.",
       "repo": "chroma-core/chroma",
       "check": "pkgs-min-version",
@@ -789,7 +789,7 @@
         "https://github.com/chroma-core/chroma/blob/main/chromadb/test/conftest.py"
       ],
       "workaround": "overlays/default.nix -- the `chromadb` entry in the pythonPackagesExtensions block rewrites both `item._nodeid = ...` writes to `pass` and adds test_add_{small,medium,large} to disabledTests, since nixpkgs' --deselects for those carry the now-absent suffix (FIXME(chroma-pytest9-nodeid)).",
-      "revert_action": "BLOCKED: nothing is filed with chroma-core/chroma or nixpkgs yet, so min_version stays null and this never auto-resolves. File an upstream issue (the hook needs a pytest-9-compatible way to label those tests), then set min_version to the chromadb release that carries the fix. Meanwhile, on each chromadb bump the --replace-fail will fail loudly if the hook changed; re-check whether the override is still needed then."
+      "revert_action": "DONE. nixpkgs patched the conftest hook for pytest 9 and dropped the suffix from its own deselects (80d12c59f3036e1fd899d83d918e41adc49248b8, in our pin as of c4761e97), so the override's `--replace-fail` no longer matched and broke the build. Deleted the override and its FIXME. Verified: chromadb builds with its tests enabled, and open-webui builds."
     },
     {
       "id": "otel-contrib-5000-starlette-native-telemetry",
@@ -806,7 +806,7 @@
     },
     {
       "id": "otel-contrib-5118-sqlalchemy-2-1",
-      "done": false,
+      "done": true,
       "summary": "nixpkgs ships sqlalchemy 2.1.10 with opentelemetry-instrumentation-sqlalchemy 0.64b0, whose `_instruments` caps sqlalchemy at \"< 2.1.0\". Every instrumentor call raises DependencyConflict, failing 37 of the package's own tests and so breaking open-webui on maranello and fredhub.",
       "repo": "open-telemetry/opentelemetry-python-contrib",
       "check": "pkgs-min-version",
@@ -818,7 +818,7 @@
         "https://github.com/open-telemetry/opentelemetry-python-contrib/issues/5118"
       ],
       "workaround": "overlays/default.nix -- the `opentelemetry-instrumentation-sqlalchemy` entry in the pythonPackagesExtensions block rewrites `_instruments` to upstream 0.67b0's `\"sqlalchemy >= 1.4.3, < 2.2.0\"` (FIXME(otel-contrib-5118-sqlalchemy-2-1)). Version-gated: it is a no-op once the package is >= 0.67b0.",
-      "revert_action": "Once our pinned nixpkgs ships opentelemetry-instrumentation-sqlalchemy >= 0.67b0 (the release that carries upstream's widened bound), the override self-disables; delete it and its FIXME from overlays/default.nix and confirm the package's test suite still passes and open-webui builds before setting `done: true`."
+      "revert_action": "DONE. nixpkgs backported the widened bound to 0.64b0 (b87c95eec44e0f568173b3a1a7c2ab36871145e7, in our pin as of c4761e97), so min_version 0.67b0 was never the real bar and the override's `--replace-fail` broke the build instead of self-disabling. Deleted the override and its FIXME. Verified: the package's test suite passes and open-webui builds without it."
     }
   ]
 }
