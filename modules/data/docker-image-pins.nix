@@ -92,7 +92,7 @@
       # adsbhub host
       airspyAdsb = "ghcr.io/sdr-enthusiasts/airspy_adsb:latest-build-334@sha256:9833dc373442381e074a6dcdf91d04d7bd1b1c0a7f9c2ed993881c5ed549719b";
 
-      adsbUltrafeeder = "ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:telegraf-build-1008@sha256:424d6795c16db38f713b5ae19b3ec5d1c2f9f9f02042d71dcf3d44d15cab5979";
+      adsbUltrafeeder = "ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:telegraf-build-1009@sha256:8cc79647ee7f1361a97235f018b3cbb2f789c2201473e7f2d5732ea503bd59ca";
 
       dump978 = "ghcr.io/sdr-enthusiasts/docker-dump978:telegraf-build-821@sha256:8cb4a0ebb1f871fe17da08ba4cb93d925d06aacfa986d3eb33f4d2320835a17f";
 
