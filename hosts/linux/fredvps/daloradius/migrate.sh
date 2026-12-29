@@ -4,6 +4,9 @@
 # its own; they are written to be re-runnable, but that is not promised, so
 # each runs once. A dump is taken first whenever anything is pending.
 #
+# SQL only. Upstream's own runner also executes *.php migrations; ./package.nix
+# fails the build on one nobody has reviewed.
+#
 # A database without daloRADIUS's tables (a fresh install) is seeded from
 # SCHEMA first, which records the release's own migrations as applied.
 #

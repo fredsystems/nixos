@@ -69,8 +69,17 @@ jobs:
       - name: Verify the package builds
         if: steps.update.outputs.changed == 'true'
         # Proves the hash. The migration unit's closure contains the package,
-        # its migrations and its index script.
-        run: nix build '.#nixosConfigurations.fredvps.config.systemd.units."daloradius-migrate.service".unit' --no-link
+        # its migrations and its index script. A release with an unreviewed
+        # migration fails this build on purpose; open its PR anyway, since the
+        # PR says what to review, and its own checks fail until that is done.
+        env:
+          NOTES: ${{ runner.temp }}/daloradius-update-notes.md
+        run: |
+          if grep -q '^### Unreviewed migrations' "$NOTES"; then
+            echo "::warning::unreviewed migrations; opening a PR that will not build until they are handled"
+            exit 0
+          fi
+          nix build '.#nixosConfigurations.fredvps.config.systemd.units."daloradius-migrate.service".unit' --no-link
 
       - name: Commit, push, and open a PR
         if: steps.update.outputs.changed == 'true'
@@ -103,7 +112,7 @@ jobs:
           git push --force -u origin "$branch"
 
           labels=(--label dependencies)
-          if grep -q '^### Migrations that will run on deploy' "$NOTES"; then
+          if grep -qE '^### (Migrations that will run on deploy|Unreviewed migrations)' "$NOTES"; then
             gh label create needs-migration --force --color D93F0B \
               --description "Ships database migrations; read them before merging"
             labels+=(--label needs-migration)

@@ -171,7 +171,23 @@ LC_ALL=en_US.UTF-8 run
 if [ "$rc" = 2 ]; then pass "locale: exit 2"; else bad "locale: exit $rc"; fi
 if [ "$(grep -o 'migrations/[A-Za-z]*\.sql' "$notes" | tr '\n' ' ')" = "migrations/Z.sql " ]; then pass "locale: only the new migration listed"; else bad "locale: listed $(grep migrations/ "$notes")"; fi
 
-# --- 5. failures leave the pin alone --------------------------------------
+# --- 5. migrations that are not SQL: new and edited ones are called out ----
+write_pin 2.4
+api_state 2.5 "" "$NEW_REV" "README.md:1 a.sql:1 old.php:1 same.php:1" \
+	"README.md:2 a.sql:1 b.sql:1 new.php:1 old.php:2 same.php:1" "" ""
+run
+if [ "$rc" = 2 ]; then pass "php: exit 2"; else bad "php: exit $rc ($(cat "$work/out"))"; fi
+if grep -q '^### Unreviewed migrations' "$notes"; then pass "php: heading present"; else bad "php: no heading"; fi
+if [ "$(sed -n '/^### Unreviewed/,$p' "$notes" | grep -o 'migrations/[a-z]*\.[a-z]*' | tr '\n' ' ')" = "migrations/new.php migrations/old.php " ]; then pass "php: new and edited listed, unchanged not"; else bad "php: listed $(grep migrations/ "$notes")"; fi
+if [ "$(sed -n '/^### Migrations that will run/,/^###* Unreviewed/p' "$notes" | grep -o 'migrations/[a-z]*\.[a-z]*' | tr '\n' ' ')" = "migrations/b.sql " ]; then pass "php: only SQL listed as running"; else bad "php: run list wrong"; fi
+if grep -q 'README' "$notes"; then bad "README listed as a migration"; else pass "README ignored"; fi
+
+write_pin 2.4
+api_state 2.5 "" "$NEW_REV" "a.sql:1 same.php:1" "a.sql:1 same.php:1" "" ""
+run
+if grep -q 'Unreviewed' "$notes"; then bad "unchanged php flagged"; else pass "unchanged php not flagged"; fi
+
+# --- 6. failures leave the pin alone --------------------------------------
 write_pin 2.4
 api_state 2.5 "" "$NEW_REV" "a.sql:1" "a.sql:1" "" ""
 before="$(cat "$pin")"

@@ -19,7 +19,9 @@
 #                       applies upstream's SQL migrations once each, recorded
 #                       in daloradius_migrations, after dumping the database to
 #                       ${stateDir}/backups. An upgrade is a source.json bump and
-#                       a deploy. The seeding lives here rather than in
+#                       a deploy. A migration that is not SQL fails the
+#                       package build until someone reviews it
+#                       (./package.nix). The seeding lives here rather than in
 #                       ../radius's initialDatabases so a release never changes
 #                       mysql.service, which would restart MariaDB and
 #                       FreeRADIUS on every bump.
