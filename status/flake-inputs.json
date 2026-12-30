@@ -13,6 +13,19 @@
       "locked_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895",
       "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "0cadde8c26698f9cf9b45151a5111057768088b6a583b15b34c3a30c84b9d403"
+      },
+      "classified_at": "2026-12-30T14:20:41Z",
+      "dispatched_at": "2026-12-30T14:20:41Z",
+      "dispatched_rev": "37602b231096085af0c3620832b54133a383641a",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "11dad19497a8c2c1a8df0f4c01effa06c8d8944e",
+      "upstream_rev": "37602b231096085af0c3620832b54133a383641a"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "0cadde8c26698f9cf9b45151a5111057768088b6a583b15b34c3a30c84b9d403",
@@ -64,6 +77,19 @@
       },
       "locked_rev": "729d601663ad789c4974c2f9bce679996009d370",
       "upstream_rev": "c12c1cb6c0d65b24b1f76396adb7247945cecdb1"
+    },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "0cadde8c26698f9cf9b45151a5111057768088b6a583b15b34c3a30c84b9d403"
+      },
+      "classified_at": "2026-12-30T14:20:41Z",
+      "dispatched_at": "2026-12-30T14:20:41Z",
+      "dispatched_rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+      "upstream_rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b"
     },
     "nixpkgs-kernel": {
       "bases": {
