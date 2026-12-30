@@ -28,13 +28,15 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2"
+        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2",
+        "linux": "fb183e20054a19f04f5bfb21cc279ef17f716ef5a98bdad987807db023c50ff1"
       },
-      "classified_at": "2026-12-30T00:20:05Z",
+      "classified_at": "2026-12-30T00:23:14Z",
       "dispatched_at": "2026-12-30T00:20:05Z",
       "dispatched_rev": "4dc907b919f454a64880664aa0253b3edb0fa50f",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "280ae43a237f2c1474bdf3fbb1bbcf7dce927e9c",
       "upstream_rev": "4dc907b919f454a64880664aa0253b3edb0fa50f"
@@ -80,11 +82,13 @@
     },
     "lan-mouse": {
       "bases": {
-        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2"
+        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2",
+        "linux": "fb183e20054a19f04f5bfb21cc279ef17f716ef5a98bdad987807db023c50ff1"
       },
-      "classified_at": "2026-12-30T00:20:05Z",
+      "classified_at": "2026-12-30T00:23:14Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "77d6a2070d3406a340766c52ff53865719e9dff2",
       "upstream_rev": "c32bb53c23f4e060f38b51c7839bdd3b016f4c4f"
