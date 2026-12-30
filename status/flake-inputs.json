@@ -15,11 +15,13 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "b72044dbd3bc5bbbb7020cacec826cba044092f5163adcbfbb89ae4dc0625530"
+        "darwin": "b72044dbd3bc5bbbb7020cacec826cba044092f5163adcbfbb89ae4dc0625530",
+        "linux": "cb7af4aebec2c65ba410976a1897a90fd7f0609285c8df3f55f0045194f372aa"
       },
-      "classified_at": "2026-12-30T17:19:34Z",
+      "classified_at": "2026-12-30T17:21:19Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "37602b231096085af0c3620832b54133a383641a",
       "upstream_rev": "6e35d453fe8f057d7c8710c326988d13aac93936"
