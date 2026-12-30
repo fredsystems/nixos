@@ -20,12 +20,12 @@
 }:
 buildPythonPackage rec {
   pname = "tendcam";
-  version = "1.0.0";
+  version = "1.0.1";
   pyproject = true;
 
   src = fetchPypi {
     inherit pname version;
-    hash = "sha256-dmRUpgwTUJv47IzpOfpTy1Jqsz7uBD+DvdKHa3yz4L0=";
+    hash = "sha256-bd4P3dbS2ME97jQCYrv/HoqMT1BV2o1zJ5FiCDFlxuA=";
   };
 
   build-system = [
