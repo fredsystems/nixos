@@ -1,18 +1,5 @@
 {
   "inputs": {
-    "airframes-desktop": {
-      "bases": {
-        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2",
-        "linux": "fb183e20054a19f04f5bfb21cc279ef17f716ef5a98bdad987807db023c50ff1"
-      },
-      "classified_at": "2026-12-29T22:34:52Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "c34385c9f9f068029c3ab5eff1309cf76ddf29ef",
-      "upstream_rev": "40f022289c15e5a9ed2dc507df5ffe00b0090e07"
-    },
     "beast-compare": {
       "bases": {
         "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2",
@@ -25,21 +12,6 @@
       },
       "locked_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895",
       "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
-    },
-    "freminal": {
-      "bases": {
-        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2",
-        "linux": "fb183e20054a19f04f5bfb21cc279ef17f716ef5a98bdad987807db023c50ff1"
-      },
-      "classified_at": "2026-12-30T00:23:14Z",
-      "dispatched_at": "2026-12-30T00:20:05Z",
-      "dispatched_rev": "4dc907b919f454a64880664aa0253b3edb0fa50f",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "280ae43a237f2c1474bdf3fbb1bbcf7dce927e9c",
-      "upstream_rev": "4dc907b919f454a64880664aa0253b3edb0fa50f"
     },
     "freminal-bot": {
       "bases": {
@@ -105,21 +77,8 @@
       },
       "locked_rev": "729d601663ad789c4974c2f9bce679996009d370",
       "upstream_rev": "c12c1cb6c0d65b24b1f76396adb7247945cecdb1"
-    },
-    "nixpkgs-kernel": {
-      "bases": {
-        "darwin": "36572811b4033bc96fc803a2b12d014a3bed4ac0f457b8ec6c85e2967f0cdac2",
-        "linux": "fb183e20054a19f04f5bfb21cc279ef17f716ef5a98bdad987807db023c50ff1"
-      },
-      "classified_at": "2026-12-29T22:34:52Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
-      "upstream_rev": "0f5b65be7c303103049a2807c10eeaea380fa8ff"
     }
   },
-  "planned_at": "2026-12-30T00:17:48Z",
+  "planned_at": "2026-12-30T01:17:52Z",
   "version": 1
 }
