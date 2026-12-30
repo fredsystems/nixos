@@ -1,20 +1,5 @@
 {
   "inputs": {
-    "airframes-desktop": {
-      "bases": {
-        "darwin": "afe922b2b4ca9aa060e9b8d9accc3ec4290125aff1b4271adae3fdb95bd73fb5",
-        "linux": "d7a9e94a5ba26441f0e050de2ea7a44e78ef0d4b8ea33bc0c9317aa9adf77d38"
-      },
-      "classified_at": "2026-12-30T01:39:53Z",
-      "dispatched_at": "2026-12-30T01:26:08Z",
-      "dispatched_rev": "328b51c1be79021e11b7b69982a8a96a8a90a8f8",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "c34385c9f9f068029c3ab5eff1309cf76ddf29ef",
-      "upstream_rev": "328b51c1be79021e11b7b69982a8a96a8a90a8f8"
-    },
     "beast-compare": {
       "bases": {
         "darwin": "afe922b2b4ca9aa060e9b8d9accc3ec4290125aff1b4271adae3fdb95bd73fb5",
@@ -27,19 +12,6 @@
       },
       "locked_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895",
       "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
-    },
-    "freminal": {
-      "bases": {
-        "darwin": "afe922b2b4ca9aa060e9b8d9accc3ec4290125aff1b4271adae3fdb95bd73fb5",
-        "linux": "d7a9e94a5ba26441f0e050de2ea7a44e78ef0d4b8ea33bc0c9317aa9adf77d38"
-      },
-      "classified_at": "2026-12-30T01:39:53Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "4dc907b919f454a64880664aa0253b3edb0fa50f",
-      "upstream_rev": "16bc027869b6cacf51c04c905bfaa048ddf5cd03"
     },
     "freminal-bot": {
       "bases": {
@@ -120,6 +92,6 @@
       "upstream_rev": "98f27b1973ce7c64b52ef5279b443ac8ce8a93b1"
     }
   },
-  "planned_at": "2026-12-30T01:17:52Z",
+  "planned_at": "2026-12-30T02:17:51Z",
   "version": 1
 }
