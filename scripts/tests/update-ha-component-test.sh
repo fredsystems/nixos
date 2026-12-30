@@ -2,8 +2,8 @@
 #
 # update-ha-component-test.sh -- hermetic tests for
 # scripts/update-ha-component.sh, the updater update-ha-components.yaml runs
-# daily, using a mock curl (the GitHub releases and commits APIs) and a mock
-# nix (the two prefetchers), whose unpacked source is a real scratch
+# daily, using a mock curl (the GitHub releases and commits APIs, and PyPI) and a mock
+# nix (the two prefetchers and the hash converter), whose unpacked source is a real scratch
 # directory so the manifest.json the script reads is a real file.
 #
 # No network, no Nix daemon: runs as a flake check
@@ -35,6 +35,11 @@ NIX_LOG="$work/nix.log"
 # directory, so the script reads a real manifest.json out of it; each test
 # writes the manifest it wants with manifest_with / manifest_at.
 SRC="$work/src"
+# The sdist digest the mock PyPI serves, and what the mock nix converts it to.
+PYPI_SHA='6dde0fddd6d2d8c13dee340262bbff1e8a8c4f5055da8d73279162083165c6e0'
+PYPI_HASH='sha256-PYPIPYPIPYPIPYPIPYPIPYPIPYPIPYPIPYPIPYPIPY0='
+CURL_LOG="$work/curl.log"
+export PYPI_SHA PYPI_HASH CURL_LOG
 export NEW_HASH REQ_HASH REQ_SHA RELEASE NIX_LOG SRC
 
 # Mocks get bash's absolute path: the flake-check sandbox has no
@@ -44,11 +49,23 @@ BASH_BIN="$(command -v bash)"
 # curl: .../releases/latest is answered from $RELEASE, and
 # .../commits/<ref> resolves a requirement's commit to $REQ_SHA, dated
 # 2026-12-23. MOCK_CURL_COMMIT_FAIL fails only the commit lookup.
+# pypi.org/pypi/<name>/<version>/json lists a wheel and an sdist;
+# MOCK_PYPI_FAIL fails it, MOCK_PYPI_NO_SDIST leaves only the wheel.
 {
 	echo "#!$BASH_BIN"
 	cat <<'MOCK'
+echo "$*" >>"$CURL_LOG"
 for a in "$@"; do
 	case "$a" in
+	https://pypi.org/pypi/*/*/json)
+		[ -z "${MOCK_PYPI_FAIL:-}" ] || exit 22
+		p="${a#https://pypi.org/pypi/}"
+		p="${p%/json}"
+		jq -n --arg f "${p%/*}-${p#*/}" --arg sha "$PYPI_SHA" --arg nosdist "${MOCK_PYPI_NO_SDIST:-}" \
+			'{urls: ([{packagetype: "bdist_wheel", filename: "\($f)-py3-none-any.whl", digests: {sha256: "wheel"}}]
+			  + (if $nosdist == "" then [{packagetype: "sdist", filename: "\($f).tar.gz", digests: {sha256: $sha}}] else [] end))}'
+		exit 0
+		;;
 	https://api.github.com/repos/*/releases/latest) cat "$RELEASE"; exit 0 ;;
 	https://api.github.com/repos/*/commits/*)
 		[ -z "${MOCK_CURL_COMMIT_FAIL:-}" ] || exit 22
@@ -71,6 +88,10 @@ MOCK
 echo "$*" >>"$NIX_LOG"
 [ -z "${MOCK_NIX_FAIL:-}" ] || exit 1
 case "$1 $2" in
+"hash convert")
+	[ "$*" = "hash convert --hash-algo sha256 --to sri $PYPI_SHA" ] || exit 1
+	echo "$PYPI_HASH"
+	;;
 "flake prefetch" | "store prefetch-file")
 	case "$*" in
 	*/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
@@ -131,7 +152,7 @@ pin_with() { # version [asset] [old-requirements-json]
 GIT_REQ='myqcloud@git+https://github.com/bvdcode/myqcloud.git@a6dbc72'
 
 run() {
-	rm -f "$NIX_LOG"
+	rm -f "$NIX_LOG" "$CURL_LOG"
 	set +e
 	bash "$repo/scripts/update-ha-component.sh" demo >"$work/out" 2>&1
 	rc=$?
@@ -233,6 +254,22 @@ manifest_with 'tendcam==1.0.0'
 run
 if [ -z "$(sed -n 's/^requirement-change: //p' "$work/out")" ]; then pass "report: nothing when the requirements are unchanged"; else bad "report: $(sed -n 's/^requirement-change: //p' "$work/out")"; fi
 
+# --- 4g. a listed PyPI package is resolved, an unlisted one is not --------
+pin_with_pypi() { # pypiRequirements-json [old-requirements-json]
+	pin_with 1.0 demo.zip "${2:-[]}"
+	jq --argjson p "$1" '. + {pypiRequirements: $p}' "$pin" >"$pin.tmp"
+	mv "$pin.tmp" "$pin"
+}
+pin_with_pypi '{"tendcam": {"version": "1.0.0", "hash": "sha256-OLD"}}' '["tendcam==1.0.0"]'
+release v1.1 demo.zip
+manifest_with 'tendcam==1.0.1' 'firebase-messaging==0.4.5'
+GH_TOKEN=secret run
+if [ "$rc" = 2 ]; then pass "pypi: exit 2"; else bad "pypi: exit $rc ($(cat "$work/out"))"; fi
+expected="{\"repo\":\"owner/demo\",\"version\":\"1.1\",\"asset\":\"demo.zip\",\"hash\":\"$NEW_HASH\",\"requirements\":[\"tendcam==1.0.1\",\"firebase-messaging==0.4.5\"],\"pypiRequirements\":{\"tendcam\":{\"version\":\"1.0.1\",\"hash\":\"$PYPI_HASH\"}}}"
+if [ "$(jq -c . "$pin")" = "$expected" ]; then pass "pypi: only the listed package resolved"; else bad "pypi: pin is $(jq -c . "$pin")"; fi
+if grep -qxF 'requirement-change: tendcam==1.0.0 -> tendcam==1.0.1' "$work/out"; then pass "pypi: the move is still reported"; else bad "pypi: output was $(cat "$work/out")"; fi
+if grep -F 'api.github.com' "$CURL_LOG" | grep -qF secret && ! grep -F 'pypi.org' "$CURL_LOG" | grep -qF secret; then pass "pypi: the GitHub token goes to GitHub only"; else bad "pypi: curl called with: $(cat "$CURL_LOG")"; fi
+
 # --- 5. failures: exit 1 and leave the pin alone --------------------------
 expect_failure() { # label expected-message nix-calls-allowed(yes|no)
 	if [ "$rc" = 1 ]; then pass "$1: exit 1"; else bad "$1: exit $rc"; fi
@@ -308,5 +345,30 @@ manifest_with "$GIT_REQ"
 before="$(cat "$pin")"
 MOCK_CURL_COMMIT_FAIL=1 run
 expect_failure "commit lookup fails" "could not query commit" yes
+
+# A listed PyPI package must end up resolved, or its .nix file would build
+# from a stale or missing entry.
+pypi_failure() { # label expected-message requirement...
+	local label="$1" message="$2"
+	shift 2
+	pin_with_pypi '{"tendcam": {"version": "1.0.0", "hash": "sha256-OLD"}}'
+	release v1.1 demo.zip
+	manifest_with "$@"
+	before="$(cat "$pin")"
+	run
+	expect_failure "$label" "$message" yes
+}
+pypi_failure "listed package dropped" "does not pin it to an exact version" 'other==1.0'
+pypi_failure "listed package unpinned" "does not pin it to an exact version" 'tendcam>=1.0'
+pypi_failure "listed package with a marker" "does not pin it to an exact version" 'tendcam==1.0.1; python_version > "3"'
+MOCK_PYPI_FAIL=1 pypi_failure "PyPI lookup fails" "could not query tendcam 1.0.1 on PyPI" 'tendcam==1.0.1'
+MOCK_PYPI_NO_SDIST=1 pypi_failure "no sdist on PyPI" "has no sdist named tendcam-1.0.1.tar.gz" 'tendcam==1.0.1'
+
+pin_with_pypi '["tendcam"]'
+release v1.1 demo.zip
+manifest_with 'tendcam==1.0.1'
+before="$(cat "$pin")"
+run
+expect_failure "pypiRequirements is not an object" "is not an object" yes
 
 exit "$fail"

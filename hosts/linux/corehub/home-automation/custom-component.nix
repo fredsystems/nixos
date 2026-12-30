@@ -11,7 +11,9 @@
 #
 # A pin also records the release's manifest requirements, and resolves any
 # that name a git commit into `gitRequirements`, so a package built for one
-# (./myq/myqcloud.nix) moves in the same automated bump. See
+# (./myq/myqcloud.nix) moves in the same automated bump. An exact PyPI pin is
+# resolved likewise, for the packages that have an entry in the pin's
+# `pypiRequirements` because they are built here (./myq/tendcam.nix). See
 # scripts/update-ha-component.sh.
 {
   lib,
