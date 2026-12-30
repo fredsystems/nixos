@@ -15,5 +15,11 @@
       "hash": "sha256-jrT2wys2IhHHdiHDCKWLjXPq7t8/X9F46uLXMBL2juw=",
       "date": "2026-12-28"
     }
+  },
+  "pypiRequirements": {
+    "tendcam": {
+      "version": "1.0.1",
+      "hash": "sha256-bd4P3dbS2ME97jQCYrv/HoqMT1BV2o1zJ5FiCDFlxuA="
+    }
   }
 }

@@ -29,9 +29,15 @@
 # because the commit would live in the component's .nix file and this script
 # only rewrites the pin. See myq/myqcloud.nix, which reads that entry.
 #
-# Requirements pinned to an exact PyPI version (e.g. myq's "tendcam==1.0.0")
-# are only reported, not resolved: whether one is packaged in this repo or
-# comes from nixpkgs is not something this script can know.
+# Requirements pinned to an exact PyPI version (e.g. myq's "tendcam==1.0.1")
+# are resolved too, into `pypiRequirements` (version and sdist hash, which is
+# what fetchPypi needs), but only for the packages that already have an entry
+# there: whether one is packaged in this repo or comes from nixpkgs is not
+# something this script can know, so the pin says. See myq/tendcam.nix. They
+# are still reported, since they are new code to review.
+#
+# A package with an entry that the new release no longer pins exactly is an
+# error: the .nix file reading its entry has to change or go, by hand.
 #
 # Requires curl, jq and nix on PATH.
 #
@@ -159,10 +165,43 @@ while IFS= read -r requirement; do
 		<<<"$git_requirements")" || die "could not record the git requirement $name"
 done < <(jq -r '.[] | select(contains("@git+"))' <<<"$requirements")
 
+# Resolve the exact PyPI pins of the packages this repo builds itself, which
+# are the ones the pin already has an entry for.
+pypi_packages="$(jq -ce '.pypiRequirements // {} | if type == "object" then keys_unsorted else error("not an object") end' "$pin_file")" ||
+	die "pypiRequirements in $pin_file is not an object"
+pypi_requirements='{}'
+while IFS= read -r name; do
+	[ -n "$name" ] || continue
+	# Name and version are spliced into a URL, so refuse anything that is not
+	# plain. This also rejects extras and environment markers.
+	[[ "$name" =~ ^[A-Za-z0-9_.-]+$ ]] || die "unexpected package in pypiRequirements: $name"
+	req_version="$(jq -r --arg prefix "${name}==" \
+		'[.[] | select(startswith($prefix)) | ltrimstr($prefix)] | first // empty' <<<"$requirements")" ||
+		die "could not look up $name in the requirements"
+	[[ "$req_version" =~ ^[0-9][0-9A-Za-z.]*$ ]] ||
+		die "$name is in pypiRequirements but $tag does not pin it to an exact version"
+
+	echo "looking up $name $req_version on PyPI..."
+	# No GitHub token here: this is not GitHub.
+	pypi="$(curl -fsSL "https://pypi.org/pypi/${name}/${req_version}/json")" ||
+		die "could not query $name $req_version on PyPI"
+	# The file fetchPypi downloads by default.
+	sha256="$(jq -er --arg file "${name}-${req_version}.tar.gz" \
+		'.urls[] | select(.packagetype == "sdist" and .filename == $file) | .digests.sha256' <<<"$pypi")" ||
+		die "$name $req_version has no sdist named ${name}-${req_version}.tar.gz on PyPI"
+	[[ "$sha256" =~ ^[0-9a-f]{64}$ ]] || die "unexpected sha256 for $name $req_version: $sha256"
+	req_hash="$(nix hash convert --hash-algo sha256 --to sri "$sha256")" ||
+		die "could not convert the hash of $name $req_version"
+
+	pypi_requirements="$(jq -c --arg name "$name" --arg version "$req_version" --arg hash "$req_hash" \
+		'. + {($name): {version: $version, hash: $hash}}' <<<"$pypi_requirements")" ||
+		die "could not record the PyPI requirement $name"
+done < <(jq -r '.[]' <<<"$pypi_packages")
+
 # Every requirement whose text changed, so the PR body can carry it. A git
 # requirement that only moved commit is resolved above and needs no action,
-# so it is left out; anything else may mean a package this repo pins by hand
-# (myq/tendcam.nix) has to move with it. One appearing for the first time IS
+# so it is left out; anything else is either new code to review or may need
+# a package this repo does not have yet. One appearing for the first time IS
 # reported even though it resolves, because nothing here packages it yet --
 # which is exactly how myq 0.2.28 broke.
 while IFS= read -r line; do
@@ -186,13 +225,15 @@ done < <(jq -rn --argjson old "$old_requirements" --argjson new "$requirements" 
 
 tmp="$(mktemp)"
 # Writes the pin's fields in order, carrying `asset` over when it is set and
-# `gitRequirements` only when the release has such a requirement.
+# `gitRequirements` / `pypiRequirements` only when there are any.
 jq -n --arg repo "$repo" --arg version "$version" --arg hash "$hash" --arg asset "$asset" \
 	--argjson requirements "$requirements" --argjson gitRequirements "$git_requirements" \
+	--argjson pypiRequirements "$pypi_requirements" \
 	'{repo: $repo, version: $version}
 	 + (if $asset == "" then {} else {asset: $asset} end)
 	 + {hash: $hash, requirements: $requirements}
-	 + (if ($gitRequirements | length) == 0 then {} else {gitRequirements: $gitRequirements} end)' >"$tmp" ||
+	 + (if ($gitRequirements | length) == 0 then {} else {gitRequirements: $gitRequirements} end)
+	 + (if ($pypiRequirements | length) == 0 then {} else {pypiRequirements: $pypiRequirements} end)' >"$tmp" ||
 	die "could not write pin"
 mv "$tmp" "$pin_file" || die "could not replace $pin_file"
 

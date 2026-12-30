@@ -3,12 +3,10 @@
 # integration stopped vendoring its libraries into its release asset.
 #
 # Not in nixpkgs, so packaged here. The integration's manifest.json pins an
-# exact version, so `version` must match what that manifest requires or the
-# component's manifest check fails. Unlike ./myqcloud.nix's commit, an exact
-# PyPI pin is not resolved into ./pin.json -- whether a requirement is
-# packaged here or comes from nixpkgs is not something the updater can know
-# -- so a release that moves it is reported in the bump PR instead, and this
-# file and the pin are bumped together by hand.
+# exact version, and a release can move it (0.2.37 did), so as with
+# ./myqcloud.nix nothing about the source is hand-maintained here: ./pin.json
+# has an entry for tendcam in `pypiRequirements`, which
+# scripts/update-ha-component.sh moves to the version the manifest requires.
 {
   lib,
   buildPythonPackage,
@@ -18,14 +16,17 @@
   aiohttp,
   cryptography,
 }:
+let
+  pin = (lib.importJSON ./pin.json).pypiRequirements.tendcam;
+in
 buildPythonPackage rec {
   pname = "tendcam";
-  version = "1.0.1";
+  inherit (pin) version;
   pyproject = true;
 
   src = fetchPypi {
     inherit pname version;
-    hash = "sha256-bd4P3dbS2ME97jQCYrv/HoqMT1BV2o1zJ5FiCDFlxuA=";
+    inherit (pin) hash;
   };
 
   build-system = [

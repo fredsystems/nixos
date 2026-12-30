@@ -87,11 +87,10 @@ jobs:
           echo "repo=$(jq -r .repo "$PIN")" >> "$GITHUB_OUTPUT"
 
           # What the new release changed about its Python requirements, as
-          # the script reported it. A requirement naming a git commit is
-          # resolved into the pin and not reported; what reaches here is a
-          # requirement that may need a package this repo builds by hand
-          # (e.g. myq/tendcam.nix) to move with it, so the owner sees it in
-          # the PR rather than in a failed build.
+          # the script reported it. Git commits, and exact versions of the
+          # packages in the pin's `pypiRequirements`, are already resolved
+          # into the pin; a moved version is still shown, as new code to
+          # review.
           changes="$(sed -n 's/^requirement-change: //p' update.log)"
           if [ -n "$changes" ]; then
             {
@@ -102,7 +101,7 @@ jobs:
               echo "$changes"
               echo '```'
               echo
-              echo "Requirements naming a git commit are already resolved into \`pin.json\`. An exact version pin may need the package this repo builds for it to move too."
+              echo "Requirements naming a git commit, and versions of the packages in its \`pypiRequirements\`, are already resolved into \`pin.json\`. Any other new requirement may need a package adding here."
               echo "REQEOF"
             } >> "$GITHUB_OUTPUT"
           else
