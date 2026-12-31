@@ -2,10 +2,10 @@
   "inputs": {
     "beast-compare": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "darwin": "8fae28b5bba25e2272b570d093e19cb140d28e0dff9f8b7cb13a2175a2022fa0",
         "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T02:32:00Z",
+      "classified_at": "2026-12-31T05:22:54Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -15,10 +15,10 @@
     },
     "freminal-bot": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "darwin": "8fae28b5bba25e2272b570d093e19cb140d28e0dff9f8b7cb13a2175a2022fa0",
         "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T02:32:00Z",
+      "classified_at": "2026-12-31T05:22:54Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -28,10 +28,10 @@
     },
     "home-manager-stable": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "darwin": "8fae28b5bba25e2272b570d093e19cb140d28e0dff9f8b7cb13a2175a2022fa0",
         "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T02:32:00Z",
+      "classified_at": "2026-12-31T05:22:54Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -41,10 +41,10 @@
     },
     "lan-mouse": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "darwin": "8fae28b5bba25e2272b570d093e19cb140d28e0dff9f8b7cb13a2175a2022fa0",
         "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T03:20:51Z",
+      "classified_at": "2026-12-31T05:22:54Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -54,10 +54,10 @@
     },
     "niri": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "darwin": "8fae28b5bba25e2272b570d093e19cb140d28e0dff9f8b7cb13a2175a2022fa0",
         "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T02:32:00Z",
+      "classified_at": "2026-12-31T05:22:54Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -67,10 +67,10 @@
     },
     "nixpkgs-kernel": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "darwin": "8fae28b5bba25e2272b570d093e19cb140d28e0dff9f8b7cb13a2175a2022fa0",
         "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T02:32:00Z",
+      "classified_at": "2026-12-31T05:22:54Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
