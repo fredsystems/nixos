@@ -100,9 +100,30 @@ The rules behind it:
   `check_javascript` (`javascript.enableBiome` / `enableTsc` /
   `tscCommand`), `check_docker`, `check_python`. Which tool each runs, and
   who owns it, is `toolchain-ownership`.
-- **Repo-local hooks go in `extraHooks`.** A hook with a bundle hook's
-  name replaces it whole, which is also how to disable one
-  (`check-yaml.enable = false;`).
+- **Repo-local hooks go in `extraHooks`, and a plain entry must set
+  `enable`** -- pcc rejects a plain attribute set that does not, because
+  an entry with a bundle hook's name **replaces it whole**, so
+  `xtask-check = { excludes = [ ... ]; };` leaves a hook with no command
+  and deletes it in silence. Replacement is also how to disable one
+  (`check-yaml.enable = false;`), and `enable` may be the condition for
+  a conditional hook. **The guard only sees plain attribute sets**: what
+  is inside `mkIf` / `mkMerge` on an entry, or comes from `mkRun`, it
+  cannot check. To change only *when* a bundle hook runs, merge onto the
+  bundle's own hook, repeating every argument that bundle needs:
+  `(precommit.lib.mkRustCheck { inherit system rustToolchain;
+  enableXtask = true; xtaskType = "pc"; }).hooks.xtask-check //
+  { excludes = [ ... ]; }`. Note `//` **replaces** a list rather than
+  extending it, so merging `excludes` onto a hook drops the ones it came
+  with.
+- **A deleted file never triggers a hook at all**, so a commit deleting
+  a source file while otherwise touching only excluded paths runs
+  nothing, and a commit that *only* deletes files skips the hook whether
+  it excludes anything or not. Before adding an exclusion, name the CI
+  job that still runs the same tool over the whole project and check
+  that it really does: a `pre-commit run --all-files` step carrying
+  `SKIP=<that hook>` does not, and a job behind a path filter does only
+  if the filter sees deletions. pcc's README section "Changing a bundle
+  hook" records what the guard cannot see.
 - **Never call `git-hooks.lib.<system>.run` directly**, and never rebuild
   the hook set from `mkBaseCheck` + friends by hand. git-hooks picks its
   own hook tool, which changed on a flake bump and broke every commit in
@@ -112,6 +133,9 @@ The rules behind it:
   (git-hooks' `run` with the tool pinned), and say why in a comment.
 - **Excludes are for text whose exact bytes matter**: fuzz seeds,
   generated JSON, vendored files, `dist/`, a generated `CHANGELOG.md`.
+  Narrowing a hook with its own `excludes` is a different thing and
+  needs a different test: exclude a path only if nothing that hook runs
+  reads it -- a test may well read a Markdown file.
   The whitespace and line-ending fixers already skip binary files, so
   `.woff2` / `.ttf` / `.bin` excludes are dead weight.
 - **Self-hosted runner labels** go in `extraActionlintRunnerLabels`;
