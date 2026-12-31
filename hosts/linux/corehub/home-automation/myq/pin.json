@@ -1,19 +1,19 @@
 {
   "repo": "bvdcode/home-assistant-myq",
-  "version": "0.2.37",
+  "version": "0.2.39",
   "asset": "myq.zip",
-  "hash": "sha256-g5K2xfg6FgHEhpHdx9cVXAtV2h5UGzwkdYQ8Mjxs2to=",
+  "hash": "sha256-YsCSms7NK0JhCufnhUdOUm7+AjU9vrcg8mt4CUcYPyY=",
   "requirements": [
-    "myqcloud@git+https://github.com/bvdcode/myqcloud.git@68316dd901f58865ce5213f46981b23837863700",
+    "myqcloud@git+https://github.com/bvdcode/myqcloud.git@f537a35fb5c9093c45341d7b2cd91af2a3505eca",
     "tendcam==1.0.1"
   ],
   "gitRequirements": {
     "myqcloud": {
       "owner": "bvdcode",
       "repo": "myqcloud",
-      "rev": "68316dd901f58865ce5213f46981b23837863700",
-      "hash": "sha256-jrT2wys2IhHHdiHDCKWLjXPq7t8/X9F46uLXMBL2juw=",
-      "date": "2026-12-28"
+      "rev": "f537a35fb5c9093c45341d7b2cd91af2a3505eca",
+      "hash": "sha256-YVtjcxjaRAUhqrhPPsbi/QXLNNptvTjA8q/lcl9dDuo=",
+      "date": "2026-12-31"
     }
   },
   "pypiRequirements": {
