@@ -26,6 +26,17 @@
       "locked_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
       "upstream_rev": "8eca3aab851775a085ffac33064f23d25af1ae5d"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89"
+      },
+      "classified_at": "2026-12-31T15:20:00Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "91ddb587bb796b4dab6dabf017effd709c58f650",
+      "upstream_rev": "c69e47003121f3e1eb6d724878159f5a2c9d6b4a"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
@@ -90,6 +101,17 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd"
+    },
+    "precommit-base": {
+      "bases": {
+        "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89"
+      },
+      "classified_at": "2026-12-31T15:20:00Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "723ed9ae7204be355c970ad0e504bb3ecaf41b2b",
+      "upstream_rev": "df75f9039d58eb0c33e8c6374c417104d0a09655"
     }
   },
   "planned_at": "2026-12-31T15:17:42Z",
