@@ -837,6 +837,22 @@
       ],
       "workaround": "overlays/default.nix -- the `opentelemetry-instrumentation-sqlalchemy` entry in the pythonPackagesExtensions block rewrites `_instruments` to upstream 0.67b0's `\"sqlalchemy >= 1.4.3, < 2.2.0\"` (FIXME(otel-contrib-5118-sqlalchemy-2-1)). Version-gated: it is a no-op once the package is >= 0.67b0.",
       "revert_action": "DONE. nixpkgs backported the widened bound to 0.64b0 (b87c95eec44e0f568173b3a1a7c2ab36871145e7, in our pin as of c4761e97), so min_version 0.67b0 was never the real bar and the override's `--replace-fail` broke the build instead of self-disabling. Deleted the override and its FIXME. Verified: the package's test suite passes and open-webui builds without it."
+    },
+    {
+      "id": "streamcontroller-error-overlay-race",
+      "done": false,
+      "summary": "StreamController's show_error() shares a lazily opened PIL image between threads; the losing thread raises an AssertionError, which aborts page loading and leaves the deck's actions dead after boot.",
+      "repo": "StreamController/StreamController",
+      "check": "pkgs-min-version",
+      "package": "streamcontroller",
+      "eval_host": "maranello",
+      "min_version": null,
+      "upstream_pr": null,
+      "tracking": [
+        "https://github.com/StreamController/StreamController/blob/main/src/backend/DeckManagement/DeckController.py"
+      ],
+      "workaround": "overlays/default.nix -- the `streamcontroller` override decodes the error image before show_overlay() shares it (FIXME(streamcontroller-error-overlay-race)).",
+      "revert_action": "No upstream issue is filed yet, so min_version stays null (BLOCKED). Once a release loads the image eagerly, set min_version; when it is in our pin, delete the override and its FIXME, then confirm StreamController starts repeatedly on maranello with every action ready."
     }
   ]
 }
