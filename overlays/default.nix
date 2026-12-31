@@ -250,4 +250,33 @@ final: prev: {
   zwave-js-server = prev.zwave-js-server.override {
     buildNpmPackage = prev.buildNpmPackage.override { nodejs = prev.nodejs_24; };
   };
+
+  # FIXME(streamcontroller-error-overlay-race): WORKAROUND, not a fix.
+  #
+  # ControllerInputState.show_error() hands a lazily opened PIL image to
+  # both the calling thread and the deck's media thread. Whichever loses
+  # the race to decode it dies with "AssertionError: assert self.png is
+  # not None". When that happens during Page.initialize_actions() the
+  # whole loop aborts, so every later action on the page never becomes
+  # ready and the deck looks as if its config was lost. The AudioControl
+  # plugin's Mute action calls show_error() on every start; this hit
+  # maranello's boots on 2026-12-26 and 2026-12-31.
+  #
+  # Decoding the image before it is shared removes the race: a loaded PIL
+  # image is only read from afterwards.
+  #
+  # Still present on upstream main as of 2026-12-31; no issue filed yet.
+  #
+  # Revert: once upstream loads the image eagerly (or stops sharing it
+  # between threads), delete this override and the FIXME. See
+  # .github/tracked-upstream-fixes.json and
+  # .github/workflows/track-upstream-fixes.yaml.
+  streamcontroller = prev.streamcontroller.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/backend/DeckManagement/DeckController.py \
+        --replace-fail \
+          'self.show_overlay(error_img, duration=duration)' \
+          'error_img.load(); self.show_overlay(error_img, duration=duration)'
+    '';
+  });
 }
