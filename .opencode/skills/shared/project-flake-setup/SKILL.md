@@ -113,12 +113,13 @@ The rules behind it:
 - **Exclude only files that nothing the hook runs can read**, and
   remember that **a deleted file never triggers a hook at all** -- so a
   commit deleting a source file while otherwise touching only excluded
-  paths runs nothing. Wherever an exclusion exists, name the job that
-  still runs the tool over everything and check it really does: a CI
-  `--all-files` run that carries `SKIP=<that hook>` is not the safety
-  net, and the real one is then the CI job running the tool directly.
-  pcc's README section "Changing a bundle hook" records what the guard
-  cannot see.
+  paths runs nothing, and a commit that *only* deletes files skips the
+  hook either way. Before adding an exclusion, name the CI job that
+  still runs the same tool over the whole project and check that it
+  really does: a `pre-commit run --all-files` step carrying
+  `SKIP=<that hook>` does not, and a job behind a path filter does only
+  if the filter sees deletions. pcc's README section "Changing a bundle
+  hook" records what the guard cannot see.
 - **Never call `git-hooks.lib.<system>.run` directly**, and never rebuild
   the hook set from `mkBaseCheck` + friends by hand. git-hooks picks its
   own hook tool, which changed on a flake bump and broke every commit in
