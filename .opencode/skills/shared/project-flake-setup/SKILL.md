@@ -100,9 +100,25 @@ The rules behind it:
   `check_javascript` (`javascript.enableBiome` / `enableTsc` /
   `tscCommand`), `check_docker`, `check_python`. Which tool each runs, and
   who owns it, is `toolchain-ownership`.
-- **Repo-local hooks go in `extraHooks`.** A hook with a bundle hook's
-  name replaces it whole, which is also how to disable one
-  (`check-yaml.enable = false;`).
+- **Repo-local hooks go in `extraHooks`, and every entry must set
+  `enable`** -- pcc rejects one that does not. An entry with a bundle
+  hook's name **replaces it whole**, which is how to disable one
+  (`check-yaml.enable = false;`) and also how a partial entry used to
+  delete a hook in silence. To change only *when* a bundle hook runs,
+  merge onto the bundle's own hook and repeat that bundle's arguments:
+  `(precommit.lib.mkRustCheck { enableXtask = true; xtaskType = "pc"; })
+  .hooks.xtask-check // { excludes = [ ... ]; }`. Note `//` **replaces**
+  a list rather than extending it, so merging `excludes` onto a hook
+  drops the ones it came with.
+- **Exclude only files that nothing the hook runs can read**, and
+  remember that **a deleted file never triggers a hook at all** -- so a
+  commit deleting a source file while otherwise touching only excluded
+  paths runs nothing. Wherever an exclusion exists, name the job that
+  still runs the tool over everything and check it really does: a CI
+  `--all-files` run that carries `SKIP=<that hook>` is not the safety
+  net, and the real one is then the CI job running the tool directly.
+  pcc's README section "Changing a bundle hook" records what the guard
+  cannot see.
 - **Never call `git-hooks.lib.<system>.run` directly**, and never rebuild
   the hook set from `mkBaseCheck` + friends by hand. git-hooks picks its
   own hook tool, which changed on a flake bump and broke every commit in
