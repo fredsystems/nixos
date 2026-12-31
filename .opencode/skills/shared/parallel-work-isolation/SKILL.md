@@ -209,6 +209,27 @@ combination** the two branches between them touch, not just the
 default build. A clean merge is not evidence the combination compiles,
 let alone behaves correctly.
 
+### Compile the merge before pushing it
+
+"No conflict markers, and the linters are happy" is not a verified
+merge. The cheapest check that is runs in the worktree after the
+merge and **before** the push:
+
+```text
+cargo check --workspace --all-targets --all-features --keep-going
+```
+
+`--all-targets` is the part that earns its keep. A merge that breaks
+only test code still fails every CI job that builds tests, and a
+default build never sees it. `--keep-going` reports every broken
+crate in one pass rather than one per push.
+
+And the rule no command replaces: **if a fix is already agreed for
+after the merge, the merge is not pushable yet.** A branch whose next
+commit is already known cannot pass CI, so pushing it buys a red run
+that teaches nothing and spends a full matrix to do it. Hold the
+push, take the fix, push once.
+
 ## A time-critical piece can still run in its own worktree
 
 Parallel isolation is not reserved for independent feature work. A
