@@ -26,19 +26,6 @@
       "locked_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
       "upstream_rev": "8eca3aab851775a085ffac33064f23d25af1ae5d"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "61854d0b2e644dbf7ebecb453dfaa047af915cb393ff2c4e7002a7756fd91152",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
-      },
-      "classified_at": "2026-12-31T08:34:34Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "6b02d3fd73ce553772e30e495d4ede16ba5ecfc8",
-      "upstream_rev": "76d354b541214b6d1cfd3b2a7b0048daeb615232"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "61854d0b2e644dbf7ebecb453dfaa047af915cb393ff2c4e7002a7756fd91152",
@@ -64,19 +51,6 @@
       },
       "locked_rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
       "upstream_rev": "aa0a6b14241f00d344e1a56a9992a61be71b335a"
-    },
-    "lan-mouse": {
-      "bases": {
-        "darwin": "61854d0b2e644dbf7ebecb453dfaa047af915cb393ff2c4e7002a7756fd91152",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
-      },
-      "classified_at": "2026-12-31T11:22:49Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "77d6a2070d3406a340766c52ff53865719e9dff2",
-      "upstream_rev": "6e16155be04c46a3c45e6fc64a1a50a546489185"
     },
     "niri": {
       "bases": {
@@ -105,6 +79,6 @@
       "upstream_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd"
     }
   },
-  "planned_at": "2026-12-31T11:17:45Z",
+  "planned_at": "2026-12-31T12:17:47Z",
   "version": 1
 }
