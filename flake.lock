@@ -502,11 +502,11 @@
         "precommit": "precommit"
       },
       "locked": {
-        "lastModified": 1798719060,
-        "narHash": "sha256-JlU4fjThQjYarBqljH38ieOiN8FAP8sYx6m88bzgr9U=",
+        "lastModified": 1798735667,
+        "narHash": "sha256-atK/TnZ9bjJl3Suco0JdIzI+rHU079nfi4zqw3sWOZM=",
         "owner": "FredSystems",
         "repo": "freminal",
-        "rev": "91ddb587bb796b4dab6dabf017effd709c58f650",
+        "rev": "f5271e7e066a48810e4f0a6ec07d146dd6377f68",
         "type": "github"
       },
       "original": {
@@ -1388,11 +1388,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798143191,
-        "narHash": "sha256-AMtS1x2Om57Ld8FOp3C7zlMhmJw2h0ULy7pCQ/GHNDc=",
+        "lastModified": 1798732148,
+        "narHash": "sha256-0Sa775M1Plz+2KiY5D6g6zjf5CAZbOBoENvOl704V44=",
         "owner": "FredSystems",
         "repo": "pre-commit-checks",
-        "rev": "723ed9ae7204be355c970ad0e504bb3ecaf41b2b",
+        "rev": "96f7c22d1c79075dfce5d54f03759ac267aecf0c",
         "type": "github"
       },
       "original": {
