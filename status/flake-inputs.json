@@ -13,21 +13,6 @@
       "locked_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895",
       "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "d76cb301f83cffb9287e6d70ef5f5132cf468e3c4db332cd1a1d85106e68bf7a",
-        "linux": "1508b94958ec5f927ab7bb73771f730e1b291bc1aa77884c7091d4bee46b550f"
-      },
-      "classified_at": "2026-12-31T00:35:21Z",
-      "dispatched_at": "2026-12-31T00:24:31Z",
-      "dispatched_rev": "ecc111fd066e014db23c354a911505e228ba03d6",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "f0a6e97649427496c258a5d672aa7081ff4f10ee",
-      "upstream_rev": "ecc111fd066e014db23c354a911505e228ba03d6"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "d76cb301f83cffb9287e6d70ef5f5132cf468e3c4db332cd1a1d85106e68bf7a",
@@ -54,17 +39,6 @@
       "locked_rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
       "upstream_rev": "aa0a6b14241f00d344e1a56a9992a61be71b335a"
     },
-    "lan-mouse": {
-      "bases": {
-        "darwin": "d76cb301f83cffb9287e6d70ef5f5132cf468e3c4db332cd1a1d85106e68bf7a"
-      },
-      "classified_at": "2026-12-31T00:24:31Z",
-      "kinds": {
-        "darwin": "none"
-      },
-      "locked_rev": "77d6a2070d3406a340766c52ff53865719e9dff2",
-      "upstream_rev": "2e2c5bae487b99a2127c8361f8d924877a2d4869"
-    },
     "niri": {
       "bases": {
         "darwin": "d76cb301f83cffb9287e6d70ef5f5132cf468e3c4db332cd1a1d85106e68bf7a",
@@ -77,21 +51,8 @@
       },
       "locked_rev": "729d601663ad789c4974c2f9bce679996009d370",
       "upstream_rev": "00a5ee45ab968e6e92221899b347794a3c80422a"
-    },
-    "nixpkgs-kernel": {
-      "bases": {
-        "darwin": "d76cb301f83cffb9287e6d70ef5f5132cf468e3c4db332cd1a1d85106e68bf7a",
-        "linux": "1508b94958ec5f927ab7bb73771f730e1b291bc1aa77884c7091d4bee46b550f"
-      },
-      "classified_at": "2026-12-31T00:35:21Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
-      "upstream_rev": "d6021a903496fd74e0ba73acac6c4b73e182e957"
     }
   },
-  "planned_at": "2026-12-31T00:17:49Z",
+  "planned_at": "2026-12-31T01:17:42Z",
   "version": 1
 }
