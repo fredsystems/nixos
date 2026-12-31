@@ -5,5 +5,6 @@
   "sdr-enthusiasts/plane-alert-db#892",
   "sdr-enthusiasts/plane-alert-db#891",
   "sdr-enthusiasts/docker-adsb-ultrafeeder#360",
-  "sdr-enthusiasts/docker-adsb-ultrafeeder#361"
+  "sdr-enthusiasts/docker-adsb-ultrafeeder#361",
+  "sdr-enthusiasts/sdre-image-api#420"
 ]
