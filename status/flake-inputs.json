@@ -41,11 +41,13 @@
     },
     "lan-mouse": {
       "bases": {
-        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac"
+        "darwin": "df84d7e3f3b462efebec8696c0d6d53bbc9ca44bff0062f30566521ad08deeac",
+        "linux": "e4596bd8f9036abddb67df08a2366e3f1379c7054c8055eb499d1b36583e2a16"
       },
-      "classified_at": "2026-12-31T03:19:11Z",
+      "classified_at": "2026-12-31T03:20:51Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "77d6a2070d3406a340766c52ff53865719e9dff2",
       "upstream_rev": "752f88f418868a07d83a90d13311a718cb488b2b"
