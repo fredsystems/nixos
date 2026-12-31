@@ -3,9 +3,9 @@
     "beast-compare": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -16,9 +16,9 @@
     "disko": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -28,11 +28,13 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89"
+        "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "91ddb587bb796b4dab6dabf017effd709c58f650",
       "upstream_rev": "569436eb780158e238f308aacf9a657cc96bcf8f"
@@ -40,9 +42,9 @@
     "freminal-bot": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -53,9 +55,9 @@
     "home-manager-stable": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -66,9 +68,9 @@
     "lan-mouse": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -79,9 +81,9 @@
     "niri": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "none"
@@ -92,9 +94,9 @@
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "7d10831a3f9c3ed7688f3dc03d1a3b94aa822007da2dd6129d0543beeb6a2b89",
-        "linux": "439a7948822cd8db46874c29fda277d6b9d6e261cd24f165d4a20e9be57997ea"
+        "linux": "2bbd3690c99463750471b311ad43d8736f7daffe4417045e9b17cbc4184831c8"
       },
-      "classified_at": "2026-12-31T13:25:03Z",
+      "classified_at": "2026-12-31T13:34:27Z",
       "kinds": {
         "darwin": "none",
         "linux": "source"
