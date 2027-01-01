@@ -6,11 +6,14 @@ reach. This applies a JSON declaration of them through the same REST and
 websocket APIs the frontend uses, and is safe to run any number of times:
 a second run with the same declaration changes nothing.
 
-Usage: reconcile [--discoveries] <declaration.json>
+Usage: reconcile [--light] <declaration.json>
 
---discoveries only ignores the discovered flows of `ignoreDiscoveries`
-domains: a light pass for a timer, since devices are discovered whenever
-they appear on the network, not only when the full run happens.
+--light is the pass a timer runs, for the two things that cannot wait for
+the next deploy because they answer to what appears on the network rather
+than to the declaration: it ignores the discovered flows of
+`ignoreDiscoveries` domains, and disables the entities `disableEntities`
+matches. It never undoes either, since only a declaration change can stop
+one applying, and that is a deploy, and a deploy is a full run.
 
 Secrets are referenced in the declaration as {"_secret": "<name>"} and read
 from $CREDENTIALS_DIRECTORY/<name> (systemd LoadCredential=).
@@ -782,7 +785,7 @@ class Reconciler:
         )
         return False
 
-    async def reconcile_entity_rules(self):
+    async def reconcile_entity_rules(self, disable_only=False):
         """Disable each entity of a ruled platform whose unique ID matches a
         rule, and enable again those it disabled that no longer match.
 
@@ -790,6 +793,15 @@ class Reconciler:
         file by platform and unique ID (so a rename keeps it): an entity
         keepEntities or a person disabled is left alone, and one a rule
         disabled that keepEntities now excludes stays disabled.
+
+        `disable_only` is the light pass (run_light), which disables and
+        never re-enables. An integration registers an entity when it first
+        has a value for it, which for an MQTT-fed one is not at setup, so a
+        rule's entities can appear long after the run that declared the rule
+        -- and until something disables them, a switch that cuts power to a
+        server is live. Re-enabling is the half that has to wait for a full
+        run: it needs keep_excluded, which only reconciling the devices
+        fills in.
         """
         rules = self.rules
         owned = set(self.state.get("ruleDisabled", []))
@@ -807,6 +819,8 @@ class Reconciler:
             if matched and by is None:
                 update = {"disabled_by": "user"}
                 owned.add(key)
+            elif disable_only:
+                continue
             elif not matched and key in owned:
                 owned.discard(key)
                 if by != "user" or key in self.keep_excluded:
@@ -817,15 +831,25 @@ class Reconciler:
                 continue
             await self.ws.call("config/entity_registry/update", entity_id=eid, **update)
             self.changed(f"entity {eid}: {update}")
-            self.save_owned(owned)
-        self.save_owned(owned)
+            self.save_owned(owned, merge=disable_only)
+        self.save_owned(owned, merge=disable_only)
 
     def rule_matches(self, entity):
         return any(
             p.fullmatch(str(entity["unique_id"])) for p in self.rules.get(entity.get("platform"), [])
         )
 
-    def save_owned(self, owned):
+    def save_owned(self, owned, merge=False):
+        """Record what the rules have disabled. `merge` unions it with what is
+        on disk rather than replacing it, for the light pass: that pass can
+        run beside a full run, it only ever adds, and writing its own view of
+        the file over the full run's would take the rest of the state with
+        it. An entry the union brings back costs nothing -- the next full run
+        finds it disabled by no rule and forgets it again.
+        """
+        if merge:
+            self.state = self.load_state()
+            owned = owned | set(self.state.get("ruleDisabled", []))
         self.state["ruleDisabled"] = sorted(owned)
         self.save_state()
 
@@ -1123,7 +1147,16 @@ class Reconciler:
                 await self.revoke()
         log.info("done: %d changes, %d warnings", self.changes, self.warnings)
 
-    async def run_discoveries(self):
+    async def run_light(self):
+        """The timer's pass: the work that answers to what has appeared since
+        the last run rather than to the declaration.
+
+        Both halves are one-way here, and that is what makes running them
+        without the rest of a run safe. Ignoring a flow and disabling a ruled
+        entity need nothing a full run established; undoing either needs a
+        declaration that no longer asks for it, which only arrives with a
+        deploy, which is a full run.
+        """
         onboarding = await self.wait_for_api()
         if not all(step["done"] for step in onboarding):
             # Not onboarded yet: the full run does that, then this.
@@ -1136,13 +1169,14 @@ class Reconciler:
             )
             await self.wait_until_running()
             await self.ignore_discoveries()
+            await self.reconcile_entity_rules(disable_only=True)
         finally:
             try:
                 if self.ws:
                     await self.ws.close()
             finally:
                 await self.revoke()
-        log.info("discoveries done: %d changes, %d warnings", self.changes, self.warnings)
+        log.info("light pass done: %d changes, %d warnings", self.changes, self.warnings)
 
 
 def entity_key(entity):
@@ -1194,13 +1228,13 @@ def contains(current, wanted):
     return current == wanted
 
 
-async def main(path, discoveries):
+async def main(path, light):
     decl = json.loads(Path(path).read_text())
     timeout = aiohttp.ClientTimeout(total=120)
     async with aiohttp.ClientSession(timeout=timeout) as session:
         reconciler = Reconciler(decl, session)
-        if discoveries:
-            await reconciler.run_discoveries()
+        if light:
+            await reconciler.run_light()
         else:
             await reconciler.run()
 
@@ -1208,13 +1242,13 @@ async def main(path, discoveries):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = sys.argv[1:]
-    discoveries = args[:1] == ["--discoveries"]
-    if discoveries:
+    light = args[:1] == ["--light"]
+    if light:
         args = args[1:]
     if len(args) != 1:
         sys.exit(__doc__)
     try:
-        asyncio.run(main(args[0], discoveries))
+        asyncio.run(main(args[0], light))
     except ReconcileError as err:
         log.error("%s", err)
         sys.exit(1)
