@@ -50,7 +50,10 @@
       # Shared by every host that imports profiles/adsb-hub.nix or
       # modules/services/adsb-docker-units.nix directly (adsbhub), via
       # modules/services/mk-dozzle-agent.nix.
-      dozzle = "amir20/dozzle:v12-next-alpine@sha256:ba9e5fff41c52e083cd54bc3d835cbb0b92d90aa8903b7821191064881b0d133";
+      # Release tags only -- NOT the rolling `v12-next-alpine` branch build
+      # this briefly sat on; see the amir20/dozzle rule in
+      # .github/renovate.json5 for how it got there and what now prevents it.
+      dozzle = "amir20/dozzle:v11.6.7@sha256:2bfe2e4a8616969a5a6e640a9c56919b11ac10257537d05ce4d250fede45a4b9";
 
       # acarshub + vdlmhub hosts
       xng = "ghcr.io/sdr-enthusiasts/docker-xng:latest-build-48@sha256:f4a826554059f0a55df7a860bde923e07042fcf842e44e813a7b5b3c4e4e8396";
