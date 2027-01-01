@@ -39,21 +39,6 @@
       "locked_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
       "upstream_rev": "8eca3aab851775a085ffac33064f23d25af1ae5d"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "14a0a662b8be2f56aa225b82a1896163340c71ea3846693fb0e1e5a5fd5cbeb1",
-        "linux": "270e10fbbe3fc9f91d7564df5fb0c3e4edf44e6676821cdf349a5edbd3ffa608"
-      },
-      "classified_at": "2027-01-01T21:43:17Z",
-      "dispatched_at": "2027-01-01T21:27:50Z",
-      "dispatched_rev": "bccd2596a1655591abf2b716d39dbc1486303fa8",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "e4b1ff0fd4e448753f9bea4b2cf2287e84c4536c",
-      "upstream_rev": "bccd2596a1655591abf2b716d39dbc1486303fa8"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "14a0a662b8be2f56aa225b82a1896163340c71ea3846693fb0e1e5a5fd5cbeb1",
@@ -106,21 +91,6 @@
       "locked_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd",
       "upstream_rev": "247c8cfac27d1c9cc0a5121c70bc517974d80b10"
     },
-    "nixvim": {
-      "bases": {
-        "darwin": "14a0a662b8be2f56aa225b82a1896163340c71ea3846693fb0e1e5a5fd5cbeb1",
-        "linux": "270e10fbbe3fc9f91d7564df5fb0c3e4edf44e6676821cdf349a5edbd3ffa608"
-      },
-      "classified_at": "2027-01-01T21:43:17Z",
-      "dispatched_at": "2027-01-01T21:43:17Z",
-      "dispatched_rev": "8ac9c5c1c034f4e3d1a4c3a8d4bbe3346c40b7b2",
-      "kinds": {
-        "darwin": "rebuild",
-        "linux": "source"
-      },
-      "locked_rev": "d69ae8490123942835dbe486230b0d45329fce39",
-      "upstream_rev": "8ac9c5c1c034f4e3d1a4c3a8d4bbe3346c40b7b2"
-    },
     "precommit-base": {
       "bases": {
         "darwin": "14a0a662b8be2f56aa225b82a1896163340c71ea3846693fb0e1e5a5fd5cbeb1",
@@ -135,6 +105,6 @@
       "upstream_rev": "0f7c9fb8dc05c5eb2604e1d98ccb3639695ae6fa"
     }
   },
-  "planned_at": "2027-01-01T21:17:42Z",
+  "planned_at": "2027-01-01T22:17:44Z",
   "version": 1
 }
