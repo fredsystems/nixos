@@ -90,23 +90,8 @@
       },
       "locked_rev": "90f9bc9e789c9c60f84c23798f11b622ad4ce5b1",
       "upstream_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd"
-    },
-    "nixvim": {
-      "bases": {
-        "darwin": "9e6fba6563895e949c25cd6229507d3e33f87407142f4ac2f955a33184106ae7",
-        "linux": "6eeac726ebc63efec41486a5fb569d39296107bea09c1e66b39856a11e410e85"
-      },
-      "classified_at": "2027-01-01T02:37:12Z",
-      "dispatched_at": "2027-01-01T02:37:12Z",
-      "dispatched_rev": "95c4b37468f1e14f2427204164f126632e1edc33",
-      "kinds": {
-        "darwin": "rebuild",
-        "linux": "source"
-      },
-      "locked_rev": "12e8f8b1de16e641ba308d9f8988bb36e30c6451",
-      "upstream_rev": "95c4b37468f1e14f2427204164f126632e1edc33"
     }
   },
-  "planned_at": "2027-01-01T02:17:41Z",
+  "planned_at": "2027-01-01T03:17:40Z",
   "version": 1
 }
