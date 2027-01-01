@@ -1,7 +1,7 @@
 {
   "repo": "ibasebcast/ha-alarmdotcom",
-  "version": "2026.12.16",
-  "hash": "sha256-T/fmfYyVriO6s5WbXuYWo9Z2SKbCyNBLc2hX/2UwjcA=",
+  "version": "2026.12.31",
+  "hash": "sha256-kHLJEtgKp9Oc291OVsz93VIFR2pJG/z3lw7v+n3lpTs=",
   "requirements": [
     "beautifulsoup4>=4.10.0",
     "mashumaro~=3.16",
