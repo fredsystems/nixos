@@ -100,11 +100,13 @@
     },
     "precommit-base": {
       "bases": {
-        "darwin": "1f02db53e7c96fe1c20c516a42ba39975ab12b3ecd457febfd570dffc5f5d40e"
+        "darwin": "1f02db53e7c96fe1c20c516a42ba39975ab12b3ecd457febfd570dffc5f5d40e",
+        "linux": "03bf1666137747fba20675695c1628c4319d3124ba43b464d689d7160b2050a7"
       },
-      "classified_at": "2027-01-01T07:19:18Z",
+      "classified_at": "2027-01-01T07:21:07Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "96f7c22d1c79075dfce5d54f03759ac267aecf0c",
       "upstream_rev": "c2c70804d93956caf6aa674fdeab0b4c7e29fad0"
