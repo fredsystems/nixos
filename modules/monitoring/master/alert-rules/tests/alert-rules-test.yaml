@@ -494,23 +494,57 @@ tests:
   # what makes the FRESH series win, so a host whose stale series lingers is
   # never described as running the closure it just moved off.
   #
-  # The old series stops at 10m and the new one starts at 6m, so at 12m both
-  # are inside the 5m lookback but their sample timestamps differ. This is a
-  # promql_expr_test rather than an alert_rule_test because `for: 15m` cannot
-  # be satisfied inside a window where the two series have equal timestamps
-  # and the winner would be an arbitrary tie-break.
+  # These two assert that through the deployed rules, by querying the ALERTS
+  # metric the rule itself produces rather than re-stating its expression in
+  # the test -- a copied expression would keep passing if the production rule
+  # reversed its ranking. Matching on alertstate is what makes that possible
+  # without waiting out `for`, which cannot be satisfied here: the freshest
+  # series is only identifiable while the stale one is still inside the 5m
+  # lookback, a window shorter than either rule's `for` (15m and 2h).
+  #
+  # The old series' last sample is at 387m and the new one's first is at 388m,
+  # so they never share a timestamp and there is no arbitrary tie-break to
+  # depend on. At 390m the old sample is 3m back, still inside the lookback
+  # and therefore still a duplicate to be resolved. The expected state is
+  # pending because the winning series is 2m old: the alert that ran for the
+  # preceding six hours carried the OLD closure's labels and ended when the
+  # new series took over.
+  #
+  # Reversing the ranking fails both: bottomk keeps the old series, whose
+  # alert has been active long enough to read firing, not pending, and which
+  # names running=...-old.
   - interval: 1m
-    name: NixOSDeployDrift info join keeps only the freshest series per host
+    name: NixOSDeployDrift names the freshest closure through the deployed rule
     input_series:
+      - series: 'nixos_deploy_state{host="corehub", hostname="corehub", role="master", state="drifted"}'
+        values: "1+0x500"
+      - series: 'nixos_drifted_since_seconds{host="corehub", hostname="corehub", role="master"}'
+        values: "100+0x500"
       - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-old", expected="nixos-system-corehub-new", short_rev="4942be1", short_expected_rev="e7e1920"}'
-        values: "1+0x10"
+        values: "1+0x387"
       - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", short_rev="e7e1920", short_expected_rev="e7e1920"}'
-        values: "_x6 1+0x10"
+        values: "_x388 1+0x40"
     promql_expr_test:
-      - eval_time: 12m
-        expr: 'clamp(topk by (host) (1, timestamp(nixos_deploy_info{role!="desktop"})), 1, 1)'
+      - eval_time: 390m
+        expr: 'ALERTS{alertname="NixOSDeployDrift"}'
         exp_samples:
-          - labels: '{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", short_rev="e7e1920", short_expected_rev="e7e1920"}'
+          - labels: 'ALERTS{alertname="NixOSDeployDrift", alertstate="pending", host="corehub", hostname="corehub", role="master", state="drifted", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", short_rev="e7e1920", short_expected_rev="e7e1920", severity="warning", vacation="mute"}'
+            value: 1
+
+  - interval: 1m
+    name: NixOSUnmanagedSystem names the freshest closure through the deployed rule
+    input_series:
+      - series: 'nixos_deploy_state{host="corehub", hostname="corehub", role="master", state="unmanaged"}'
+        values: "1+0x500"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-old", expected="nixos-system-corehub-new"}'
+        values: "1+0x387"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new"}'
+        values: "_x388 1+0x40"
+    promql_expr_test:
+      - eval_time: 390m
+        expr: 'ALERTS{alertname="NixOSUnmanagedSystem"}'
+        exp_samples:
+          - labels: 'ALERTS{alertname="NixOSUnmanagedSystem", alertstate="pending", host="corehub", hostname="corehub", role="master", state="unmanaged", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", severity="warning", vacation="mute"}'
             value: 1
 
   - interval: 1m
