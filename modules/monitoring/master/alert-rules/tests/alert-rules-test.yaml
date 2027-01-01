@@ -449,6 +449,70 @@ tests:
               summary: "NixOS host is running an outdated system closure"
               description: "vdlmhub is running nixos-system-vdlmhub-1 (from aaaaaaa) but main expects nixos-system-vdlmhub-2 (from bbbbbbb). This commit range genuinely changes this host's closure, so a deploy is required."
 
+  # The same duplicate, but on a SERVER, which role!="desktop" cannot filter
+  # out. Prometheus runs on corehub, so when corehub reboots onto a new closure
+  # Prometheus restarts with it: WAL replay restores the pre-reboot
+  # nixos_deploy_info samples, but the scrape that would have marked the old
+  # series stale never happened, so corehub carries two series for the whole 5m
+  # lookback. On the 2027-01-01 fleet reboot this failed every evaluation of
+  # the nixos-alerts group for five minutes, so no server could have reported
+  # drift. A drifted host elsewhere in the fleet must still fire.
+  - interval: 1m
+    name: NixOSDeployDrift survives duplicate server info series
+    input_series:
+      - series: 'nixos_deploy_state{host="vdlmhub", hostname="vdlmhub", role="agent", state="drifted"}'
+        values: "1+0x500"
+      - series: 'nixos_drifted_since_seconds{host="vdlmhub", hostname="vdlmhub", role="agent"}'
+        values: "100+0x500"
+      - series: 'nixos_deploy_info{host="vdlmhub", hostname="vdlmhub", role="agent", running="nixos-system-vdlmhub-1", expected="nixos-system-vdlmhub-2", short_rev="aaaaaaa", short_expected_rev="bbbbbbb"}'
+        values: "1+0x500"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-old", expected="nixos-system-corehub-new", short_rev="4942be1", short_expected_rev="e7e1920"}'
+        values: "1+0x500"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", short_rev="e7e1920", short_expected_rev="e7e1920"}'
+        values: "1+0x500"
+    alert_rule_test:
+      - eval_time: 7h
+        alertname: NixOSDeployDrift
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              vacation: mute
+              host: vdlmhub
+              hostname: vdlmhub
+              role: agent
+              state: drifted
+              running: nixos-system-vdlmhub-1
+              expected: nixos-system-vdlmhub-2
+              short_rev: aaaaaaa
+              short_expected_rev: bbbbbbb
+            exp_annotations:
+              summary: "NixOS host is running an outdated system closure"
+              description: "vdlmhub is running nixos-system-vdlmhub-1 (from aaaaaaa) but main expects nixos-system-vdlmhub-2 (from bbbbbbb). This commit range genuinely changes this host's closure, so a deploy is required."
+
+  # Deduplicating is not enough on its own: the surviving series decides what
+  # the annotation claims the host is running. Ranking topk on timestamp() is
+  # what makes the FRESH series win, so a host whose stale series lingers is
+  # never described as running the closure it just moved off.
+  #
+  # The old series stops at 10m and the new one starts at 6m, so at 12m both
+  # are inside the 5m lookback but their sample timestamps differ. This is a
+  # promql_expr_test rather than an alert_rule_test because `for: 15m` cannot
+  # be satisfied inside a window where the two series have equal timestamps
+  # and the winner would be an arbitrary tie-break.
+  - interval: 1m
+    name: NixOSDeployDrift info join keeps only the freshest series per host
+    input_series:
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-old", expected="nixos-system-corehub-new", short_rev="4942be1", short_expected_rev="e7e1920"}'
+        values: "1+0x10"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", short_rev="e7e1920", short_expected_rev="e7e1920"}'
+        values: "_x6 1+0x10"
+    promql_expr_test:
+      - eval_time: 12m
+        expr: 'clamp(topk by (host) (1, timestamp(nixos_deploy_info{role!="desktop"})), 1, 1)'
+        exp_samples:
+          - labels: '{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new", short_rev="e7e1920", short_expected_rev="e7e1920"}'
+            value: 1
+
   - interval: 1m
     name: NixOSUnmanagedSystem survives duplicate desktop info series
     input_series:
@@ -459,6 +523,37 @@ tests:
       - series: 'nixos_deploy_info{host="Daytona", hostname="Daytona", role="desktop", running="nixos-system-Daytona-a", expected="nixos-system-Daytona-1"}'
         values: "1+0x500"
       - series: 'nixos_deploy_info{host="Daytona", hostname="Daytona", role="desktop", running="nixos-system-Daytona-b", expected="nixos-system-Daytona-1"}'
+        values: "1+0x500"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: NixOSUnmanagedSystem
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              vacation: mute
+              host: vdlmhub
+              hostname: vdlmhub
+              role: agent
+              state: unmanaged
+              running: nixos-system-vdlmhub-wip
+              expected: nixos-system-vdlmhub-2
+            exp_annotations:
+              summary: "NixOS host is running an unmanaged system closure"
+              description: "vdlmhub is running nixos-system-vdlmhub-wip, which main has never produced (main expects nixos-system-vdlmhub-2). It was probably deployed from a dirty or feature-branch checkout and will not converge on its own."
+
+  # As above, but the duplicate is on a server rather than a desktop, which is
+  # the case role!="desktop" cannot filter out. See the NixOSDeployDrift
+  # equivalent for why a corehub reboot produces it.
+  - interval: 1m
+    name: NixOSUnmanagedSystem survives duplicate server info series
+    input_series:
+      - series: 'nixos_deploy_state{host="vdlmhub", hostname="vdlmhub", role="agent", state="unmanaged"}'
+        values: "1+0x500"
+      - series: 'nixos_deploy_info{host="vdlmhub", hostname="vdlmhub", role="agent", running="nixos-system-vdlmhub-wip", expected="nixos-system-vdlmhub-2"}'
+        values: "1+0x500"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-old", expected="nixos-system-corehub-new"}'
+        values: "1+0x500"
+      - series: 'nixos_deploy_info{host="corehub", hostname="corehub", role="master", running="nixos-system-corehub-new", expected="nixos-system-corehub-new"}'
         values: "1+0x500"
     alert_rule_test:
       - eval_time: 3h
