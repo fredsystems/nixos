@@ -1,0 +1,7 @@
+{
+  "repo": "thomluther/ha-anker-solix",
+  "version": "3.9.2.1",
+  "tagPrefix": "",
+  "hash": "sha256-fsVCZnkmHMw6aU8IZLLpXwJBTu9zmux1Wpc9trlzahs=",
+  "requirements": ["aiofiles>=25.1.0", "paho-mqtt>=2.1.0"]
+}

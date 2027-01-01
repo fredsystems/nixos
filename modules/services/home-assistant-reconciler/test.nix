@@ -41,6 +41,21 @@ let
       };
     };
 
+  # A sensor the same rule covers, published only after the full runs, on a
+  # device of its own so that nothing but the rule has an opinion about it:
+  # an integration registers an entity when it first has a value for it, so a
+  # rule's entities can appear between runs, and the light pass is what must
+  # disable them.
+  lateSensor = builtins.toJSON {
+    name = "humidity";
+    unique_id = "meter_humidity_late";
+    state_topic = "test/meter-late/humidity";
+    device = {
+      identifiers = [ "meter-late" ];
+      name = "Late Meter";
+    };
+  };
+
   # A device whose declared rename clashes and whose keepEntities names the
   # wanted ID: its sensor must stay enabled under the ID it keeps.
   gadget = builtins.toJSON {
@@ -341,6 +356,7 @@ in
           "test/discovery-extra.json".text = discoveryExtra;
           "test/meter-humidity.json".text = meterSensor "humidity";
           "test/meter-pressure.json".text = meterSensor "pressure";
+          "test/meter-late.json".text = lateSensor;
           "test/gadget.json".text = gadget;
           "test/gadget-battery.json".text = gadgetBattery;
           "test/thermometer.json".text = thermometer;
@@ -977,19 +993,23 @@ in
             "/var/lib/hass/.storage/core.config_entries"
         )
 
-    with subtest("a discovery of an ignoreDiscoveries domain is ignored by the light pass"):
-        # Published only now, after the full runs, so the timer's pass is
-        # what must handle it. The timer is armed, then stopped for the
-        # subtest: a tick of its own between the publish and the wait below
-        # would ignore the flow before the wait saw it.
-        machine.succeed("systemctl is-active home-assistant-reconciler-discoveries.timer")
-        machine.succeed("systemctl stop home-assistant-reconciler-discoveries.timer")
+    with subtest("the light pass ignores a new discovery and disables a late ruled entity"):
+        # Both are published only now, after the full runs, so the timer's
+        # pass is what must handle them: a discovery arrives when a device
+        # shows up on the network, and an entity when its integration first
+        # has a value for it, neither of which waits for a deploy.
+        #
+        # The timer is armed, then stopped for the subtest: a tick of its own
+        # between a publish and the wait below would do the work before the
+        # wait saw it.
+        machine.succeed("systemctl is-active home-assistant-reconciler-light.timer")
+        machine.succeed("systemctl stop home-assistant-reconciler-light.timer")
         # Stopping the timer prevents new passes only; let one it already
         # started finish. By its state, not is-active: a oneshot is
         # "activating" while it runs, which is-active also reports as not
         # active.
         machine.wait_until_succeeds(
-            "systemctl show -p ActiveState --value home-assistant-reconciler-discoveries.service "
+            "systemctl show -p ActiveState --value home-assistant-reconciler-light.service "
             "| grep -qxE 'inactive|failed'",
             timeout=120,
         )
@@ -998,19 +1018,37 @@ in
             "-t dsmr/reading/electricity_currently_delivered -m 0.5"
         )
         machine.wait_until_succeeds("ha-discovered-flows | grep -qx 'dsmr_reader mqtt'", timeout=120)
-        machine.succeed("systemctl start home-assistant-reconciler-discoveries.service")
-        out = machine.succeed(
-            "journalctl -u home-assistant-reconciler-discoveries.service -o cat"
+        machine.succeed(
+            "mosquitto_pub -h 127.0.0.1 -u homeassistant -P ${mqttPassword} -r "
+            "-t discovered/sensor/meter_humidity_late/config -f /etc/test/meter-late.json"
         )
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"meter_humidity_late\")' "
+            "/var/lib/hass/.storage/core.entity_registry",
+            timeout=120,
+        )
+        machine.succeed("systemctl start home-assistant-reconciler-light.service")
+        out = machine.succeed("journalctl -u home-assistant-reconciler-light.service -o cat")
         assert "ignored the discovered dsmr_reader flow" in out, out
-        assert "discoveries done: 1 changes, 0 warnings" in out, out
+        assert "entity sensor.late_meter_humidity: {'disabled_by': 'user'}" in out, out
+        # One pass, both halves: the flow and the entity.
+        assert "light pass done: 2 changes, 0 warnings" in out, out
         machine.fail("ha-discovered-flows | grep -q dsmr_reader")
         machine.wait_until_succeeds(
             "jq -e '.data.entries[] | select(.domain == \"dsmr_reader\" and .source == \"ignore\")' "
             "/var/lib/hass/.storage/core.config_entries",
             timeout=60,
         )
-        machine.succeed("systemctl start home-assistant-reconciler-discoveries.timer")
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"meter_humidity_late\" "
+            "and .disabled_by == \"user\")' /var/lib/hass/.storage/core.entity_registry",
+            timeout=60,
+        )
+        # A second pass changes nothing: what it disabled, it leaves.
+        machine.succeed("systemctl start home-assistant-reconciler-light.service")
+        out = machine.succeed("journalctl -u home-assistant-reconciler-light.service -o cat")
+        assert "light pass done: 0 changes, 0 warnings" in out, out
+        machine.succeed("systemctl start home-assistant-reconciler-light.timer")
 
     with subtest("a declared entity name is set"):
         machine.wait_until_succeeds(
@@ -1027,6 +1065,14 @@ in
         machine.wait_until_succeeds(
             "jq -e '.data.entities[] | select(.unique_id == \"meter_humidity\" and .disabled_by == null)' "
             "/var/lib/hass/.storage/core.entity_registry",
+            timeout=60,
+        )
+        # The one the light pass disabled comes back too, which is the proof
+        # that it recorded what it had disabled: an entity disabled by a rule
+        # and owned by nobody would stay disabled for good.
+        machine.wait_until_succeeds(
+            "jq -e '.data.entities[] | select(.unique_id == \"meter_humidity_late\" "
+            "and .disabled_by == null)' /var/lib/hass/.storage/core.entity_registry",
             timeout=60,
         )
         # Disabled by keepEntities, not by the rule.

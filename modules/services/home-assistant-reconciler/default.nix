@@ -45,7 +45,10 @@ let
   hass = config.services.home-assistant;
   declaredDomains = lib.mapAttrsToList (_: i: i.domain) cfg.integrations;
 
-  # The full run's and the discoveries pass's, which log in the same way.
+  # Whether the timer's light pass has anything to do.
+  lightPass = cfg.ignoreDiscoveries != [ ] || cfg.disableEntities != [ ];
+
+  # The full run's and the light pass's, which log in the same way.
   sandbox = {
     User = "hass";
     Group = "hass";
@@ -460,18 +463,22 @@ in
       description = ''
         Domains whose discovered devices are marked ignored, as the
         frontend's Ignore button does, so they are neither set up nor
-        offered again. Done on every run, and every `discoveryInterval` by
-        a light pass that does only this, since a device is discovered
-        whenever it shows up on the network. The domain's integration must
+        offered again. Done on every run, and every `lightInterval` by the
+        light pass, since a device is discovered whenever it shows up on the
+        network rather than when a run happens. The domain's integration must
         be installed (`extraComponents`) for Home Assistant to discover it
         at all; without it, each discovery logs an error instead.
       '';
     };
 
-    discoveryInterval = lib.mkOption {
+    lightInterval = lib.mkOption {
       type = lib.types.str;
       default = "15min";
-      description = "How often the light pass of `ignoreDiscoveries` runs (systemd time span).";
+      description = ''
+        How often the light pass runs (systemd time span): the pass that
+        applies `ignoreDiscoveries` and `disableEntities`, both of which
+        answer to what has appeared since the last run.
+      '';
     };
 
     areas = lib.mkOption {
@@ -564,6 +571,13 @@ in
         rule changed or went, is enabled again; the reconciler records which
         it disabled, so entities disabled by keepEntities, by a person or by
         the integration are never touched.
+
+        Applied on every run, and every `lightInterval` by the light pass,
+        since an integration registers an entity when it first has a value
+        for it: one fed by MQTT or another late source can appear hours after
+        the run that declared the rule, and a rule that disables a switch
+        which cuts power to something must not wait for the next deploy. The
+        light pass only disables -- re-enabling needs a full run.
       '';
     };
 
@@ -710,8 +724,8 @@ in
         // sandbox;
       };
 
-      services.home-assistant-reconciler-discoveries = lib.mkIf (cfg.ignoreDiscoveries != [ ]) {
-        description = "Ignore discovered Home Assistant devices of ignoreDiscoveries domains";
+      services.home-assistant-reconciler-light = lib.mkIf lightPass {
+        description = "Ignore discovered Home Assistant devices and disable ruled entities";
         # A tick during a Home Assistant restart waits for its API, as the
         # full run does, rather than failing.
         after = [
@@ -720,16 +734,16 @@ in
         ];
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${lib.getExe reconcile} --discoveries ${declaration}";
+          ExecStart = "${lib.getExe reconcile} --light ${declaration}";
         }
         // sandbox;
       };
 
-      timers.home-assistant-reconciler-discoveries = lib.mkIf (cfg.ignoreDiscoveries != [ ]) {
+      timers.home-assistant-reconciler-light = lib.mkIf lightPass {
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnActiveSec = cfg.discoveryInterval;
-          OnUnitActiveSec = cfg.discoveryInterval;
+          OnActiveSec = cfg.lightInterval;
+          OnUnitActiveSec = cfg.lightInterval;
         };
       };
     };

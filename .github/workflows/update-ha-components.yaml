@@ -29,6 +29,7 @@ jobs:
       matrix:
         component:
           - alarmdotcom
+          - anker_solix
           - myq
     # Per component: the daily scheduled dispatch and a manual one open/update the same
     # PR branch. cancel-in-progress must stay false so a cancelled run cannot
@@ -83,8 +84,14 @@ jobs:
             *) echo "update failed with exit $rc" >&2; exit "$rc" ;;
           esac
 
-          echo "version=$(jq -r .version "$PIN")" >> "$GITHUB_OUTPUT"
-          echo "repo=$(jq -r .repo "$PIN")" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$(jq -r .version "$PIN")"
+            echo "repo=$(jq -r .repo "$PIN")"
+            # The pin's own tag form, so the release-notes link below points
+            # at a tag that exists for a project that does not prefix with
+            # "v" (anker_solix). Same default as custom-component.nix.
+            echo "tag=$(jq -r '.tagPrefix // "v"' "$PIN")$(jq -r .version "$PIN")"
+          } >> "$GITHUB_OUTPUT"
 
           # What the new release changed about its Python requirements, as
           # the script reported it. Git commits, and exact versions of the
@@ -143,6 +150,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT }}
           NEW_VERSION: ${{ steps.update.outputs.version }}
+          NEW_TAG: ${{ steps.update.outputs.tag }}
           REPO: ${{ steps.update.outputs.repo }}
           WAIVERS: ${{ steps.waivers.outputs.note }}
           REQUIREMENTS: ${{ steps.update.outputs.requirements }}
@@ -174,7 +182,7 @@ jobs:
 
           **Review before merging; this PR does not auto-merge.**
 
-          Release notes: https://github.com/${REPO}/releases/tag/v${NEW_VERSION}
+          Release notes: https://github.com/${REPO}/releases/tag/${NEW_TAG}
 
           The build was proven by this workflow: source hash, manifest
           requirements against nixpkgs, and an import of every module.

@@ -55,9 +55,14 @@ in
     # Home Assistant's own Energy dashboard: the house's use from Sense's
     # daily total (a total that resets each day, which the dashboard
     # accepts), and its live power. Not daily_from_grid: with no solar,
-    # Sense leaves that at 0. No devices yet: Sense's per-device energy
-    # sensors are disabled below, and its device names are being cleaned up
-    # first (owner, 2026-11-28).
+    # Sense leaves that at 0.
+    #
+    # The devices are the Anker Prime chargers (./anker_solix), and only
+    # those: Sense's own per-device energy sensors are disabled below, and
+    # its device names are being cleaned up first (owner, 2026-11-28). The
+    # chargers' kWh is integrated from their port power in
+    # ./anker_solix/default.nix, since neither the chargers nor Anker's cloud
+    # counts energy for a charger outside a power system.
     energy = {
       energy_sources = [
         {
@@ -66,7 +71,10 @@ in
           stat_rate = "sensor.sense_${monitor}_energy";
         }
       ];
-      device_consumption = [ ];
+      device_consumption = lib.mapAttrsToList (_: charger: {
+        stat_consumption = charger.energy;
+        inherit (charger) name;
+      }) (import ./anker_solix/chargers.nix lib);
     };
 
     integrations.sense.steps.user = {
