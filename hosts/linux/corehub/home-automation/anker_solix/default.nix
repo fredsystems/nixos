@@ -44,95 +44,133 @@ in
       (config.services.home-assistant.unstablePkgs.callPackage ./package.nix { })
     ];
 
-    # WITHOUT THIS THERE ARE NO PER-PORT READINGS AT ALL
-    #
-    # A charger publishes its status only when asked, and what does the
-    # asking is a per-device interval that starts at 0, meaning never. The
-    # port sensors are created from MQTT data and from nothing else (the
-    # cloud Api carries none of it), so at 0 the integration comes up
-    # healthy -- account connected, every charger's wifi_connection on --
-    # with twelve diagnostic entities per charger and not one watt. That is
-    # how it first deployed.
-    #
-    # The interval is an entity rather than a config-entry option, so it
-    # cannot be declared in the flow above. Setting it by hand would also
-    # not survive the entity registry being rebuilt, and this repo does not
-    # configure Home Assistant by hand. Hence an automation that puts it
-    # back whenever it is 0.
-    #
-    # EVERY RESTART SHOWS THESE ENTITIES UNAVAILABLE FOR TWO TO THREE MINUTES
-    #
-    # Expected, and it clears itself; do not go looking for a fault. The
-    # integration creates an entity only at platform setup, and only for a
-    # value it already holds, but the data those entities come from arrives
-    # after setup: the interval is restored while the platforms are being
-    # set up, a status reply follows within the interval, and the
-    # coordinator only notices it has more MQTT values than entities on its
-    # next poll, when it reloads the platforms and the readings reappear.
-    # Until then the registry holds entities that nothing provides, which
-    # Home Assistant reports as unavailable. Measured at 2m30s on
-    # 2027-01-01, of which the 60 second Api poll is the larger part.
-    #
-    # Not worth shortening: pressing the status request at startup would
-    # save part of one interval, and halving scan_interval would save
-    # another 30 seconds at the price of twice the Api traffic for good.
-    #
-    # The target is templated rather than listing all five, because it has
-    # to hold while a charger is missing: `expand` drops an entity that does
-    # not exist yet, and the state filter drops one that is unavailable or
-    # already set, which leaves the action a no-op instead of an error.
-    # The chargers count no energy of their own, and Anker's cloud reports
-    # none for a charger that is not part of a power system, so every kWh
-    # here is integrated from the watts the ports report. Left-hand Riemann
-    # sum: the power reading is a sample that holds until the next status,
-    # not a ramp towards it, so taking the interval at its starting value is
-    # what the 30 second samples actually mean (trapezoidal would invent a
-    # slope between them).
-    #
-    # max_sub_interval keeps the sum moving while a charger draws a steady
-    # load: without it the source can go an hour without a state change, and
-    # the integral would sit still and then jump.
-    config.sensor = lib.mapAttrsToList (serial: charger: {
-      platform = "integration";
-      name = "${charger.name} Energy";
-      unique_id = "anker_solix_${lib.toLower serial}_energy";
-      source = charger.power;
-      method = "left";
-      unit_prefix = "k";
-      round = 3;
-      max_sub_interval = "00:05:00";
-    }) chargers;
+    config = {
+      # WITHOUT THIS THERE ARE NO PER-PORT READINGS AT ALL
+      #
+      # A charger publishes its status only when asked, and what does the
+      # asking is a per-device interval that starts at 0, meaning never. The
+      # port sensors are created from MQTT data and from nothing else (the
+      # cloud Api carries none of it), so at 0 the integration comes up
+      # healthy -- account connected, every charger's wifi_connection on --
+      # with twelve diagnostic entities per charger and not one watt. That is
+      # how it first deployed.
+      #
+      # The interval is an entity rather than a config-entry option, so it
+      # cannot be declared in the flow above. Setting it by hand would also
+      # not survive the entity registry being rebuilt, and this repo does not
+      # configure Home Assistant by hand. Hence an automation that puts it
+      # back whenever it is 0.
+      #
+      # EVERY RESTART SHOWS THESE ENTITIES UNAVAILABLE FOR TWO TO THREE MINUTES
+      #
+      # Expected, and it clears itself; do not go looking for a fault. The
+      # integration creates an entity only at platform setup, and only for a
+      # value it already holds, but the data those entities come from arrives
+      # after setup: the interval is restored while the platforms are being
+      # set up, a status reply follows within the interval, and the
+      # coordinator only notices it has more MQTT values than entities on its
+      # next poll, when it reloads the platforms and the readings reappear.
+      # Until then the registry holds entities that nothing provides, which
+      # Home Assistant reports as unavailable. Measured at 2m30s on
+      # 2027-01-01, of which the 60 second Api poll is the larger part.
+      #
+      # Not worth shortening: pressing the status request at startup would
+      # save part of one interval, and halving scan_interval would save
+      # another 30 seconds at the price of twice the Api traffic for good.
+      #
+      # The target is templated rather than listing all five, because it has
+      # to hold while a charger is missing: `expand` drops an entity that does
+      # not exist yet, and the state filter drops one that is unavailable or
+      # already set, which leaves the action a no-op instead of an error.
+      automation = [
+        {
+          id = "anker_charger_status_interval";
+          alias = "Anker chargers: keep the MQTT status requests scheduled";
+          mode = "single";
+          triggers = [
+            # Each interval as it appears (a new entity arrives at 0) or is
+            # reset, which covers the integration reloading and a charger
+            # coming back.
+            {
+              trigger = "state";
+              entity_id = intervalEntities;
+              to = "0";
+            }
+            # The net: a charger whose entity turned up while Home Assistant
+            # was down, or any 0 the state trigger missed.
+            {
+              trigger = "time_pattern";
+              minutes = "/15";
+            }
+          ];
+          actions = [
+            {
+              action = "number.set_value";
+              target.entity_id = "{{ expand(${builtins.toJSON intervalEntities}) | selectattr('state', 'eq', '0') | map(attribute='entity_id') | list }}";
+              data.value = statusInterval;
+            }
+          ];
+        }
+      ];
 
-    config.automation = [
-      {
-        id = "anker_charger_status_interval";
-        alias = "Anker chargers: keep the MQTT status requests scheduled";
-        mode = "single";
-        triggers = [
-          # Each interval as it appears (a new entity arrives at 0) or is
-          # reset, which covers the integration reloading and a charger
-          # coming back.
-          {
-            trigger = "state";
-            entity_id = intervalEntities;
-            to = "0";
-          }
-          # The net: a charger whose entity turned up while Home Assistant
-          # was down, or any 0 the state trigger missed.
-          {
-            trigger = "time_pattern";
-            minutes = "/15";
-          }
-        ];
-        actions = [
-          {
-            action = "number.set_value";
-            target.entity_id = "{{ expand(${builtins.toJSON intervalEntities}) | selectattr('state', 'eq', '0') | map(attribute='entity_id') | list }}";
-            data.value = statusInterval;
-          }
-        ];
-      }
-    ];
+      # A charger's watts, but only while they are a reading rather than a
+      # leftover. The integration never ages out an MQTT value: a dropped
+      # session is logged and nothing more, the cached values are cleared
+      # only when the session is stopped outright, and the port sensors carry
+      # no freshness gate of their own. So the power sensor keeps reporting
+      # the last watts it saw for as long as the stream is gone, while the
+      # Api keeps polling and the device stays otherwise available.
+      #
+      # Integrating that is what does the damage -- the sum would climb at
+      # the last reading's rate for the whole outage and overstate the total
+      # by that much -- so the integral takes this gated copy instead, and
+      # stops when it goes unavailable. Hidden through the reconciler below,
+      # since it is the same watts as the charger's own sensor and exists
+      # only to be integrated.
+      #
+      # Five minutes: a status arrives every `statusInterval`, reported to
+      # Home Assistant on a poll at most 60 seconds later, so five minutes is
+      # several missed cycles rather than a single late one, and it caps what
+      # a silent outage can add at five minutes of the last reading.
+      template = [
+        {
+          sensor = lib.mapAttrsToList (serial: charger: {
+            name = "${charger.name} Power";
+            unique_id = "anker_solix_${lib.toLower serial}_fresh_power";
+            state = "{{ states('${charger.power}') }}";
+            availability = ''
+              {{ has_value('${charger.power}') and has_value('${charger.mqttTime}')
+                 and (now() - as_datetime(states('${charger.mqttTime}'))).total_seconds() < 300 }}'';
+            unit_of_measurement = "W";
+            device_class = "power";
+            state_class = "measurement";
+          }) chargers;
+        }
+      ];
+
+      # The chargers count no energy of their own, and Anker's cloud reports
+      # none for a charger that is not part of a power system, so every kWh
+      # here is integrated from the watts above. Left-hand Riemann sum: the
+      # power reading is a sample that holds until the next status, not a
+      # ramp towards it, so taking the interval at its starting value is what
+      # the 30 second samples actually mean (trapezoidal would invent a slope
+      # between them).
+      #
+      # max_sub_interval keeps the sum moving while a charger draws a steady
+      # load: without it the source can go an hour without a state change,
+      # and the integral would sit still and then jump. It does not integrate
+      # an unavailable source, which is what makes the gate above work.
+      sensor = lib.mapAttrsToList (serial: charger: {
+        platform = "integration";
+        name = "${charger.name} Energy";
+        unique_id = "anker_solix_${lib.toLower serial}_energy";
+        source = charger.freshPower;
+        method = "left";
+        unit_prefix = "k";
+        round = 3;
+        max_sub_interval = "00:05:00";
+      }) chargers;
+    };
   };
 
   services.home-assistant-reconciler = {
@@ -190,10 +228,11 @@ in
 
     # Named and placed by serial. Entity IDs are not declared one by one:
     # each charger carries a dozen diagnostic entities plus, once the status
-    # requests above are running, its per-port readings. They keep the IDs
-    # Home Assistant generated when the integration created them, from the
-    # name the charger had in the Anker app at the time, since a rename by a
-    # user does not rebuild an entity ID.
+    # requests above are running, its per-port readings. Each keeps the ID
+    # Home Assistant generated when the integration registered it, built from
+    # whatever the charger was called at that moment, since a rename by a
+    # user does not rebuild an entity ID -- so the shape depends on when the
+    # entity first had a value, and differs between entities of one charger.
     devices = lib.mapAttrsToList (serial: charger: {
       identifier = [
         "anker_solix"
@@ -222,6 +261,21 @@ in
       platform = "anker_solix";
       uniqueId = charger.portSwitches;
     }) rack;
+
+    entities =
+      # The gated copies of the port totals above: the same watts as each
+      # charger's own sensor, kept only to be integrated.
+      lib.mapAttrsToList (_: charger: {
+        entityId = charger.freshPower;
+        hidden = true;
+      }) chargers
+      # The timestamps those gates read, declared with nothing to change so
+      # that a run warns when one of them is not registered. Their IDs are
+      # the one thing in ./chargers.nix read off the entity registry rather
+      # than derived, because the integration's happen to be in two shapes
+      # (see the note there) -- and a wrong one is otherwise silent: the gate
+      # would simply hold that charger's energy at zero for good.
+      ++ lib.mapAttrsToList (_: charger: { entityId = charger.mqttTime; }) chargers;
   };
 
   sops.secrets = {
