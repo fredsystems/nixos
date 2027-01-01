@@ -28,13 +28,15 @@
     },
     "freminal": {
       "bases": {
-        "darwin": "84861a528e9e0ab318e40ba51195712b8c578d0e51835c8499bced5b0a3750b9"
+        "darwin": "84861a528e9e0ab318e40ba51195712b8c578d0e51835c8499bced5b0a3750b9",
+        "linux": "faef360b4e8475b0e9fd3c5bd37b42e0288248d9a15480b8474ba723b2df7485"
       },
-      "classified_at": "2027-01-01T12:19:13Z",
+      "classified_at": "2027-01-01T12:21:05Z",
       "dispatched_at": "2027-01-01T12:19:13Z",
       "dispatched_rev": "e7cf15e34a1d25e6a3ad9cc7d578aea390320c15",
       "kinds": {
-        "darwin": "source"
+        "darwin": "source",
+        "linux": "source"
       },
       "locked_rev": "8ae68933b4383c198ec700206397b07c3006aab2",
       "upstream_rev": "e7cf15e34a1d25e6a3ad9cc7d578aea390320c15"
