@@ -39,6 +39,19 @@
       "locked_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
       "upstream_rev": "8eca3aab851775a085ffac33064f23d25af1ae5d"
     },
+    "freminal": {
+      "bases": {
+        "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2"
+      },
+      "classified_at": "2027-01-01T17:23:41Z",
+      "dispatched_at": "2027-01-01T17:23:41Z",
+      "dispatched_rev": "70d27bd73b7fde26296c1ea5d68fb7795c11f090",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "e2a3ce27235ccc36cafc0d07faca0a3f6081548b",
+      "upstream_rev": "70d27bd73b7fde26296c1ea5d68fb7795c11f090"
+    },
     "freminal-bot": {
       "bases": {
         "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2",
@@ -51,6 +64,19 @@
       },
       "locked_rev": "7b6fcfb76a42e0ffdad2e571bef7da741e697b01",
       "upstream_rev": "5417927429234bfde97f5f0ade823cb8870c3b0a"
+    },
+    "home-manager": {
+      "bases": {
+        "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2"
+      },
+      "classified_at": "2027-01-01T17:23:41Z",
+      "dispatched_at": "2027-01-01T17:23:41Z",
+      "dispatched_rev": "4b19d9a87173599cbc6fe1b58d6ca4515d93fdd5",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "74d075d0d6b249101f52b7c9c2ad9f3967442931",
+      "upstream_rev": "4b19d9a87173599cbc6fe1b58d6ca4515d93fdd5"
     },
     "home-manager-stable": {
       "bases": {
@@ -78,6 +104,30 @@
       "locked_rev": "77d6a2070d3406a340766c52ff53865719e9dff2",
       "upstream_rev": "df48bcecf95763f40e20892b29caecaf9db1a20c"
     },
+    "niri": {
+      "bases": {
+        "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2"
+      },
+      "classified_at": "2027-01-01T17:23:41Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "729d601663ad789c4974c2f9bce679996009d370",
+      "upstream_rev": "dc9c1d9340a348f268fa2124f1b78afa232ab86d"
+    },
+    "nixpkgs": {
+      "bases": {
+        "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2"
+      },
+      "classified_at": "2027-01-01T17:23:41Z",
+      "dispatched_at": "2027-01-01T17:23:41Z",
+      "dispatched_rev": "11059ad89cac3bcc4be50a035eeceb52e0545eec",
+      "kinds": {
+        "darwin": "source"
+      },
+      "locked_rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
+      "upstream_rev": "11059ad89cac3bcc4be50a035eeceb52e0545eec"
+    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2",
@@ -90,6 +140,17 @@
       },
       "locked_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd",
       "upstream_rev": "247c8cfac27d1c9cc0a5121c70bc517974d80b10"
+    },
+    "nixvim": {
+      "bases": {
+        "darwin": "e3a15c21001125a26de2b78c81f19cd6cb8998633577798fb57fbf2aaf47f5c2"
+      },
+      "classified_at": "2027-01-01T17:23:41Z",
+      "kinds": {
+        "darwin": "none"
+      },
+      "locked_rev": "e4e6492a04a0325f05d25fd19535a46d36899225",
+      "upstream_rev": "d69ae8490123942835dbe486230b0d45329fce39"
     },
     "precommit-base": {
       "bases": {
