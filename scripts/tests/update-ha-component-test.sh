@@ -287,14 +287,20 @@ pin_with_prefix 1.0 ""
 release 1.1
 manifest_at_tag_shape '[]'
 run
+if [ "$rc" = 2 ]; then pass "tagPrefix: exit 2"; else bad "tagPrefix: exit $rc ($(cat "$work/out"))"; fi
 if [ "$(nix_calls)" = "flake prefetch --json github:owner/demo/1.1" ]; then pass "tagPrefix: prefetched the bare tag"; else bad "tagPrefix: nix called with: $(nix_calls)"; fi
-if [ "$(jq -r 'has("tagPrefix")' "$pin")" = true ] && [ "$(jq -r .tagPrefix "$pin")" = "" ]; then pass "tagPrefix: carried over by the rewrite"; else bad "tagPrefix: pin is $(jq -c . "$pin")"; fi
+# The whole pin, not just the prefix: a rewrite that dropped the version or
+# the hash while keeping the field would otherwise pass, and so would no
+# rewrite at all, since the fixture already carries the prefix.
+if [ "$(jq -c . "$pin")" = "{\"repo\":\"owner/demo\",\"version\":\"1.1\",\"tagPrefix\":\"\",\"hash\":\"$NEW_HASH\",\"requirements\":[]}" ]; then pass "tagPrefix: pin rewritten with the prefix kept, in field order"; else bad "tagPrefix: pin is $(jq -c . "$pin")"; fi
 
 pin_with_prefix 1.0 "" demo.zip
 release 1.2 demo.zip
 manifest_with
 run
+if [ "$rc" = 2 ]; then pass "tagPrefix asset: exit 2"; else bad "tagPrefix asset: exit $rc ($(cat "$work/out"))"; fi
 if [ "$(nix_calls)" = "store prefetch-file --unpack --json https://github.com/owner/demo/releases/download/1.2/demo.zip" ]; then pass "tagPrefix: asset URL uses the bare tag"; else bad "tagPrefix: nix called with: $(nix_calls)"; fi
+if [ "$(jq -c . "$pin")" = "{\"repo\":\"owner/demo\",\"version\":\"1.2\",\"tagPrefix\":\"\",\"asset\":\"demo.zip\",\"hash\":\"$NEW_HASH\",\"requirements\":[]}" ]; then pass "tagPrefix asset: pin rewritten with prefix and asset, in field order"; else bad "tagPrefix asset: pin is $(jq -c . "$pin")"; fi
 
 # A release that is not tagged in the pin's form is refused before the pin is
 # written: with prefix "" a "v1.3" tag leaves the "v" on the version.
