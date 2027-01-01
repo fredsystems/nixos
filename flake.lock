@@ -1347,11 +1347,11 @@
         "systems": "systems_10"
       },
       "locked": {
-        "lastModified": 1798769491,
-        "narHash": "sha256-PRcqM3RIMFYMyB7JXF480YsHPrFW3jo+momes06tsZ0=",
+        "lastModified": 1798776755,
+        "narHash": "sha256-t6fXt3zPYXNYj22dbZtb+zk4C3eXmMRJwht8m7tDcQ8=",
         "owner": "nix-community",
         "repo": "nixvim",
-        "rev": "95c4b37468f1e14f2427204164f126632e1edc33",
+        "rev": "e4e6492a04a0325f05d25fd19535a46d36899225",
         "type": "github"
       },
       "original": {
