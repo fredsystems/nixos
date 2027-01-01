@@ -22,15 +22,6 @@
 let
   reconciler = [ "home-assistant-reconciler.service" ];
 
-  # The account's five 250W Prime Chargers (A2345), by the serial the
-  # integration builds its device identifier from, with the name each one
-  # carries in the Anker app (owner, 2027-01-01). Three of them run the
-  # infrastructure rack; the other two are in the house.
-  #
-  # "<app name> Charger" rather than the app's bare name: two of them are
-  # named after the room they sit in, and a device named after its own area
-  # gives every entity below it an ID that reads as the area's
-  # (sensor.living_room_c1_power).
   # How often each charger is asked to publish its status, in seconds
   # (0 to 300, in steps of 5). Nothing else makes the per-port readings
   # exist: see the automation below. 30 against a 60 second Api poll, which
@@ -38,40 +29,14 @@ let
   # MQTT request per charger per half minute.
   statusInterval = 30;
 
-  chargers = {
-    AQLQJB1G22201940 = {
-      name = "Infra Charger";
-      area = "Server Room";
-    };
-    AQLQJB1F52602537 = {
-      name = "HFDL Charger";
-      area = "Server Room";
-    };
-    AQLQJB1F52602569 = {
-      name = "Radios Charger";
-      area = "Server Room";
-    };
-    AQLQJB1F52602031 = {
-      name = "Living Room Charger";
-      area = "Living Room";
-    };
-    AQLQJB1F52602572 = {
-      name = "Bedroom Charger";
-      area = "Master Bedroom";
-    };
-  };
+  # The five chargers and the entity IDs derived from each, stated once in
+  # ./chargers.nix because ../energy.nix and ../dashboard/energy.nix read the
+  # same table. Three of them run the infrastructure rack; two are household.
+  chargers = import ./chargers.nix lib;
 
-  # Entity IDs follow the name each charger had when the integration first
-  # created its entities, which is the Anker app's, not the name given in
-  # `chargers` above: Home Assistant does not rebuild an entity ID when a
-  # device is renamed by a user.
-  intervalEntities = map (name: "number.${name}_mqtt_status_interval") [
-    "infra"
-    "hfdl"
-    "radios"
-    "living_room"
-    "bedroom"
-  ];
+  rack = lib.filterAttrs (_: c: c.role == "infrastructure") chargers;
+
+  intervalEntities = lib.mapAttrsToList (_: c: c.interval) chargers;
 in
 {
   services.home-assistant = {
@@ -99,6 +64,28 @@ in
     # to hold while a charger is missing: `expand` drops an entity that does
     # not exist yet, and the state filter drops one that is unavailable or
     # already set, which leaves the action a no-op instead of an error.
+    # The chargers count no energy of their own, and Anker's cloud reports
+    # none for a charger that is not part of a power system, so every kWh
+    # here is integrated from the watts the ports report. Left-hand Riemann
+    # sum: the power reading is a sample that holds until the next status,
+    # not a ramp towards it, so taking the interval at its starting value is
+    # what the 30 second samples actually mean (trapezoidal would invent a
+    # slope between them).
+    #
+    # max_sub_interval keeps the sum moving while a charger draws a steady
+    # load: without it the source can go an hour without a state change, and
+    # the integral would sit still and then jump.
+    config.sensor = lib.mapAttrsToList (serial: charger: {
+      platform = "integration";
+      name = "${charger.name} Energy";
+      unique_id = "anker_solix_${lib.toLower serial}_energy";
+      source = charger.power;
+      method = "left";
+      unit_prefix = "k";
+      round = 3;
+      max_sub_interval = "00:05:00";
+    }) chargers;
+
     config.automation = [
       {
         id = "anker_charger_status_interval";
@@ -197,6 +184,27 @@ in
       ];
       inherit (charger) name area;
     }) chargers;
+
+    # THE RACK'S PORT SWITCHES ARE NOT A CONTROL ANYONE SHOULD HAVE HERE
+    #
+    # Each charger carries a switch per port that cuts USB-C power to
+    # whatever is plugged into it. On the three rack chargers that is the
+    # servers and radios themselves, so the switches are disabled: an
+    # automation with a wrong entity_id, a mis-tap on a dashboard or a voice
+    # assistant that resolves "turn off the radios" to the wrong thing must
+    # not be able to drop power to the infrastructure. Cutting power stays
+    # possible where it belongs -- the knob on the charger, or the Anker app.
+    #
+    # The two household chargers keep theirs: switching a bedside charger off
+    # from Home Assistant is a reasonable thing to want.
+    #
+    # By unique ID rather than entity ID: these were created by a platform
+    # reload after the devices had been renamed, so their entity IDs carry
+    # area and name both, while the unique IDs are the serial and the port.
+    disableEntities = lib.mapAttrsToList (_: charger: {
+      platform = "anker_solix";
+      uniqueId = charger.portSwitches;
+    }) rack;
   };
 
   sops.secrets = {

@@ -313,7 +313,7 @@ let
     homeView
     security.view
     (import ./climate.nix { inherit lib temperatures; }).view
-    (import ./energy.nix).view
+    (import ./energy.nix { inherit lib; }).view
     (import ./aviation.nix).view
     (import ./systems.nix).view
   ];
