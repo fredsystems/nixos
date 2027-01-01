@@ -59,13 +59,41 @@ groups:
         # which is what keeps this a label enrichment rather than an arithmetic
         # change to the condition.
         #
-        # The info side carries the same role!="desktop" filter as the state
-        # side. PromQL requires the `one` side of a group_left to be unique per
-        # match group across the WHOLE vector, not just for hosts the left side
-        # kept, and Daytona remote-writes through Alloy: when its labels change
-        # the old series is not reliably closed by a staleness marker and
-        # lingers for the 5m lookback. Two Daytona series there failed the
-        # entire evaluation, silencing the alert for every server.
+        # PromQL requires the `one` side of a group_left to be unique per match
+        # group across the WHOLE vector, not just for hosts the left side kept.
+        # `running` and `short_rev` change exactly when a host takes up a new
+        # closure, so a host transiently carries TWO nixos_deploy_info series
+        # whenever the old one is not closed by a staleness marker, and a
+        # duplicate on ANY host fails the entire evaluation -- silencing drift
+        # detection for the whole fleet. Two ways that happens:
+        #
+        #   1. Prometheus restarts across a closure change on a host it
+        #      scrapes. WAL replay restores the pre-reboot samples, but the
+        #      scrape that would have marked the old series stale never
+        #      happened, so it lingers for the full 5m lookback. Prometheus
+        #      runs on corehub, so EVERY corehub deploy or reboot does this.
+        #      Seen on the 2027-01-01 fleet reboot: 17 failed evaluations of
+        #      this group between 07:31:46 and 07:36.
+        #   2. Daytona remote-writes through Alloy, which does not reliably
+        #      emit staleness markers when labels change.
+        #
+        # An earlier fix added role!="desktop" to the info side, which only
+        # addressed (2). Aggregating BY the mutable labels cannot deduplicate,
+        # because the differing label values are what make the series distinct
+        # in the first place.
+        #
+        # topk by (host) (1, ...) returns exactly one series per host no matter
+        # how many are present, and ranking on timestamp() picks the freshest,
+        # so the annotation names the closure the host is actually running
+        # rather than an arbitrary one. topk preserves the selected series'
+        # labels; the extra ones are ignored because group_left copies only
+        # those listed. clamp(..., 1, 1) restores the identity value that
+        # timestamp() replaced, keeping this a pure label enrichment rather
+        # than an arithmetic change to the condition.
+        #
+        # role!="desktop" is kept for symmetry with the state side and to keep
+        # topk off series that can never match, but it is no longer what makes
+        # this safe.
         expr: |
           (
             nixos_deploy_state{state="drifted", role!="desktop"} == 1
@@ -74,7 +102,7 @@ groups:
             )
           )
           * on (host) group_left (running, expected, short_rev, short_expected_rev)
-          max by (host, running, expected, short_rev, short_expected_rev) (nixos_deploy_info{role!="desktop"})
+          clamp(topk by (host) (1, timestamp(nixos_deploy_info{role!="desktop"})), 1, 1)
         # Short: the six-hour grace already lives in the expression above. This
         # only needs to ride out a scrape gap or an in-flight deploy.
         for: 15m
@@ -97,13 +125,14 @@ groups:
         # string "dirty" -- so a server left on a WIP build never alerted no
         # matter how far main moved.
         #
-        # Same group_left label enrichment as NixOSDeployDrift; see the note
-        # there for why the constant-valued info metric makes this safe, and
-        # why the info side must also exclude desktops.
+        # Same group_left label enrichment as NixOSDeployDrift, including the
+        # same topk-on-timestamp deduplication of the info side; see the note
+        # there for why aggregating by the mutable labels cannot deduplicate,
+        # and why a duplicate on any one host breaks the whole group.
         expr: |
           (nixos_deploy_state{state="unmanaged", role!="desktop"} == 1)
           * on (host) group_left (running, expected)
-          max by (host, running, expected) (nixos_deploy_info{role!="desktop"})
+          clamp(topk by (host) (1, timestamp(nixos_deploy_info{role!="desktop"})), 1, 1)
         for: 2h
         labels:
           severity: warning

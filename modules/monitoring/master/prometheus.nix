@@ -94,8 +94,37 @@ in
 
   systemd = {
     services = {
-      prometheus.serviceConfig = {
-        WorkingDirectory = lib.mkForce "/opt/monitoring/prometheus";
+      prometheus = {
+        serviceConfig = {
+          WorkingDirectory = lib.mkForce "/opt/monitoring/prometheus";
+        };
+
+        # Start Alertmanager first. Without this there is no ordering between
+        # the two units at all, so on every boot they race: Prometheus starts
+        # listening and begins evaluating rules within a few seconds (WAL
+        # replay is the only slow part), while Alertmanager is held up behind
+        # the LoadCredential= reads above. When Prometheus wins, the first
+        # notification it tries to deliver dies with "connect: connection
+        # refused" on 127.0.0.1:9093 and increments
+        # prometheus_notifications_dropped_total, which trips
+        # PrometheusNotificationsDropped for about five minutes -- a single
+        # one-shot increment keeps rate(...[15m]) non-zero for the full 15m
+        # window, of which `for: 10m` absorbs the first ten.
+        #
+        # Observed on the 2027-01-01 fleet reboot: prometheus.service started
+        # 07:31:25, was ready at 07:31:29, failed to POST one alert at
+        # 07:31:31, and alertmanager.service started 07:31:32 -- a one-second
+        # miss.
+        #
+        # This narrows the race rather than closing it: alertmanager.service is
+        # Type=simple, so "started" means exec'd, not listening. It does give
+        # Alertmanager its entire startup before Prometheus is even exec'd,
+        # which is far more than the one second that was missing. The residual
+        # risk is cosmetic anyway, because Prometheus re-sends every active
+        # alert each --rules.alert.resend-delay (default 1m), so a dropped
+        # batch delays a notification rather than losing it.
+        after = [ "alertmanager.service" ];
+        wants = [ "alertmanager.service" ];
       };
 
       setPrometheusACL = {
