@@ -11,6 +11,9 @@
 # hash of the unpacked asset, from `nix store prefetch-file --unpack`. Run by .github/workflows/update-ha-components.yaml,
 # which proves the build and opens a PR for review.
 #
+# The tag is "v<version>" unless the pin's `tagPrefix` says otherwise (it is
+# "" for anker_solix, whose releases are tagged with the bare version).
+#
 # THE PIN ALSO CARRIES THE RELEASE'S PYTHON REQUIREMENTS
 #
 # A release can change what the integration needs from Python, and that is
@@ -68,10 +71,17 @@ auth=()
 release="$(curl -fsSL "${auth[@]}" "https://api.github.com/repos/${repo}/releases/latest")" ||
 	die "could not query the latest release of $repo"
 
+# What the project puts in front of the version in a release tag: "v" unless
+# the pin says otherwise (thomluther/ha-anker-solix tags the bare version).
+# The same field custom-component.nix reads, so both build the same tag.
+tag_prefix="$(jq -r '.tagPrefix // "v"' "$pin_file")"
+[[ "$tag_prefix" =~ ^[A-Za-z]*$ ]] || die "unexpected tagPrefix in $pin_file: $tag_prefix"
+
 tag="$(jq -er '.tag_name' <<<"$release")" || die "no tag_name in the release"
-version="${tag#v}"
+version="${tag#"$tag_prefix"}"
 # The version is spliced into a tag and a store path, so refuse anything that
-# is not a plain dotted version.
+# is not a plain dotted version. This also catches a project that changes the
+# form of its tags: with the wrong prefix the "v" stays on the version here.
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || die "unexpected release tag: $tag"
 
 current="$(jq -er .version "$pin_file")" || die "could not read version from $pin_file"
@@ -92,16 +102,17 @@ if [ -n "$asset" ]; then
 	[[ "$asset" =~ ^[A-Za-z0-9_.-]+$ ]] || die "unexpected asset in $pin_file: $asset"
 	jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset)' <<<"$release" >/dev/null ||
 		die "release $tag has no asset named $asset"
-	# v${version}, not ${tag}: the same URL custom-component.nix fetches, so a
-	# release tagged without the "v" fails here, before the pin is written.
-	url="https://github.com/${repo}/releases/download/v${version}/${asset}"
+	# Rebuilt from the prefix and the version rather than taken from the
+	# release, so it is the same URL custom-component.nix fetches: a release
+	# tagged in another form fails here, before the pin is written.
+	url="https://github.com/${repo}/releases/download/${tag_prefix}${version}/${asset}"
 	echo "prefetching ${url}..."
 	prefetched="$(nix store prefetch-file --unpack --json "$url")" ||
 		die "could not prefetch $url"
 else
-	echo "prefetching github:${repo}/v${version}..."
-	prefetched="$(nix flake prefetch --json "github:${repo}/v${version}")" ||
-		die "could not prefetch tag v${version}"
+	echo "prefetching github:${repo}/${tag_prefix}${version}..."
+	prefetched="$(nix flake prefetch --json "github:${repo}/${tag_prefix}${version}")" ||
+		die "could not prefetch tag ${tag_prefix}${version}"
 fi
 
 hash="$(jq -er .hash <<<"$prefetched")" || die "no hash in the prefetch result"
@@ -224,12 +235,16 @@ done < <(jq -rn --argjson old "$old_requirements" --argjson new "$requirements" 
 ')
 
 tmp="$(mktemp)"
-# Writes the pin's fields in order, carrying `asset` over when it is set and
-# `gitRequirements` / `pypiRequirements` only when there are any.
+# Writes the pin's fields in order, carrying `tagPrefix` and `asset` over when
+# they are set and `gitRequirements` / `pypiRequirements` only when there are
+# any. tagPrefix is written only when the pin already said it, so the pins that
+# use the default "v" do not all gain a field stating it.
 jq -n --arg repo "$repo" --arg version "$version" --arg hash "$hash" --arg asset "$asset" \
 	--argjson requirements "$requirements" --argjson gitRequirements "$git_requirements" \
 	--argjson pypiRequirements "$pypi_requirements" \
+	--argjson tagPrefix "$(jq '.tagPrefix // null' "$pin_file")" \
 	'{repo: $repo, version: $version}
+	 + (if $tagPrefix == null then {} else {tagPrefix: $tagPrefix} end)
 	 + (if $asset == "" then {} else {asset: $asset} end)
 	 + {hash: $hash, requirements: $requirements}
 	 + (if ($gitRequirements | length) == 0 then {} else {gitRequirements: $gitRequirements} end)

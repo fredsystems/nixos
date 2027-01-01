@@ -1,5 +1,6 @@
 # How corehub packages a Home Assistant custom integration that nixpkgs does
-# not carry (./alarmdotcom, ./myq): pinned by its pin.json (repo, version,
+# not carry (./alarmdotcom, ./anker_solix, ./myq): pinned by its pin.json
+# (repo, version, the tag's prefix when it is not "v",
 # hash, and optionally the release asset to build from), which scripts/update-ha-component.sh and
 # .github/workflows/update-ha-components.yaml keep current through reviewed
 # PRs.
@@ -33,6 +34,13 @@ let
   pin = lib.importJSON pinFile;
   owner = lib.head (lib.splitString "/" pin.repo);
   repo = lib.last (lib.splitString "/" pin.repo);
+
+  # Most projects tag a release "v<version>", which is the default. A project
+  # that tags the bare version (thomluther/ha-anker-solix: "3.9.2.1") says so
+  # with `tagPrefix` in its pin, since the tag is what both the source fetch
+  # and the release-asset URL are built from. scripts/update-ha-component.sh
+  # reads the same field, so a bump keeps using the project's own form.
+  tag = "${pin.tagPrefix or "v"}${pin.version}";
 in
 buildHomeAssistantComponent {
   inherit
@@ -52,14 +60,13 @@ buildHomeAssistantComponent {
   src =
     if pin ? asset then
       fetchzip {
-        url = "https://github.com/${pin.repo}/releases/download/v${pin.version}/${pin.asset}";
+        url = "https://github.com/${pin.repo}/releases/download/${tag}/${pin.asset}";
         stripRoot = false;
         inherit (pin) hash;
       }
     else
       fetchFromGitHub {
-        inherit owner repo;
-        tag = "v${pin.version}";
+        inherit owner repo tag;
         inherit (pin) hash;
       };
 

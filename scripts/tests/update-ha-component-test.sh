@@ -147,6 +147,13 @@ pin_with() { # version [asset] [old-requirements-json]
 	fi
 }
 
+pin_with_prefix() { # version prefix [asset]
+	jq -n --arg v "$1" --arg p "$2" --arg a "${3:-}" \
+		'{repo: "owner/demo", version: $v, tagPrefix: $p}
+		 + (if $a == "" then {} else {asset: $a} end)
+		 + {hash: "sha256-OLD", requirements: []}' >"$pin"
+}
+
 # The requirement every git-resolution test uses, abbreviated as myq 0.2.29's
 # manifest abbreviated it, so the full-sha resolution is exercised.
 GIT_REQ='myqcloud@git+https://github.com/bvdcode/myqcloud.git@a6dbc72'
@@ -270,7 +277,44 @@ if [ "$(jq -c . "$pin")" = "$expected" ]; then pass "pypi: only the listed packa
 if grep -qxF 'requirement-change: tendcam==1.0.0 -> tendcam==1.0.1' "$work/out"; then pass "pypi: the move is still reported"; else bad "pypi: output was $(cat "$work/out")"; fi
 if grep -F 'api.github.com' "$CURL_LOG" | grep -qF secret && ! grep -F 'pypi.org' "$CURL_LOG" | grep -qF secret; then pass "pypi: the GitHub token goes to GitHub only"; else bad "pypi: curl called with: $(cat "$CURL_LOG")"; fi
 
-# --- 5. failures: exit 1 and leave the pin alone --------------------------
+# --- 5. tagPrefix: a project that tags the bare version -------------------
+# thomluther/ha-anker-solix tags its releases "3.9.2.1", not "v3.9.2.1", so
+# anker_solix's pin carries tagPrefix "". What the prefetcher is given has to
+# be that same tag, because custom-component.nix builds it from the same
+# field; and the field has to survive a rewrite, or the next bump would go
+# looking for a "v" tag that does not exist.
+pin_with_prefix 1.0 ""
+release 1.1
+manifest_at_tag_shape '[]'
+run
+if [ "$(nix_calls)" = "flake prefetch --json github:owner/demo/1.1" ]; then pass "tagPrefix: prefetched the bare tag"; else bad "tagPrefix: nix called with: $(nix_calls)"; fi
+if [ "$(jq -r 'has("tagPrefix")' "$pin")" = true ] && [ "$(jq -r .tagPrefix "$pin")" = "" ]; then pass "tagPrefix: carried over by the rewrite"; else bad "tagPrefix: pin is $(jq -c . "$pin")"; fi
+
+pin_with_prefix 1.0 "" demo.zip
+release 1.2 demo.zip
+manifest_with
+run
+if [ "$(nix_calls)" = "store prefetch-file --unpack --json https://github.com/owner/demo/releases/download/1.2/demo.zip" ]; then pass "tagPrefix: asset URL uses the bare tag"; else bad "tagPrefix: nix called with: $(nix_calls)"; fi
+
+# A release that is not tagged in the pin's form is refused before the pin is
+# written: with prefix "" a "v1.3" tag leaves the "v" on the version.
+pin_with_prefix 1.0 ""
+release v1.3
+manifest_at_tag_shape '[]'
+before="$(cat "$pin")"
+run
+if [ "$rc" = 1 ] && grep -q "unexpected release tag: v1.3" "$work/out"; then pass "tagPrefix: a tag in another form is refused"; else bad "tagPrefix: exit $rc ($(cat "$work/out"))"; fi
+if [ "$(cat "$pin")" = "$before" ]; then pass "tagPrefix: refused tag leaves the pin alone"; else bad "tagPrefix: pin changed to $(jq -c . "$pin")"; fi
+
+# A pin that says nothing keeps the "v" default and gains no field.
+pin_with 1.0
+release v1.1
+manifest_at_tag_shape '[]'
+run
+if [ "$(nix_calls)" = "flake prefetch --json github:owner/demo/v1.1" ]; then pass "tagPrefix: the default is still v"; else bad "tagPrefix: nix called with: $(nix_calls)"; fi
+if [ "$(jq -r 'has("tagPrefix")' "$pin")" = false ]; then pass "tagPrefix: absent stays absent"; else bad "tagPrefix: pin gained $(jq -c .tagPrefix "$pin")"; fi
+
+# --- 6. failures: exit 1 and leave the pin alone --------------------------
 expect_failure() { # label expected-message nix-calls-allowed(yes|no)
 	if [ "$rc" = 1 ]; then pass "$1: exit 1"; else bad "$1: exit $rc"; fi
 	if [ "$(cat "$pin")" = "$before" ]; then pass "$1: pin untouched"; else bad "$1: pin changed to $(jq -c . "$pin")"; fi
