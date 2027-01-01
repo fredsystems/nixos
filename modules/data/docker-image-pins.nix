@@ -50,7 +50,7 @@
       # Shared by every host that imports profiles/adsb-hub.nix or
       # modules/services/adsb-docker-units.nix directly (adsbhub), via
       # modules/services/mk-dozzle-agent.nix.
-      dozzle = "amir20/dozzle:v12-next-alpine@sha256:b8cf2e763048dc06b096354f58a3cd96c458cf8585525973e83b1098f3d43ebb";
+      dozzle = "amir20/dozzle:v12-next-alpine@sha256:6b600b4fbaba1da7a6c902af014be1219f3e71ab1cc2e60696ad34cd25194a45";
 
       # acarshub + vdlmhub hosts
       xng = "ghcr.io/sdr-enthusiasts/docker-xng:latest-build-47@sha256:eea195dfeb27d8043faa30d916664d835a26c562366d297c0a99c925d01cfa2c";
