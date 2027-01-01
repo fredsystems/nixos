@@ -29,6 +29,7 @@ jobs:
       matrix:
         component:
           - alarmdotcom
+          - anker_solix
           - myq
     # Per component: the daily scheduled dispatch and a manual one open/update the same
     # PR branch. cancel-in-progress must stay false so a cancelled run cannot

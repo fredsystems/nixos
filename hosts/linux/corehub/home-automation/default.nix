@@ -26,6 +26,7 @@
     ./aviation.nix
     ./fleet-alerts.nix
     ./alarmdotcom
+    ./anker_solix
     ./myq
     ./ecovacs
     ./rachio.nix
