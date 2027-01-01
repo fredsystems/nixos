@@ -26,21 +26,6 @@
       "locked_rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
       "upstream_rev": "8eca3aab851775a085ffac33064f23d25af1ae5d"
     },
-    "freminal": {
-      "bases": {
-        "darwin": "1a0d4c7f59740b465103af1cd8fb867237d508bd474b08e9eae289ce699af5db",
-        "linux": "e1b4c7deba39e0fe65b789ec5b7338bde9b33dc5d9915dc06911e3e0971e2910"
-      },
-      "classified_at": "2027-01-01T01:22:04Z",
-      "dispatched_at": "2027-01-01T01:20:05Z",
-      "dispatched_rev": "27a21efaaa16361ff0ebac0dd18b5d8c051cb927",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
-      "locked_rev": "2e650848438fc9003e15b4776b6673f33229bd63",
-      "upstream_rev": "27a21efaaa16361ff0ebac0dd18b5d8c051cb927"
-    },
     "freminal-bot": {
       "bases": {
         "darwin": "1a0d4c7f59740b465103af1cd8fb867237d508bd474b08e9eae289ce699af5db",
@@ -93,21 +78,6 @@
       "locked_rev": "729d601663ad789c4974c2f9bce679996009d370",
       "upstream_rev": "5311c3d89542719209263383f6761a76fa96e5e8"
     },
-    "nixos-needsreboot": {
-      "bases": {
-        "darwin": "1a0d4c7f59740b465103af1cd8fb867237d508bd474b08e9eae289ce699af5db",
-        "linux": "e1b4c7deba39e0fe65b789ec5b7338bde9b33dc5d9915dc06911e3e0971e2910"
-      },
-      "classified_at": "2027-01-01T00:34:21Z",
-      "dispatched_at": "2027-01-01T00:34:21Z",
-      "dispatched_rev": "11f5e27ba58596b8ad70a78b7b18d433d6032902",
-      "kinds": {
-        "darwin": "none",
-        "linux": "source"
-      },
-      "locked_rev": "0b9d13959c7a4a918743c406dcbb0b55560026e3",
-      "upstream_rev": "11f5e27ba58596b8ad70a78b7b18d433d6032902"
-    },
     "nixpkgs-kernel": {
       "bases": {
         "darwin": "1a0d4c7f59740b465103af1cd8fb867237d508bd474b08e9eae289ce699af5db",
@@ -122,6 +92,6 @@
       "upstream_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd"
     }
   },
-  "planned_at": "2027-01-01T01:18:32Z",
+  "planned_at": "2027-01-01T02:17:41Z",
   "version": 1
 }
