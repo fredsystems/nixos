@@ -31,6 +31,13 @@ let
   # named after the room they sit in, and a device named after its own area
   # gives every entity below it an ID that reads as the area's
   # (sensor.living_room_c1_power).
+  # How often each charger is asked to publish its status, in seconds
+  # (0 to 300, in steps of 5). Nothing else makes the per-port readings
+  # exist: see the automation below. 30 against a 60 second Api poll, which
+  # is twice the resolution for what the rack draws at no great cost -- one
+  # MQTT request per charger per half minute.
+  statusInterval = 30;
+
   chargers = {
     AQLQJB1G22201940 = {
       name = "Infra Charger";
@@ -53,11 +60,76 @@ let
       area = "Master Bedroom";
     };
   };
+
+  # Entity IDs follow the name each charger had when the integration first
+  # created its entities, which is the Anker app's, not the name given in
+  # `chargers` above: Home Assistant does not rebuild an entity ID when a
+  # device is renamed by a user.
+  intervalEntities = map (name: "number.${name}_mqtt_status_interval") [
+    "infra"
+    "hfdl"
+    "radios"
+    "living_room"
+    "bedroom"
+  ];
 in
 {
-  services.home-assistant.customComponents = [
-    (config.services.home-assistant.unstablePkgs.callPackage ./package.nix { })
-  ];
+  services.home-assistant = {
+    customComponents = [
+      (config.services.home-assistant.unstablePkgs.callPackage ./package.nix { })
+    ];
+
+    # WITHOUT THIS THERE ARE NO PER-PORT READINGS AT ALL
+    #
+    # A charger publishes its status only when asked, and what does the
+    # asking is a per-device interval that starts at 0, meaning never. The
+    # port sensors are created from MQTT data and from nothing else (the
+    # cloud Api carries none of it), so at 0 the integration comes up
+    # healthy -- account connected, every charger's wifi_connection on --
+    # with twelve diagnostic entities per charger and not one watt. That is
+    # how it first deployed.
+    #
+    # The interval is an entity rather than a config-entry option, so it
+    # cannot be declared in the flow above. Setting it by hand would also
+    # not survive the entity registry being rebuilt, and this repo does not
+    # configure Home Assistant by hand. Hence an automation that puts it
+    # back whenever it is 0.
+    #
+    # The target is templated rather than listing all five, because it has
+    # to hold while a charger is missing: `expand` drops an entity that does
+    # not exist yet, and the state filter drops one that is unavailable or
+    # already set, which leaves the action a no-op instead of an error.
+    config.automation = [
+      {
+        id = "anker_charger_status_interval";
+        alias = "Anker chargers: keep the MQTT status requests scheduled";
+        mode = "single";
+        triggers = [
+          # Each interval as it appears (a new entity arrives at 0) or is
+          # reset, which covers the integration reloading and a charger
+          # coming back.
+          {
+            trigger = "state";
+            entity_id = intervalEntities;
+            to = "0";
+          }
+          # The net: a charger whose entity turned up while Home Assistant
+          # was down, or any 0 the state trigger missed.
+          {
+            trigger = "time_pattern";
+            minutes = "/15";
+          }
+        ];
+        actions = [
+          {
+            action = "number.set_value";
+            target.entity_id = "{{ expand(${builtins.toJSON intervalEntities}) | selectattr('state', 'eq', '0') | map(attribute='entity_id') | list }}";
+            data.value = statusInterval;
+          }
+        ];
+      }
+    ];
+  };
 
   services.home-assistant-reconciler = {
     secrets = {
@@ -112,10 +184,12 @@ in
       };
     };
 
-    # Named and placed by serial. Entity IDs are left to follow the device
-    # name rather than being declared one by one: each charger carries around
-    # thirty of them (six ports times power, voltage, current, energy,
-    # status), all generated from the name set here.
+    # Named and placed by serial. Entity IDs are not declared one by one:
+    # each charger carries a dozen diagnostic entities plus, once the status
+    # requests above are running, its per-port readings. They keep the IDs
+    # Home Assistant generated when the integration created them, from the
+    # name the charger had in the Anker app at the time, since a rename by a
+    # user does not rebuild an entity ID.
     devices = lib.mapAttrsToList (serial: charger: {
       identifier = [
         "anker_solix"
