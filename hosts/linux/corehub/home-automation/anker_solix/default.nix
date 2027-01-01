@@ -60,6 +60,23 @@ in
     # configure Home Assistant by hand. Hence an automation that puts it
     # back whenever it is 0.
     #
+    # EVERY RESTART SHOWS THESE ENTITIES UNAVAILABLE FOR TWO TO THREE MINUTES
+    #
+    # Expected, and it clears itself; do not go looking for a fault. The
+    # integration creates an entity only at platform setup, and only for a
+    # value it already holds, but the data those entities come from arrives
+    # after setup: the interval is restored while the platforms are being
+    # set up, a status reply follows within the interval, and the
+    # coordinator only notices it has more MQTT values than entities on its
+    # next poll, when it reloads the platforms and the readings reappear.
+    # Until then the registry holds entities that nothing provides, which
+    # Home Assistant reports as unavailable. Measured at 2m30s on
+    # 2027-01-01, of which the 60 second Api poll is the larger part.
+    #
+    # Not worth shortening: pressing the status request at startup would
+    # save part of one interval, and halving scan_interval would save
+    # another 30 seconds at the price of twice the Api traffic for good.
+    #
     # The target is templated rather than listing all five, because it has
     # to hold while a charger is missing: `expand` drops an entity that does
     # not exist yet, and the state filter drops one that is unavailable or
