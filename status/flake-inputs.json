@@ -40,19 +40,11 @@
       "upstream_rev": "8eca3aab851775a085ffac33064f23d25af1ae5d"
     },
     "freminal": {
-      "bases": {
-        "darwin": "3f87864bb144c4a6d1f12b7fa64cfeae2746ddf9e2974e5b0a2ca77f49530e5b",
-        "linux": "476bce372cf5d6611bc6074a23194a8b41a3a64f5e06ced08796c2ed84f0b4b9"
-      },
-      "classified_at": "2027-01-02T06:42:51Z",
-      "dispatched_at": "2027-01-02T06:27:13Z",
-      "dispatched_rev": "2b50387fe243705525786e9a0e47b41c935e9bd4",
-      "kinds": {
-        "darwin": "source",
-        "linux": "source"
-      },
+      "dispatched_at": "2027-01-02T07:17:48Z",
+      "dispatched_rev": "669d2298978fed79dd038e69e165bace0756a816",
+      "kinds": {},
       "locked_rev": "8bbcfdb260e44df2223307ac4b4dcb2fa5c9e760",
-      "upstream_rev": "2b50387fe243705525786e9a0e47b41c935e9bd4"
+      "upstream_rev": "669d2298978fed79dd038e69e165bace0756a816"
     },
     "freminal-bot": {
       "bases": {
@@ -106,19 +98,6 @@
       "locked_rev": "b31454239224b335235d2d66c0be205b4894d871",
       "upstream_rev": "2e00095c0f38960c43a3e2bded5be9f926d55608"
     },
-    "nixpkgs-kernel": {
-      "bases": {
-        "darwin": "3f87864bb144c4a6d1f12b7fa64cfeae2746ddf9e2974e5b0a2ca77f49530e5b",
-        "linux": "476bce372cf5d6611bc6074a23194a8b41a3a64f5e06ced08796c2ed84f0b4b9"
-      },
-      "classified_at": "2027-01-02T06:42:51Z",
-      "kinds": {
-        "darwin": "none",
-        "linux": "none"
-      },
-      "locked_rev": "6d254c3056b08209951c2ce89dc0f1c5644146fd",
-      "upstream_rev": "247c8cfac27d1c9cc0a5121c70bc517974d80b10"
-    },
     "precommit-base": {
       "bases": {
         "darwin": "3f87864bb144c4a6d1f12b7fa64cfeae2746ddf9e2974e5b0a2ca77f49530e5b",
@@ -133,6 +112,6 @@
       "upstream_rev": "0f7c9fb8dc05c5eb2604e1d98ccb3639695ae6fa"
     }
   },
-  "planned_at": "2027-01-02T06:17:46Z",
+  "planned_at": "2027-01-02T07:17:46Z",
   "version": 1
 }
