@@ -13,6 +13,17 @@
       "locked_rev": "34e0899efbaa7ffe717d3a680f2dc19b1bb9f895",
       "upstream_rev": "f9efa3c7809f0f16b0331dad87be90c573a72544"
     },
+    "catppuccin": {
+      "bases": {
+        "darwin": "4eec35af4468e6986025ca7fceda61cd6d9aa2f53a702e22f51d6441af8f1706"
+      },
+      "classified_at": "2027-01-02T12:19:33Z",
+      "kinds": {
+        "darwin": "rebuild"
+      },
+      "locked_rev": "866d2ed4c1f72c0ace53edfbfbc970971c635c70",
+      "upstream_rev": "5cb45628114818aa794fb97845b880338ff2aaa3"
+    },
     "disko": {
       "bases": {
         "darwin": "4eec35af4468e6986025ca7fceda61cd6d9aa2f53a702e22f51d6441af8f1706",
