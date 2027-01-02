@@ -1,8 +1,13 @@
 {
-  "generated_at": 1798899125,
+  "generated_at": 1798911341,
   "hosts": {
     "Daytona": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/avj9kvykj7yn9g494xfvsl621zirdy7k-nixos-system-Daytona-27.05.20261231.11059ad"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -122,16 +127,16 @@
           "at": 1798775909,
           "rev": "0ba2c13915ebf27ea57ff9223604dc094d1ec4df",
           "toplevel": "/nix/store/i0w7gy827fy5f75yxb2jj1fjdig0v1ln-nixos-system-Daytona-27.05.20261229.0a961f2"
-        },
-        {
-          "at": 1798772045,
-          "rev": "d142b8ad32de007687fb6b0e35969b377279edbd",
-          "toplevel": "/nix/store/l98kbm1wc2n1q1qdjkcb4hig7sg86l6v-nixos-system-Daytona-27.05.20261229.0a961f2"
         }
       ]
     },
     "acarshub": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/6xlz5dbj3hag7yrgxsq4vql6f0y0fvfm-nixos-system-acarshub-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -251,16 +256,16 @@
           "at": 1798612721,
           "rev": "7770b5dbfff338cb2583c9f5b65e2baedf36e2cd",
           "toplevel": "/nix/store/zgdalpli5cjgn2qddli06dx7aznmavly-nixos-system-acarshub-26.11.20261229.2b3e32f"
-        },
-        {
-          "at": 1798486917,
-          "rev": "965f16a21ef34aeda934a86b057a4d841ed015e7",
-          "toplevel": "/nix/store/5zpwvbvpkakvf73d8jf57dl6j8wrlp1r-nixos-system-acarshub-26.11.20261228.c0e0185"
         }
       ]
     },
     "adsbhub": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/220fvplnhvqrzx6i11f5dvxg43gyi1x0-nixos-system-adsbhub-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -380,16 +385,16 @@
           "at": 1798510997,
           "rev": "1f10697e5b12f385a9b9114ed3183d6917c7a2ae",
           "toplevel": "/nix/store/q9zd8s7wja64cp04vvi8c41if1j9dppp-nixos-system-adsbhub-26.11.20261228.c0e0185"
-        },
-        {
-          "at": 1798486917,
-          "rev": "965f16a21ef34aeda934a86b057a4d841ed015e7",
-          "toplevel": "/nix/store/1ldpkb159hrfz6k3wgrsp6y1bmr0h3fi-nixos-system-adsbhub-26.11.20261228.c0e0185"
         }
       ]
     },
     "corehub": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/8hdfbrs43m8gincq0l2l8f0sa913nps6-nixos-system-corehub-26.11.20261231.32495c7"
+        },
         {
           "at": 1798899125,
           "rev": "407a22b52be8eaa882046d30423f9ca19b69024d",
@@ -509,16 +514,16 @@
           "at": 1798699787,
           "rev": "883a0a8d40e11ec5b6653fa3e26faadd01829d73",
           "toplevel": "/nix/store/kv0czzzlrqhi8xgc337lr70mdz8p4v47-nixos-system-corehub-26.11.20261230.02a9f7a"
-        },
-        {
-          "at": 1798677130,
-          "rev": "975a2a9cd7f88ef6092d5bbf5dff474df5555a72",
-          "toplevel": "/nix/store/5p46cxv8c70fsyq7g7rc5cqzmb270rzd-nixos-system-corehub-26.11.20261230.02a9f7a"
         }
       ]
     },
     "fredhub": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/8nk1z4agqdh4npp69svnqkaadkqbda2f-nixos-system-fredhub-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -638,16 +643,16 @@
           "at": 1798119322,
           "rev": "a8e16bdc4e95bca629f86436148dac3b8baf8aeb",
           "toplevel": "/nix/store/sfhm44lrhr6mwdz5415xywzwx1sf8rjp-nixos-system-fredhub-26.11.20261223.a70507a"
-        },
-        {
-          "at": 1798105714,
-          "rev": "c31ec7ec247f99cb3dcf2983be5b238a9367f530",
-          "toplevel": "/nix/store/vly64r9qv5pdx2hc1fr22j8z020k0wq4-nixos-system-fredhub-26.11.20261223.a70507a"
         }
       ]
     },
     "fredvps": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/wf8g0pqls922shfdj1xiw6paa49nsmha-nixos-system-fredvps-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -767,16 +772,16 @@
           "at": 1798612721,
           "rev": "7770b5dbfff338cb2583c9f5b65e2baedf36e2cd",
           "toplevel": "/nix/store/s8qg8h2dqfv77nd7plbigf9zyn6vdgzh-nixos-system-fredvps-26.11.20261229.2b3e32f"
-        },
-        {
-          "at": 1798564883,
-          "rev": "5d16a86333cefd4a0d54482cfbcd1352164d8efd",
-          "toplevel": "/nix/store/98wnj90qisl9p6d638ww3nph78r55p5j-nixos-system-fredvps-26.11.20261228.c0e0185"
         }
       ]
     },
     "hfdlhub1": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/f9f0fhmc3bzbclv2ykcqxh3gwndl4k99-nixos-system-hfdlhub1-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -896,16 +901,16 @@
           "at": 1798415706,
           "rev": "67e6cd5c07c6d2820090491710eba333ce89fd1e",
           "toplevel": "/nix/store/b1z4qsvs1dq40xl2mhzf808ypdiyxb3l-nixos-system-hfdlhub1-26.11.20261227.6aa7b2c"
-        },
-        {
-          "at": 1798391219,
-          "rev": "eb06105dcf70894c56381b4140e4c456c40023f2",
-          "toplevel": "/nix/store/9gqmwjqz044cgh19z63vd8jl3gyqxsvm-nixos-system-hfdlhub1-26.11.20261227.6aa7b2c"
         }
       ]
     },
     "hfdlhub2": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/1ln49sgc9cjdisig8lvqpi70rpyybzx5-nixos-system-hfdlhub2-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -1025,16 +1030,16 @@
           "at": 1798415706,
           "rev": "67e6cd5c07c6d2820090491710eba333ce89fd1e",
           "toplevel": "/nix/store/xy1lj26gbs5ygql7a6ag2kpnc63gsrdh-nixos-system-hfdlhub2-26.11.20261227.6aa7b2c"
-        },
-        {
-          "at": 1798391219,
-          "rev": "eb06105dcf70894c56381b4140e4c456c40023f2",
-          "toplevel": "/nix/store/fndhagc119j8s9kiwyzv4b4rgvhayklr-nixos-system-hfdlhub2-26.11.20261227.6aa7b2c"
         }
       ]
     },
     "maranello": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/nxaywnk7fqbbrafkyrq5k1zczaylp8ml-nixos-system-maranello-27.05.20261231.11059ad"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -1154,16 +1159,16 @@
           "at": 1798775909,
           "rev": "0ba2c13915ebf27ea57ff9223604dc094d1ec4df",
           "toplevel": "/nix/store/w8mgi2bs58rh4yq5hbjn1rf1179zpi4j-nixos-system-maranello-27.05.20261229.0a961f2"
-        },
-        {
-          "at": 1798772045,
-          "rev": "d142b8ad32de007687fb6b0e35969b377279edbd",
-          "toplevel": "/nix/store/vrnk93rmw758rf3k065j6zgdl6w4hxid-nixos-system-maranello-27.05.20261229.0a961f2"
         }
       ]
     },
     "nvrhub": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/ghawlhqain12ki4112262ncprhg80y2z-nixos-system-nvrhub-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -1283,16 +1288,16 @@
           "at": 1797633379,
           "rev": "0471b9d14668ab9db803f8b1fe7c67a3e56fa3bc",
           "toplevel": "/nix/store/rnfp7v92fyahlj8z7lxlxwzd28bnzfh9-nixos-system-nvrhub-26.11.20261217.d33083e"
-        },
-        {
-          "at": 1797561564,
-          "rev": "a98cf9d79f396abfaf4723784608aac9769822cd",
-          "toplevel": "/nix/store/shi8syr90dhz1g6imfwap1wniims6y2w-nixos-system-nvrhub-26.11.20261217.d33083e"
         }
       ]
     },
     "vdlmhub": {
       "history": [
+        {
+          "at": 1798911341,
+          "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
+          "toplevel": "/nix/store/zz5w2g21v0rxnrdinagj111mcgjzhamb-nixos-system-vdlmhub-26.11.20261231.32495c7"
+        },
         {
           "at": 1798897059,
           "rev": "22668eb7ceb509491ab09348fc2b18b238b37f26",
@@ -1412,15 +1417,10 @@
           "at": 1798612721,
           "rev": "7770b5dbfff338cb2583c9f5b65e2baedf36e2cd",
           "toplevel": "/nix/store/prbw7amq7wgvk5bdaia1k95ji9xiv0sv-nixos-system-vdlmhub-26.11.20261229.2b3e32f"
-        },
-        {
-          "at": 1798486917,
-          "rev": "965f16a21ef34aeda934a86b057a4d841ed015e7",
-          "toplevel": "/nix/store/r14d5nka9rip4qfi6i325cvxyj0zia6z-nixos-system-vdlmhub-26.11.20261228.c0e0185"
         }
       ]
     }
   },
-  "rev": "407a22b52be8eaa882046d30423f9ca19b69024d",
+  "rev": "d7eea0fa57534015abd0df835e2da119a066249f",
   "schema": 1
 }
