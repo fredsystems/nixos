@@ -62,29 +62,47 @@
       ];
     };
 
-    # ~/GitHub lives on /data but is bind-mounted back at its original path,
-    # not symlinked: direnv allow hashes, the nix gcroots under .direnv,
-    # git worktree `gitdir:` lines and cargo fingerprints all record the
-    # canonical /home/fred/GitHub path, and a symlink would change it. If
-    # /data is missing the bind fails too (nofail) and ~/GitHub is just an
-    # empty directory on the root fs.
+    # ~/GitHub is the GitHub subdirectory of the same disk, mounted back at
+    # its original path rather than symlinked: direnv allow hashes, the nix
+    # gcroots under .direnv, git worktree `gitdir:` lines and cargo
+    # fingerprints all record the canonical /home/fred/GitHub path, and a
+    # symlink would change it. If the disk is missing this fails too (nofail)
+    # and ~/GitHub is just an empty directory on the root fs.
     #
-    # nofail alone drops the Before=local-fs.target ordering, so the
-    # session could start against the empty directory before the bind
-    # lands. x-systemd.before restores the ordering (boot waits for the
-    # attempt) without making its success required.
+    # X-mount.subdir, not a bind of /data/GitHub, because of x-gvfs-trash
+    # below. The two produce the same mount ("259:1 /GitHub ... ext4" in
+    # /proc/self/mountinfo), but glib drops every fstab entry carrying
+    # MS_BIND from its mount-point list ("We ignore bind fstab entries, as we
+    # ignore bind mounts anyway", _g_unix_mount_points_get_from_file), and
+    # the x-gvfs-* options are userspace-only, so for a bind mount they are
+    # visible to nothing: not in the kernel's mount options, and the fstab
+    # fallback finds no entry at all.
+    #
+    # x-gvfs-trash is needed because any mount whose mountinfo root is not
+    # "/" is "system internal" to GIO, and both glib and gvfs refuse to trash
+    # to, or list the trash of, a system-internal mount. Without it Nautilus
+    # offers only permanent deletion under ~/GitHub (access::can-trash is
+    # FALSE), and anything a spec-compliant CLI put in
+    # /home/fred/GitHub/.Trash-1000 never shows up in its Trash.
+    #
+    # nofail alone drops the Before=local-fs.target ordering, so the session
+    # could start against the empty directory before the mount lands.
+    # x-systemd.before restores the ordering (boot waits for the attempt)
+    # without making its success required.
     #
     # x-gvfs-hide keeps it out of the Nautilus sidebar, where its eject
     # button would unmount it; the directory itself is unaffected.
     "/home/fred/GitHub" = {
-      device = "/data/GitHub";
-      fsType = "none";
-      depends = [ "/data" ];
+      device = "/dev/disk/by-uuid/f6cae809-d4e0-44fb-a8a0-586ea9285e20";
+      fsType = "ext4";
       options = [
-        "bind"
+        "noatime"
         "nofail"
+        "x-systemd.device-timeout=10s"
+        "X-mount.subdir=GitHub"
         "x-systemd.before=local-fs.target"
         "x-gvfs-hide"
+        "x-gvfs-trash"
       ];
     };
   };
