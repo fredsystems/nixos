@@ -249,6 +249,19 @@
       automerge: false,
     },
     {
+      // freminal is pinned to a release tag, whose CI builds and pushes the
+      // packages to freminal.cachix.org. Upstream also tags `nightly-<date>`
+      // and `git-refs` lists every ref, branches included, so restrict this
+      // dep to three-part release tags. `versioning=semver` already rejects
+      // a `nightly-20260420` currentValue, but a versioning scheme is a
+      // per-dep setting that a later rule can change, and the dozzle rule
+      // above is what happens when the only guard is the parser: keep both.
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["freminal"],
+      allowedVersions: "/^v\\d+\\.\\d+\\.\\d+$/",
+      automerge: true,
+    },
+    {
       // Group the stable-channel flake inputs into a single PR so the
       // NixOS release bump (e.g. 25.11 → 26.05) lands atomically.
       // Major bumps are NOT auto-merged — a NixOS release is a planned

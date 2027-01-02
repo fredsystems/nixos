@@ -14,6 +14,10 @@
     "opencode": {
       "$comment": "Pinned to a release tag, so `nix flake update opencode` can never move the release; all it does is reset opencode/nixpkgs to upstream's own lock, undoing the Bun repair renovate-relock.yaml makes (see flake/lib/opencode-overlay.nix).",
       "policy": "renovate"
+    },
+    "freminal": {
+      "$comment": "Pinned to a release tag, so `nix flake update freminal` can never move the release; all it does is advance freminal's own transitive inputs (precommit supplies its Rust toolchain) past the revisions the release's packages were built and cached with on freminal.cachix.org, costing the cache hit for no change in the release.",
+      "policy": "renovate"
     }
   },
   "release_sync": [

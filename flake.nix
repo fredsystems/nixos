@@ -2,9 +2,10 @@
   description = "Fred's NixOS config flake";
 
   # Extra binary caches for inputs that are deliberately NOT following our
-  # nixpkgs (colmena, catppuccin, niri). Their upstream CI publishes prebuilt
-  # outputs to these caches built against each project's own pinned nixpkgs,
-  # so substitution only works when we keep those inputs' nixpkgs unchanged.
+  # nixpkgs (colmena, catppuccin, niri, freminal). Their upstream CI publishes
+  # prebuilt outputs to these caches built against each project's own pinned
+  # nixpkgs, so substitution only works when we keep those inputs' nixpkgs
+  # unchanged.
   # `extra-*` appends to (does not replace) the system substituters.
   #
   # This is the one list of public caches: modules/base/system.nix imports
@@ -16,12 +17,14 @@
       "https://catppuccin.cachix.org"
       "https://niri.cachix.org"
       "https://niri-epireyn.cachix.org"
+      "https://freminal.cachix.org"
     ];
     extra-trusted-public-keys = [
       "colmena.cachix.org-1:7BzpDnjjH8ki2CT3f6GdOk7QAzPOl+1t3LvTLXqYcSg="
       "catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU="
       "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964="
       "niri-epireyn.cachix.org-1:tlVyFN7CtsDT+ZcLPS+ekFWeT1X6X4OqvWqbBMyIzFA="
+      "freminal.cachix.org-1:Dk3FSh3+2eo2T/KSBn/gxHAtSQI0NNXqa7kEaAIgqYM="
     ];
   };
 
@@ -198,11 +201,28 @@
       url = "github:anomalyco/opencode/v2.7.0";
     };
 
+    # Freminal, the terminal emulator. Pinned to a release tag: every `v*` tag
+    # builds packages.{x86_64-linux,aarch64-linux,aarch64-darwin} and pushes
+    # them to freminal.cachix.org (upstream's nix-cache-push.yml), so a release
+    # substitutes instead of every desktop compiling the Rust closure locally.
+    # Upstream also tags `nightly-<date>`, which `versioning=semver` ignores;
+    # the allowedVersions rule in .github/renovate.json5 is the second guard.
+    #
+    # NOTE: deliberately NOT following our nixpkgs. That cache only serves the
+    # derivations upstream's own CI built -- against freminal's pinned nixpkgs
+    # and the Rust toolchain from its `precommit` input. Following our nixpkgs
+    # changes every hash and turns each release back into a source build.
+    #
+    # Policy "renovate" in .github/flake-input-policy.json for the same reason
+    # as opencode: `nix flake update freminal` cannot move a tag, and all it
+    # would do is advance freminal's own transitive inputs (`precommit`, which
+    # supplies the Rust toolchain) past the revisions the release was built
+    # and cached with, costing the cache hit for no change in the release.
+    # renovate: datasource=git-refs depName=freminal packageName=https://github.com/FredSystems/freminal versioning=semver
     freminal = {
-      url = "github:FredSystems/freminal";
+      url = "github:FredSystems/freminal/v0.14.0";
       #path on disk
       #url = "git+file:/home/fred/GitHub/freminal";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     frext = {
