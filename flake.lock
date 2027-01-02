@@ -1362,11 +1362,11 @@
         "systems": "systems_10"
       },
       "locked": {
-        "lastModified": 1798835990,
-        "narHash": "sha256-XR6rJtbYWr3wF/J5GL+/Ibx9ptvVnQB3THT0RjfLS4g=",
+        "lastModified": 1798909336,
+        "narHash": "sha256-7F+yVEmNyztTfGSJx37OoJTUhFuBWHAjA2uwG1oiatw=",
         "owner": "nix-community",
         "repo": "nixvim",
-        "rev": "8ac9c5c1c034f4e3d1a4c3a8d4bbe3346c40b7b2",
+        "rev": "22f1c301f23e88b1d82619ced9b2e4e67e8fb85b",
         "type": "github"
       },
       "original": {
