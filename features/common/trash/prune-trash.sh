@@ -35,17 +35,34 @@ status=0
 processed=0
 declare -A seen=()
 
-# usable TRASH_DIR -- a trash directory of ours that autotrash can work on.
-# A symlink is refused because the spec refuses it: it is the one shape an
-# attacker could use to make a purge follow a path out of the filesystem.
+# usable TRASH_DIR -- a trash directory of OURS that autotrash can work on.
+#
+# Ownership is checked, not just writability: the $uid in the name is a claim,
+# not proof. On a filesystem another user can write to (a shared disk, a stick
+# formatted elsewhere) they can pre-create .Trash-$uid, and we would then purge
+# whatever it contains. Neither the directory nor its info/ and files/ may be a
+# symlink, for the same reason: autotrash joins "files" with each item's name,
+# so a files -> elsewhere symlink turns an old .trashinfo entry into the
+# deletion of a file outside the trash entirely (confirmed against autotrash
+# 0.4.7, which loses an outside sentinel that way).
+#
+# Private permissions are deliberately NOT required. The trash directory this
+# was written for is 0755 (gtrash created it), and a FAT stick mounted
+# umask=000 presents every directory as 0777, so demanding 0700 would skip
+# exactly the filesystems this exists to purge.
 usable() {
-    [[ -d $1 && ! -L $1 && -w $1 ]]
+    [[ -d $1 && ! -L $1 && -O $1 && -w $1 ]] || return 1
+    [[ ! -L $1/info && ! -L $1/files ]]
 }
 
 # prune TRASH_DIR -- repair it, then delete items older than $DAYS days.
 prune() {
     local dir="$1" key
-    key="$(realpath -m -- "$dir")"
+    # Identity is the directory's device and inode, not its path: two mount
+    # points of one filesystem reach the same trash directory by two paths, and
+    # realpath cannot collapse those (it resolves symlinks, not mounts). The
+    # path is the fallback for a home trash the repair step has yet to create.
+    key="$(stat -c '%d:%i' -- "$dir" 2>/dev/null || realpath -m -- "$dir")"
     if [[ -n ${seen["$key"]:-} ]]; then
         return 0
     fi

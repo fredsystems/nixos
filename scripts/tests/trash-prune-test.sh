@@ -197,6 +197,22 @@ TARGET="$(new_trash "$WORK/link-target")"
 add_item "$TARGET" linked-old "$OLD"
 ln -s "$TARGET" "$LINKED/.Trash-$UID_NOW"
 
+# So is a trash directory whose files/ or info/ is a symlink. autotrash joins
+# "files" with each item's name, so a files -> elsewhere symlink makes an old
+# .trashinfo entry delete a file that was never trashed at all (autotrash 0.4.7
+# deletes the sentinel below if this guard is removed).
+PLANTED="$WORK/planted"
+mkdir -p "$PLANTED/.Trash-$UID_NOW/info" "$WORK/outside"
+printf 'precious\n' >"$WORK/outside/sentinel"
+ln -s "$WORK/outside" "$PLANTED/.Trash-$UID_NOW/files"
+printf '[Trash Info]\nPath=/tmp/sentinel\nDeletionDate=%s\n' "$OLD" \
+    >"$PLANTED/.Trash-$UID_NOW/info/sentinel.trashinfo"
+
+PLANTED_INFO="$WORK/planted-info"
+mkdir -p "$PLANTED_INFO/.Trash-$UID_NOW/files" "$WORK/outside-info"
+printf '[Trash Info]\nPath=/tmp/x\n' >"$WORK/outside-info/x.trashinfo"
+ln -s "$WORK/outside-info" "$PLANTED_INFO/.Trash-$UID_NOW/info"
+
 # An unwritable trash directory cannot be purged, and is not an error.
 LOCKED="$WORK/locked"
 LOCKED_TRASH="$(new_trash "$LOCKED/.Trash-$UID_NOW")"
@@ -208,19 +224,26 @@ LOOSE="$WORK/loose"
 LOOSE_TRASH="$(new_trash "$LOOSE/.Trash/$UID_NOW")"
 add_item "$LOOSE_TRASH" loose-old "$OLD"
 
-# The same filesystem reachable at two mount points (a bind mount) is one
-# trash directory, not two.
+# The same filesystem reachable at two mount points is one trash directory,
+# not two, which is why identity is the device and inode rather than the path.
+# A real bind mount cannot be made in a hermetic, rootless check, so this
+# covers the two shapes that can: a repeated mount point, and a second mount
+# point that is a symlink to the first.
 BOUND="$WORK/bound"
 BOUND_TRASH="$(new_trash "$BOUND/.Trash-$UID_NOW")"
 add_item "$BOUND_TRASH" bound-old "$OLD"
+ln -s "$BOUND" "$WORK/bound-alias"
 
 MOUNTS="$WORK/mounts3"
 cat >"$MOUNTS" <<EOF
 /dev/fake1 $LINKED ext4 rw 0 0
 /dev/fake2 $LOCKED ext4 rw 0 0
 /dev/fake3 $LOOSE ext4 rw 0 0
-/dev/fake4 $BOUND ext4 rw 0 0
-/dev/fake4 $BOUND ext4 rw 0 0
+/dev/fake4 $PLANTED ext4 rw 0 0
+/dev/fake5 $PLANTED_INFO ext4 rw 0 0
+/dev/fake6 $BOUND ext4 rw 0 0
+/dev/fake6 $BOUND ext4 rw 0 0
+/dev/fake6 $WORK/bound-alias ext4 rw 0 0
 EOF
 
 out="$(run_prune "$MOUNTS" "$XDG")" && rc=0 || rc=$?
@@ -228,13 +251,66 @@ eq "refused shapes: exit status" 0 "$rc"
 eq "symlinked trash directory ignored" "linked-old " "$(items "$TARGET")"
 eq "unwritable trash directory skipped" "locked-old " "$(items "$LOCKED_TRASH")"
 eq "non-sticky .Trash ignored" "loose-old " "$(items "$LOOSE_TRASH")"
-eq "bind-mounted filesystem purged once" "" "$(items "$BOUND_TRASH")"
+eq "symlinked files/: the outside file survives" "sentinel" "$(ls -A "$WORK/outside")"
+eq "symlinked info/: the outside entry survives" "x.trashinfo" "$(ls -A "$WORK/outside-info")"
+eq "one filesystem at two mount points purged once" "" "$(items "$BOUND_TRASH")"
 case "$out" in
 # The home trash and the bound one, counted once.
 *"processed 2 trash directories"*) ok ;;
 *) bad "refused shapes: processed count" "output: $out" ;;
 esac
 chmod u+w "$LOCKED_TRASH"
+
+# ---------------------------------------------------------------------------
+# A filesystem that genuinely fails is reported, and does not stop the rest
+#
+# Unlike the repairable entry above, these two cannot be fixed: the run must
+# come back non-zero (so the unit fails and the node_exporter user-unit metric
+# sees it) while every other filesystem is still purged.
+# ---------------------------------------------------------------------------
+
+XDG="$WORK/xdg6"
+new_trash "$XDG/Trash" >/dev/null
+
+# Repair itself fails: info/ cannot be listed.
+UNREADABLE="$WORK/unreadable"
+UNREADABLE_TRASH="$(new_trash "$UNREADABLE/.Trash-$UID_NOW")"
+add_item "$UNREADABLE_TRASH" unreadable-old "$OLD"
+chmod 000 "$UNREADABLE_TRASH/info"
+
+# Repair succeeds, autotrash fails: the item cannot be unlinked.
+UNPURGEABLE="$WORK/unpurgeable"
+UNPURGEABLE_TRASH="$(new_trash "$UNPURGEABLE/.Trash-$UID_NOW")"
+add_item "$UNPURGEABLE_TRASH" unpurgeable-old "$OLD"
+chmod a-w "$UNPURGEABLE_TRASH/files"
+
+# Listed last: it must still be purged after both failures.
+LATER="$WORK/later"
+LATER_TRASH="$(new_trash "$LATER/.Trash-$UID_NOW")"
+add_item "$LATER_TRASH" later-old "$OLD"
+
+MOUNTS="$WORK/mounts6"
+cat >"$MOUNTS" <<EOF
+/dev/fake1 $UNREADABLE ext4 rw 0 0
+/dev/fake2 $UNPURGEABLE ext4 rw 0 0
+/dev/fake3 $LATER ext4 rw 0 0
+EOF
+
+out="$(run_prune "$MOUNTS" "$XDG" 2>&1)" && rc=0 || rc=$?
+eq "failing filesystem: exit status is non-zero" 1 "$rc"
+eq "failed repair: nothing deleted" "unreadable-old " "$(items "$UNREADABLE_TRASH")"
+eq "failed purge: the item is kept" "unpurgeable-old " "$(items "$UNPURGEABLE_TRASH")"
+eq "a later filesystem is still purged" "" "$(items "$LATER_TRASH")"
+case "$out" in
+*"could not repair $UNREADABLE_TRASH"*) ok ;;
+*) bad "failed repair is named in the output" "output: $out" ;;
+esac
+case "$out" in
+*"autotrash failed on $UNPURGEABLE_TRASH"*) ok ;;
+*) bad "failed purge is named in the output" "output: $out" ;;
+esac
+chmod 700 "$UNREADABLE_TRASH/info"
+chmod u+w "$UNPURGEABLE_TRASH/files"
 
 # ---------------------------------------------------------------------------
 # Mount paths are octal-unescaped, as the kernel writes them
