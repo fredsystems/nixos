@@ -15,11 +15,13 @@
     },
     "catppuccin": {
       "bases": {
-        "darwin": "4eec35af4468e6986025ca7fceda61cd6d9aa2f53a702e22f51d6441af8f1706"
+        "darwin": "4eec35af4468e6986025ca7fceda61cd6d9aa2f53a702e22f51d6441af8f1706",
+        "linux": "13c1a1d971662d4a5a817ded05307e330852e28c2b080313937e2b61e73f4b81"
       },
-      "classified_at": "2027-01-02T12:19:33Z",
+      "classified_at": "2027-01-02T12:22:30Z",
       "kinds": {
-        "darwin": "rebuild"
+        "darwin": "rebuild",
+        "linux": "rebuild"
       },
       "locked_rev": "866d2ed4c1f72c0ace53edfbfbc970971c635c70",
       "upstream_rev": "5cb45628114818aa794fb97845b880338ff2aaa3"
