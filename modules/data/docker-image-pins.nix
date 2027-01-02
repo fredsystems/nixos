@@ -53,7 +53,7 @@
       # Release tags only -- NOT the rolling `v12-next-alpine` branch build
       # this briefly sat on; see the amir20/dozzle rule in
       # .github/renovate.json5 for how it got there and what now prevents it.
-      dozzle = "amir20/dozzle:v11.6.7@sha256:2bfe2e4a8616969a5a6e640a9c56919b11ac10257537d05ce4d250fede45a4b9";
+      dozzle = "amir20/dozzle:v11.7.1@sha256:dfe6f766d6240e82aafacbfa082d3ce771899e957166e04dd1b1442e8af8d57f";
 
       # acarshub + vdlmhub hosts
       xng = "ghcr.io/sdr-enthusiasts/docker-xng:latest-build-49@sha256:e53025ae6242aef002ca4b015a396de470892996fa13fbc4104d9f98f7c6fdf0";
