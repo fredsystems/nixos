@@ -54,11 +54,13 @@
     },
     "home-manager-stable": {
       "bases": {
-        "darwin": "67643e7eec81e590479eb2161d38b1ec34c9c8c77599229ae1307b40ff33ed9c"
+        "darwin": "67643e7eec81e590479eb2161d38b1ec34c9c8c77599229ae1307b40ff33ed9c",
+        "linux": "381dd810d7642cdf3862d3c0514661429b1d086c8945b2fa0038e2bbb500819b"
       },
-      "classified_at": "2027-01-02T16:19:34Z",
+      "classified_at": "2027-01-02T16:21:11Z",
       "kinds": {
-        "darwin": "none"
+        "darwin": "none",
+        "linux": "none"
       },
       "locked_rev": "9119e111003c5f7bacaf5c51e554f93d8c32f1f1",
       "upstream_rev": "812004413c825e2b095c859c386e9c05f69d2294"
