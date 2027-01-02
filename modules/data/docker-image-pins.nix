@@ -56,7 +56,7 @@
       dozzle = "amir20/dozzle:v11.6.7@sha256:2bfe2e4a8616969a5a6e640a9c56919b11ac10257537d05ce4d250fede45a4b9";
 
       # acarshub + vdlmhub hosts
-      xng = "ghcr.io/sdr-enthusiasts/docker-xng:latest-build-48@sha256:f4a826554059f0a55df7a860bde923e07042fcf842e44e813a7b5b3c4e4e8396";
+      xng = "ghcr.io/sdr-enthusiasts/docker-xng:latest-build-49@sha256:e53025ae6242aef002ca4b015a396de470892996fa13fbc4104d9f98f7c6fdf0";
 
       # fredvps host
       fredSite = "ghcr.io/fredsystems/fred-site:latest-build-8@sha256:53659b897364c139dc504e6824ae999febdfe96616fbf306b8681a493510ed81";
