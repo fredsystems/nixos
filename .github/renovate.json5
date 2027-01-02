@@ -201,8 +201,41 @@
       automerge: true,
     },
     {
+      // Upstream publishes rolling `vN-next` / `vN-next-alpine` tags built
+      // from the development branch alongside the real `vX.Y.Z` releases.
+      // This rule used to name no versioning scheme, so it inherited the
+      // custom manager's `loose` (see customManagers above). Loose compares
+      // bare sequences of numbers and has no notion of a prerelease or of
+      // Docker's compatibility suffix, so `v12-next-alpine` parsed as plain
+      // major 12, outranked v11.6.7, and automerged as a major upgrade
+      // (#3578) -- onto a branch build, months before any v12 release
+      // exists. `ignoreUnstable` from config:recommended could not catch it
+      // because loose never classifies `next` as unstable.
+      //
+      // The rolling tag is then mutable by design: our pins carry a digest,
+      // so every upstream rebuild produced another digest PR. Nine landed in
+      // the 36 hours after #3578, each one rebuilding the dozzle agent on all
+      // seven hosts that import modules/services/mk-dozzle-agent.nix plus
+      // corehub's UI.
+      //
+      // Two independent guards, because one is the root cause and the other
+      // is the backstop:
+      //
+      //   * `docker` versioning models the tag suffix as `compatibility` and
+      //     never proposes an update that changes it -- the same property the
+      //     sdr-enthusiasts rule above leans on to keep its tag tracks apart.
+      //     That alone blocks the no-suffix release line from jumping to a
+      //     `-next-alpine` one.
+      //   * allowedVersions restricts to three-part release tags, excluding
+      //     `-next`, any future `-rc`, and bare `vN` major tags regardless of
+      //     versioning scheme.
+      //
+      // Real releases still automerge at their normal one-PR-per-release
+      // cadence (v11.5.0 -> v11.6.7 was nine PRs over five weeks).
       matchDatasources: ["docker"],
       matchPackageNames: ["amir20/dozzle"],
+      versioning: "docker",
+      allowedVersions: "/^v\\d+\\.\\d+\\.\\d+$/",
       automerge: true,
     },
     {
