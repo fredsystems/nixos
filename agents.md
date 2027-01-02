@@ -223,16 +223,27 @@ that "feed the dev shell" to keep in sync: an `overlays/` change that
 moves `.#sbomnix`, or a `precommit-base` bump that moves only the dev
 shell, is caught by the diff itself.
 
-Three inputs deliberately do **not** follow our `nixpkgs` so their
+Four inputs deliberately do **not** follow our `nixpkgs` so their
 prebuilt outputs can be substituted from the projects' own caches:
 `colmena` (colmena.cachix.org), `catppuccin` (catppuccin.cachix.org),
-and `niri` (niri.cachix.org / niri-epireyn.cachix.org). Those caches are
-listed once, in `flake.nix`'s `nixConfig` (which must be a literal);
-`modules/base/system.nix` reads that list into every host's
-`/etc/nix/nix.conf`, adding the LAN Attic cache and cache.nixos.org. The
-self-hosted CI runners are fleet hosts, so they use that same
-`nix.conf`; no workflow lists caches. Following our `nixpkgs` would
-change their derivation hashes and force local source builds.
+`niri` (niri.cachix.org / niri-epireyn.cachix.org), and `freminal`
+(freminal.cachix.org). Those caches are listed once, in `flake.nix`'s
+`nixConfig` (which must be a literal); `modules/base/system.nix` reads
+that list into every host's `/etc/nix/nix.conf`, adding the LAN Attic
+cache and cache.nixos.org. The self-hosted CI runners are fleet hosts,
+so they use that same `nix.conf`; no workflow lists caches. Following
+our `nixpkgs` would change their derivation hashes and force local
+source builds.
+
+`freminal` is the one of those four that is also pinned to a **release
+tag**, because only a `v*` tag's CI pushes to its cache (`main` builds
+are not what the fleet runs). Renovate proposes the tag bump from the
+annotation in `flake.nix`, restricted to three-part release tags so
+upstream's `nightly-<date>` tags can never be selected, and the input
+has policy `renovate` in `.github/flake-input-policy.json` so
+`update-flakes.yaml` leaves it alone: `nix flake update freminal` cannot
+move a tag and would only drag freminal's own transitive inputs off the
+revisions the release was cached with.
 
 `opencode` does not follow our `nixpkgs` either, for a different reason:
 its `nixpkgs` supplies the Bun that installs `node_modules` (whose
