@@ -9,6 +9,19 @@ let
   repair = pkgs.writers.writePython3Bin "autotrash-repair" { } (
     builtins.readFile ./repair-trashinfo.py
   );
+
+  # See prune-trash.sh: autotrash on its own only empties the home trash, so
+  # anything deleted on another filesystem (~/GitHub is its own mount on
+  # maranello) was never aged out at all.
+  prune = pkgs.writeShellApplication {
+    name = "prune-trash";
+    runtimeInputs = [
+      pkgs.autotrash
+      pkgs.coreutils
+      repair
+    ];
+    text = builtins.readFile ./prune-trash.sh;
+  };
 in
 {
   config = {
@@ -26,10 +39,12 @@ in
             };
             Service = {
               Type = "oneshot";
-              # One unreadable .trashinfo (or a missing info/ directory)
-              # makes autotrash abort without deleting anything.
-              ExecStartPre = "${repair}/bin/autotrash-repair";
-              ExecStart = "${pkgs.autotrash}/bin/autotrash --days 10";
+              # Repairs and purges every trash directory this user can
+              # reach, one at a time: one unreadable .trashinfo (or a
+              # missing info/ directory) makes autotrash abort without
+              # deleting anything, and with --trash-mounts it would abort
+              # the other filesystems' purges along with it.
+              ExecStart = lib.getExe prune;
             };
           };
         };

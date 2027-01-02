@@ -313,6 +313,23 @@
         '';
       };
 
+      # Hermetic tests for features/common/trash/prune-trash.sh, which decides
+      # WHICH trash directories the daily service empties. autotrash only knows
+      # about the home trash, so anything deleted on another mount (~/GitHub is
+      # its own disk on maranello) was never aged out at all.
+      trashPruneCheck = pkgs.writeShellApplication {
+        name = "check-trash-prune";
+        runtimeInputs = [
+          pkgs.autotrash
+          pkgs.python3
+          pkgs.findutils
+          pkgs.coreutils
+        ];
+        text = ''
+          bash scripts/tests/trash-prune-test.sh
+        '';
+      };
+
       # Unit tests for scripts/cve-report/, which turns the weekly scan's SBOMs
       # into the rolling "CVE report" issue: kernel CNA matching, package
       # folding, fix lookup and the week-over-week diff. Nothing else runs
@@ -842,6 +859,14 @@
               name = "autotrash trashinfo repair tests";
               entry = "${pkgs.lib.getExe trashRepairCheck}";
               files = "^(features/common/trash/repair-trashinfo\\.py|scripts/tests/trash-repair-test\\.sh)$";
+              pass_filenames = false;
+            };
+
+            trash-prune = {
+              enable = true;
+              name = "autotrash trash directory discovery tests";
+              entry = "${pkgs.lib.getExe trashPruneCheck}";
+              files = "^(features/common/trash/prune-trash\\.sh|scripts/tests/trash-prune-test\\.sh)$";
               pass_filenames = false;
             };
 
@@ -1436,6 +1461,17 @@
           ''
             cd ${self}
             check-trash-repair
+            touch "$out"
+          '';
+
+      trash-prune =
+        pkgs.runCommand "trash-prune-check"
+          {
+            nativeBuildInputs = [ trashPruneCheck ];
+          }
+          ''
+            cd ${self}
+            check-trash-prune
             touch "$out"
           '';
 
